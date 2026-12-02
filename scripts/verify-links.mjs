@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const excluded = new Set([".git", ".certora_internal", ".kontrol", "cache", "dist", "kout", "node_modules", "out"]);
-const externalHosts = new Set(["arxiv.org", "creativecommons.org", "github.com", "img.shields.io", "isa-afp.org", "logicalhacking.com", "prover.certora.com", "www.contributor-covenant.org"]);
+const externalHosts = new Set(["arxiv.org", "creativecommons.org", "eips.ethereum.org", "github.com", "img.shields.io", "isa-afp.org", "logicalhacking.com", "prover.certora.com", "www.contributor-covenant.org"]);
 const proposalFile = "docs/ERC-DRAFT.md";
 const requiredEips = new Set(["20", "165", "7943", "8319"]);
 const relatedWorkEips = new Set(["1450", "3643"]);

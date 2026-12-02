@@ -29,12 +29,12 @@
 
 ## Standards track status
 
-ERC-TRUST is a conformance extension of the proposed **ERC-8319**
-(Regulatory Compliance Protocol). ERC-8319 is an open, not-yet-merged Draft
-at [ethereum/ERCs PR #1848](https://github.com/ethereum/ERCs/pull/1848). No
-official ERC-TRUST proposal has been submitted yet; until one is, ERC-TRUST has
-no official ERC number and [`docs/ERC-DRAFT.md`](docs/ERC-DRAFT.md), whose
-preamble is `requires: 20, 165, 7943, 8319`, is the working draft.
+ERC-TRUST is a conformance extension of
+[**ERC-8319**](https://eips.ethereum.org/EIPS/eip-8319) (Regulatory Compliance
+Protocol), an ERC standard in Draft status. No official ERC-TRUST proposal has
+been submitted yet; until one is, ERC-TRUST has no official ERC number and
+[`docs/ERC-DRAFT.md`](docs/ERC-DRAFT.md), whose preamble is
+`requires: 20, 165, 7943, 8319`, is the working draft.
 
 ## Research paper
 
