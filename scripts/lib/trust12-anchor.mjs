@@ -9,26 +9,42 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { deferralDisclosure, registeredCompletionDisclosure } from "./trust12-policy.mjs";
 
 export const TRUST12_ANCHOR_COMMIT = "af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8";
 export const anchorRecordPath = "evidence/trust12-anchor-v1.json";
 
 // Public claim documents of a later tree must name the anchor commit and state the claim
 // boundary for source that differs from it. The two disclosure documents must also keep the
-// sentences the TRUST 1.2 policy requires at the anchor.
+// sentences the TRUST 1.2 policy requires. Those sentences are read from the policy module of the
+// anchor commit and from the pinned anchor release notes, never from this tree's scripts.
 export const anchorDisclosureDocuments = ["CONTRIBUTING.md", "FORMAL_VERIFICATION.md", "README.md",
   "evidence/claim-matrix.md", "evidence/known-limitations.md", "evidence/verification-summary.md"];
 export const policyDisclosureDocuments = ["evidence/claim-matrix.md", "evidence/known-limitations.md"];
 const boundaryPhrases = ["abstract model verified", "bounded implementation evidence"];
 
-export function disclosureFailures(readText) {
+// The disclosure sentences the TRUST 1.2 policy of the anchor commit requires. Each must occur
+// verbatim in the anchor policy source and in the pinned anchor release notes.
+const policyLiteralSentences = ["mapped implementation evidence; end-to-end refinement incomplete",
+  "TRUST 1.2 shipping exceptions: none."];
+export function anchorPolicySentences(anchorPolicySource, anchorReleaseNotes) {
+  const notes = anchorReleaseNotes.replace(/\s+/g, " ");
+  const constant = (name) => anchorPolicySource.match(new RegExp(`export const ${name} = '([^'\n]+)';`))?.[1];
+  const sentences = [constant("deferralDisclosure"), constant("registeredCompletionDisclosure"),
+    ...policyLiteralSentences.filter((sentence) => anchorPolicySource.includes(`'${sentence}'`)),
+    notes.match(/TRUST 1\.2 profile row grades: [^.]+\./)?.[0]];
+  if (sentences.length !== 5 || sentences.some((sentence) => typeof sentence !== "string" || sentence.trim().length < 10
+    || !notes.includes(sentence))) {
+    throw new Error("TRUST 1.2 disclosure sentences cannot be read from the anchor policy and release notes");
+  }
+  return sentences;
+}
+
+export function disclosureFailures(readText, requiredSentences) {
   const failures = [];
   const flat = (path) => readText(path).replace(/\s+/g, " ");
-  const grades = flat("evidence/trust12/release-notes.md").match(/TRUST 1\.2 profile row grades: [^.]+\./)?.[0];
-  if (!grades) failures.push("anchor release notes lack the TRUST 1.2 profile row grades");
+  if (!Array.isArray(requiredSentences) || requiredSentences.length !== 5) failures.push("TRUST 1.2 disclosure sentence list is incomplete");
   for (const path of anchorDisclosureDocuments) {
     const text = flat(path);
     if (!text.includes(TRUST12_ANCHOR_COMMIT)) failures.push(`public claim document does not name the TRUST 1.2 anchor commit: ${path}`);
@@ -36,11 +52,9 @@ export function disclosureFailures(readText) {
       if (!text.includes(phrase)) failures.push(`public claim document lacks the claim boundary "${phrase}": ${path}`);
     }
   }
-  const required = ["mapped implementation evidence; end-to-end refinement incomplete", deferralDisclosure,
-    registeredCompletionDisclosure, "TRUST 1.2 shipping exceptions: none.", grades].filter(Boolean);
   for (const path of policyDisclosureDocuments) {
     const text = flat(path);
-    for (const sentence of required) {
+    for (const sentence of requiredSentences ?? []) {
       if (!text.includes(sentence)) failures.push(`TRUST 1.2 disclosure sentence missing from ${path}: ${sentence}`);
     }
   }
@@ -79,7 +93,8 @@ function treeEntries(root, revision) {
 function workingTreeEntries(root) {
   const listed = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pinnedDirectories, ...pinnedFiles])
     .split("\0").filter(Boolean);
-  const paths = [...new Set(listed)].sort();
+  // A tracked file deleted from the working tree is reported by the comparison as missing.
+  const paths = [...new Set(listed)].filter((path) => existsSync(resolve(root, path))).sort();
   if (paths.length === 0) return new Map();
   const blobs = git(root, ["hash-object", "--stdin-paths"], { input: `${paths.join("\n")}\n` }).trim().split("\n");
   if (blobs.length !== paths.length) throw new Error("working-tree hash inventory mismatch");
@@ -161,7 +176,10 @@ export function verifyTrust12Anchor(root) {
       failures.push(`anchor record runtime differs from the anchor runtime identity record: ${name}`);
     }
   }
-  failures.push(...disclosureFailures((path) => readFileSync(resolve(root, path), "utf8")));
+  const requiredSentences = anchorPolicySentences(
+    git(root, ["show", `${TRUST12_ANCHOR_COMMIT}:scripts/lib/trust12-policy.mjs`]),
+    git(root, ["show", `${TRUST12_ANCHOR_COMMIT}:evidence/trust12/release-notes.md`]));
+  failures.push(...disclosureFailures((path) => readFileSync(resolve(root, path), "utf8"), requiredSentences));
   if (failures.length > 0) throw new Error(failures.join("\n"));
   return {
     status: "PASS",

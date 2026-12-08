@@ -20,9 +20,9 @@ keywords:
   - formal verification
   - Isabelle/HOL
 abstract: >-
-  ERC-TRUST is a pre-ERC interface and reference candidate for typed,
-  fail-closed regulatory actions and recomputable receipts for security
-  tokens (kernel version 2). The candidate is unaudited and not for
+  ERC-TRUST, proposed as ERC-8546, is an interface and reference candidate
+  for typed, fail-closed regulatory actions and recomputable receipts for
+  security tokens (kernel version 2). The candidate is unaudited and not for
   production; cite the exact commit.
 references:
   - type: article

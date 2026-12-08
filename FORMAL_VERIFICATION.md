@@ -127,9 +127,9 @@ therefore kept at three levels:
 
 | Level | Checks | When |
 | --- | --- | --- |
-| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors and definition binding, Hook consumer-removal negatives, SDK, vector, kernel, and receipt-schema determinism, the specification-only reproduction, the Isabelle session catalog (this workflow), the lane index, and the public surface, link, hygiene, and license checks | `required` and `Proofs` on every pull request and main push |
+| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors and definition binding, the full mutation campaign when a change touches its inputs, Hook consumer-removal negatives, SDK, vector, kernel, and receipt-schema determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle session catalog (this workflow), the lane index, and the public surface, link, and hygiene checks | Every pull request and main push; `required` and `Proofs` are the merge-blocking checks, and the license and release identity checks run in the separate Release identity workflow |
 | TRUST 1.2 anchor | `scripts/replay-trust12-anchor.sh` checks out commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` into a detached worktree and runs that commit's own scripts: the build must reproduce the anchor runtimes (native runtime SHA-256 `b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1`, 20,043 bytes), and the TRUST 1.2 ledger, policy, runtime binding replay, obligation ledger, lane index, and required evidence controls must pass unchanged | Manual dispatch of `.github/workflows/trust12-anchor.yml` and every candidate release tag |
-| Last Call freeze | Deterministic build receipt, runtime bridge and its generated theories, two-layer runtime binding, obligation ledger renderings, Kontrol, and Certora for the frozen source, written as successor receipts into a `successor/` folder under `evidence/` | Once per freeze; the candidate release workflow requires them with no pending lane |
+| Last Call freeze | Deterministic build receipt, runtime bridge and its generated theory, two-layer runtime binding, Kontrol, Certora, and a committed mutation campaign receipt for the frozen source, written as successor receipts into a `successor/` folder under `evidence/` | Once per freeze. Only the lane index and the release verifier read that folder today; the receipt recorders, the runtime binding generator and verifier, the obligation ledger verifier, and the frozen expectations are first extended to write and read it. The candidate release workflow then requires every lane to pass |
 
 Every change also runs `scripts/verify-trust12-anchor.mjs`: the anchor commit
 must be an ancestor of `HEAD`, and every file under `evidence/trust12/` and
@@ -190,12 +190,17 @@ node scripts/generate-runtime-bridge-v2.mjs --check
 node scripts/verify-obligation-ledger-v3.mjs
 ```
 
-These commands verify the anchors and the rendered artifacts. They belong to
-the bytecode-level layer: the anchor replay (`scripts/replay-trust12-anchor.sh`)
-runs them on the TRUST 1.2 anchor commit, and the candidate release workflow
-runs them on the source frozen for Last Call. Between freezes the generated
-bridge and ledger theories stay as the description of the anchor runtime; the
-Proofs workflow still builds them with every session.
+These commands verify the anchors and the rendered artifacts. The ledger
+verifier runs on every change: it requires every anchor the ledger cites to
+resolve in the current tree and the rendered summary and closure record to
+match the current receipts, so a change to implementation sources re-renders
+them with `node scripts/verify-obligation-ledger-v3.mjs --write` in the same
+change. The runtime bridge check belongs to the bytecode-level layer: the anchor
+replay (`scripts/replay-trust12-anchor.sh`) runs it on the TRUST 1.2 anchor
+commit, and the candidate release workflow runs it on the source frozen for
+Last Call. Between freezes the generated bridge theory describes the anchor
+runtime and is not regenerated; the Proofs workflow builds it, and the
+generated ledger theory, with every session.
 Consumer-removal mutations are established by the mutation campaign
 (`scripts/run-mutations.ps1`); bounded behavioral negatives are established by
 their named tests or invariants. The symbolic lane is established by the

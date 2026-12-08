@@ -123,9 +123,10 @@ compiler settings (4,533 bytes below the EIP-170 limit), the ERC-3643 profile
 adapter 19,480, and the profile governor 2,787, as bound by
 `evidence/deterministic-build.json`; `evidence/release-manifest.json` records
 the runtimes of the current tree. Every change reruns the size gate, the
-tests, the abstract-model proofs, the mutation anchors, and the manifest;
-bytecode-level evidence for changed source is recorded once, at the Last Call
-freeze.
+tests, the abstract-model proofs, the mutation anchors, the obligation ledger,
+and the manifest, and a change to the mutation inputs reruns the whole mutation
+campaign; bytecode-level evidence for changed source is recorded once, at the
+Last Call freeze.
 
 ## Architecture
 
@@ -201,6 +202,7 @@ node scripts/generate-release-manifest.mjs
 node scripts/verify-release.mjs --mode=pr
 node scripts/verify-trust12-anchor.mjs
 node scripts/verify-current-profile-release-v3.mjs
+node scripts/verify-obligation-ledger-v3.mjs
 node scripts/verify-links.mjs
 node scripts/verify-public-surface.mjs
 node scripts/verify-repository-health.mjs
@@ -208,9 +210,8 @@ node scripts/verify-repository-health.mjs
 
 These are the checks every pull request runs; [CONTRIBUTING.md](CONTRIBUTING.md)
 lists the complete set. The TRUST 1.2 gate is replayed on its anchor commit
-with `bash scripts/replay-trust12-anchor.sh`. The runtime bridge, runtime
-binding, and obligation ledger checks belong to that replay and to the Last
-Call freeze.
+with `bash scripts/replay-trust12-anchor.sh`. The runtime bridge and runtime
+binding checks belong to that replay and to the Last Call freeze.
 
 On Windows, the complete current-profile release replay is:
 
@@ -258,9 +259,9 @@ compiled bytes:
 
 | Level | What it covers | When it runs |
 | --- | --- | --- |
-| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors, Hook consumer-removal negatives, SDK, vector, and kernel generation determinism, the specification-only reproduction, the Isabelle/HOL abstract model, the lane index, and the public surface, link, hygiene, and license checks | Every pull request and every push to `main` (the `required` and `Proofs` checks) |
+| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors, the full 121-fault mutation campaign when a change touches its inputs (sources, tests, `foundry.toml`, vectors, or the campaign and its runner), Hook consumer-removal negatives, SDK, vector, and kernel generation determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle/HOL abstract model, the lane index, and the public surface, link, and hygiene checks | Every pull request and every push to `main`; `required` and `Proofs` are the merge-blocking checks. The license and release identity checks run in the separate Release identity workflow on every push and pull request |
 | TRUST 1.2 anchor | The TRUST 1.2 gate replayed on the anchor commit with that commit's own scripts; every change only checks that the anchor is an ancestor and that the anchored records and receipts keep their bytes | Manual dispatch of the anchor replay workflow and every candidate release tag |
-| Last Call freeze | Deterministic build receipt, runtime bridge, two-layer runtime binding, obligation ledger, Kontrol, and Certora for the frozen source | Once, before Last Call, and on the candidate release tag |
+| Last Call freeze | Deterministic build receipt, runtime bridge, two-layer runtime binding, Kontrol, Certora, and a committed mutation campaign receipt for the frozen source | Once, before Last Call: the recorders and verifiers are first extended to write and read successor receipts, then the receipts are recorded and the candidate release tag checks them |
 
 The TRUST 1.2 anchor is commit
 `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, recorded with its pinned files in

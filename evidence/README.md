@@ -15,8 +15,8 @@ Start with:
 - [`trust12/README.md`](trust12/README.md): the TRUST 1.2 hook profile, its
   registered-execution evidence, and its independent assurance.
 - [`trust12-anchor-v1.json`](trust12-anchor-v1.json): the TRUST 1.2 anchor
-  commit, the files kept byte for byte at its bytes, and the checks that hold
-  them there. TRUST 1.2 completion evidence is limited to that commit.
+  commit, the files kept at their anchor bytes, and the checks that hold them
+  there. TRUST 1.2 completion evidence is limited to that commit.
 - [`trust-ref-matrix.md`](trust-ref-matrix.md): the candidate 2 obligation
   matrix, kept as history; the successor map is the obligation ledger under
   `end-to-end-refinement/`.
@@ -29,7 +29,7 @@ Contents:
 | `evidence-mode.json` | Whether pending evidence lanes are acceptable (successor development) or not (release) |
 | `current-profile-release-index-v3.json` | Lane-by-lane evidence index of the successor code, written and checked by `scripts/verify-current-profile-release-v3.mjs` |
 | `trust12-anchor-v1.json` | The TRUST 1.2 anchor record: commit, anchor identities, pinned files, and the every-change and anchor-replay checks |
-| `deterministic-build.json`, `foundry-results-v3.json`, `mutation-results.json`, `isabelle-results-v3.json`, `kontrol-results-v3.json` | Lane receipts recorded at the TRUST 1.2 anchor commit by `scripts/check-deterministic-build.ps1`, `scripts/record-foundry-results-v3.mjs`, `scripts/run-mutations.ps1`, `scripts/record-isabelle-results-v3.mjs`, and `scripts/record-kontrol-results-v3.mjs`, kept byte for byte; receipts for later source are written under `successor/` at the Last Call freeze, and a lane without a receipt for the current identity is pending in `current-profile-release-index-v3.json` |
+| `deterministic-build.json`, `foundry-results-v3.json`, `mutation-results.json`, `isabelle-results-v3.json`, `kontrol-results-v3.json` | Lane receipts recorded at the TRUST 1.2 anchor commit by `scripts/check-deterministic-build.ps1`, `scripts/record-foundry-results-v3.mjs`, `scripts/run-mutations.ps1`, `scripts/record-isabelle-results-v3.mjs`, and `scripts/record-kontrol-results-v3.mjs`, kept byte for byte. Receipts for later source go under `successor/` at the Last Call freeze, after the recorders and verifiers are extended to write and read that folder; until then a lane without a receipt for the current identity is pending in `current-profile-release-index-v3.json`, and the mutation campaign reruns in continuous integration whenever its inputs change |
 | `end-to-end-refinement/` | The successor obligation ledger, its rendered summary and central closure record, and the regenerated runtime bridge schema and manifest (decision 10) |
 | `runtime-binding-v3.json`, `runtime-binding-v3/` | The two-layer runtime binding of the three runtimes of the TRUST 1.2 anchor commit: artifact template identity and pinned-compiler replay with the exact compiler inputs (decision 11) |
 | `independent-reproduction-v3.json` | The specification-only reproduction of the conformance vectors by an independent implementer, rerun and compared in continuous integration |

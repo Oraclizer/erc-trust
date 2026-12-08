@@ -24,7 +24,8 @@ that commit, and TRUST 1.2 completion statements are limited to it
 ([`trust12-anchor-v1.json`](trust12-anchor-v1.json)). A later tree inherits a
 lane only while that lane's inputs are byte-identical to the anchor inputs;
 otherwise the lane index reports it as PENDING until the Last Call freeze
-records bytecode-level evidence for the frozen source. For source that differs
+records evidence for the frozen source. Meanwhile the mutation campaign reruns
+in continuous integration on every change that touches its inputs. For source that differs
 from the anchor, the supported claims are an abstract model verified by the
 Proofs workflow and bounded implementation evidence from the continuous
 checks. The TRUST 1.2 gate is replayed on the anchor commit by

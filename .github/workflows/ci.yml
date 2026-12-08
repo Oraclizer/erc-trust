@@ -12,14 +12,16 @@ concurrency:
   cancel-in-progress: true
 
 # Every pull request and main push runs the continuous checks below: format, build and size,
-# tests, lint, mutation anchors, SDK and generated-artifact determinism, the evidence lane index,
-# and the public surface. Isabelle proofs run in proofs.yml. TRUST 1.2 completion evidence is
-# bound to its anchor commit (evidence/trust12-anchor-v1.json): every change only checks that the
-# anchor is an ancestor and that the anchored files keep their bytes, and the TRUST 1.2 gate is
-# replayed on the anchor by trust12-anchor.yml (manual dispatch and candidate tags). Bytecode-level
-# evidence (runtime bridge, runtime binding, obligation ledger, deterministic build, Kontrol,
-# Certora) is regenerated once, for the frozen source, at the Last Call freeze; release.yml checks
-# it on the candidate tag.
+# tests, lint, mutation anchors, the full mutation campaign when a change touches its inputs, SDK
+# and generated-artifact determinism, the obligation ledger and its rendered summary, the evidence
+# lane index, and the public surface. Isabelle proofs run in proofs.yml. TRUST 1.2 completion
+# evidence is bound to its anchor commit (evidence/trust12-anchor-v1.json): every change only
+# checks that the anchor is an ancestor and that the anchored files keep their bytes, and the
+# TRUST 1.2 gate is replayed on the anchor by trust12-anchor.yml (manual dispatch and candidate
+# tags). Bytecode-level evidence (runtime bridge, runtime binding, deterministic build, Kontrol,
+# Certora) is regenerated once, for the frozen source, at the Last Call freeze. Before that, the
+# recorders and verifiers are extended to write and read successor receipts under
+# evidence/successor/; release.yml then checks the frozen source on the candidate tag.
 
 permissions:
   contents: read
@@ -127,6 +129,8 @@ jobs:
         run: node scripts/verify-current-profile-release-v3.mjs
       - name: Exercise evidence-verifier negative controls
         run: node scripts/verify-current-profile-release-v3.mjs --self-test
+      - name: Verify the obligation ledger and its rendered summary
+        run: node scripts/verify-obligation-ledger-v3.mjs
       - name: Verify local links
         run: node scripts/verify-links.mjs
       - name: Verify public surface
@@ -155,6 +159,96 @@ jobs:
       - name: Verify public release tree
         run: node scripts/verify-public-release-tree.mjs
 
+  mutations:
+    name: Mutation campaign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether the mutation inputs changed
+        id: inputs
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          inputs=(implementation/src implementation/test foundry.toml vectors scripts/run-mutations.ps1 scripts/mutation-campaign-v1.json scripts/lib/mutation-campaign.mjs)
+          base=""
+          case "$EVENT_NAME" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+          esac
+          # Manual and release runs, and pushes without a known previous head, compare against the
+          # TRUST 1.2 anchor, whose campaign receipt is the last one recorded in the repository.
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base="$(python3 -c 'import json; print(json.load(open("evidence/trust12-anchor-v1.json"))["anchorCommit"])')"
+          fi
+          if git diff --quiet "$base" HEAD -- "${inputs[@]}"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Mutation inputs are unchanged against $base; the campaign is not rerun."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat "$base" HEAD -- "${inputs[@]}"
+          fi
+      - name: Install Foundry
+        if: steps.inputs.outputs.changed == 'true'
+        uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1
+        with:
+          version: v1.7.1
+      - name: Run every declared mutation (receipt kept outside the repository tree)
+        if: steps.inputs.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # scripts/run-mutations.ps1 joins its repository prefix with a Windows separator. Until the
+          # runner itself is separator-neutral, Linux runs a copy with only those path joins
+          # normalized; every definition, detector, workspace rule, and verdict rule is the tracked one.
+          python3 - <<'EOF'
+          from pathlib import Path
+          bs = chr(92)
+          source = Path("scripts/run-mutations.ps1").read_text(encoding="utf8")
+          windows_prefix = "GetFullPath($repoRoot).TrimEnd('" + bs + "') + '" + bs + "'"
+          portable_prefix = ("GetFullPath($repoRoot).TrimEnd([char]'" + bs + "', [char]'/') + "
+                             "[System.IO.Path]::DirectorySeparatorChar")
+          for old, new in [(windows_prefix, portable_prefix),
+                           ('"implementation' + bs + 'src"', '"implementation/src"'),
+                           ('"implementation' + bs + 'test"', '"implementation/test"')]:
+              source = source.replace(old, new)
+          assert windows_prefix not in source, "Windows-only repository prefix remains"
+          Path("scripts/run-mutations-portable.ps1").write_text(source, encoding="utf8")
+          EOF
+          pwsh -NoProfile -File scripts/run-mutations-portable.ps1 -OutputPath "$RUNNER_TEMP/mutation-results.json"
+      - name: Require every declared mutation to be killed
+        if: steps.inputs.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/mutation-results.json" <<'EOF'
+          import json, sys
+          receipt = json.load(open(sys.argv[1], encoding="utf8"))
+          manifest = json.load(open("scripts/mutation-campaign-v1.json", encoding="utf8"))
+          declared = [definition["id"] for definition in manifest["definitions"]]
+          assert receipt["campaignDefinitionSha256"] == manifest["campaignDefinitionSha256"], "campaign definition drift"
+          assert [result["id"] for result in receipt["results"]] == declared, "results differ from the declared campaign"
+          assert all(result["result"] == "KILLED" for result in receipt["results"]), "a declared mutation survived"
+          assert receipt["total"] == len(declared) == receipt["killed"] and receipt["survived"] == 0, "campaign counts"
+          print(f"mutation campaign PASS: {receipt['killed']}/{receipt['total']} declared faults killed")
+          EOF
+      - name: Keep the campaign receipt of this run
+        if: steps.inputs.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mutation-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mutation-results.json
+          if-no-files-found: error
+          retention-days: 30
+
   trust12-anchor:
     name: TRUST 1.2 anchor pins
     runs-on: ubuntu-24.04
@@ -177,7 +271,7 @@ jobs:
   required:
     name: required
     if: ${{ always() }}
-    needs: [implementation, sdk-and-package, release-identity, trust12-anchor]
+    needs: [implementation, sdk-and-package, release-identity, mutations, trust12-anchor]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -186,9 +280,11 @@ jobs:
           IMPLEMENTATION_RESULT: ${{ needs.implementation.result }}
           SDK_RESULT: ${{ needs.sdk-and-package.result }}
           IDENTITY_RESULT: ${{ needs.release-identity.result }}
+          MUTATION_RESULT: ${{ needs.mutations.result }}
           ANCHOR_RESULT: ${{ needs.trust12-anchor.result }}
         run: |
           test "$IMPLEMENTATION_RESULT" = success
           test "$SDK_RESULT" = success
           test "$IDENTITY_RESULT" = success
+          test "$MUTATION_RESULT" = success
           test "$ANCHOR_RESULT" = success
