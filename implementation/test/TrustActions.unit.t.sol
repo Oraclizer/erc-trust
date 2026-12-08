@@ -6,6 +6,9 @@ import {TrustToken} from "../src/TrustToken.sol";
 import {IERCTrustKernel, IERCTrustNativeRoute, TrustKernelTypes} from "../src/generated/IERCTrustKernel.sol";
 import {IERC7943Fungible} from "../src/interfaces/IERC7943.sol";
 import {MockBoundDependency} from "./mocks/MockBoundDependency.sol";
+import {MockExpectedConsultationDependency} from "./mocks/MockConsultationDependencies.sol";
+import {TrustDependencyBinding} from "../src/TrustDependencyBinding.sol";
+import {TrustInsufficientBalance} from "../src/TrustErrors.sol";
 
 contract TrustActionsUnitTest is TrustTestBase {
     bytes32 internal constant ACTION_APPLIED_TOPIC =
@@ -1011,6 +1014,180 @@ contract TrustActionsUnitTest is TrustTestBase {
     }
 
     // ------------------------------------------------------------------
+    // RELEASE identity consultation, overlong returns, and canTransfer
+    // ------------------------------------------------------------------
+
+    function testReleaseConsultsIdentityAboutThePriorHolder() external {
+        TrustKernelTypes.ActionRequest memory seize = _request(TrustKernelTypes.ActionKind.SEIZE, 180, 60 ether);
+        token.executeRegulatoryAction(seize);
+        MockBoundDependency denying =
+            new MockBoundDependency(MockBoundDependency.Mode.REJECTED, keccak256("RELEASE-IDENTITY-DENY"));
+        MockBoundDependency broken =
+            new MockBoundDependency(MockBoundDependency.Mode.REVERTING, keccak256("RELEASE-IDENTITY-BROKEN"));
+
+        // A denying identity dependency stops the release and leaves custody and the lifecycle as they were.
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.IDENTITY, address(denying), SCHEMA, keccak256("RELEASE-IDENTITY-DENY"), 21
+        );
+        _expectRejected(
+            abi.encodeCall(
+                token.executeRegulatoryReversal, (_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 181))
+            ),
+            101,
+            "identity denies the release"
+        );
+        _assertEq(token.balanceOf(address(custodian)), 60 ether, "custody unchanged after the denial");
+        _assert(
+            token.actionRecord(seize.actionId).lifecycle == TrustKernelTypes.Lifecycle.APPLIED, "seizure still applied"
+        );
+
+        // Among the reversals only RELEASE credits another account, so UNFREEZE does not consult identity.
+        TrustKernelTypes.ActionRequest memory freeze = _request(TrustKernelTypes.ActionKind.FREEZE, 182, 10 ether);
+        token.executeRegulatoryAction(freeze);
+        token.executeRegulatoryReversal(_reversal(freeze.actionId, TrustKernelTypes.ReversalKind.UNFREEZE, 183));
+        _assertEq(token.getFrozenTokens(address(this)), 0, "UNFREEZE does not consult identity");
+
+        // POLICY is consulted before IDENTITY.
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.POLICY, address(denying), SCHEMA, keccak256("RELEASE-POLICY-DENY"), 22
+        );
+        _expectRejected(
+            abi.encodeCall(
+                token.executeRegulatoryReversal, (_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 184))
+            ),
+            100,
+            "policy is consulted first"
+        );
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.POLICY, address(dependency), SCHEMA, keccak256("RELEASE-POLICY-RESTORE"), 23
+        );
+
+        // A broken identity dependency fails closed.
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.IDENTITY, address(broken), SCHEMA, keccak256("RELEASE-IDENTITY-BROKEN"), 24
+        );
+        (bool ok, bytes memory result) = _call(
+            abi.encodeCall(
+                token.executeRegulatoryReversal, (_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 185))
+            )
+        );
+        _assert(!ok && _selector(result) == IERCTrustKernel.TrustOperationalFailure.selector, "identity failure");
+        _assertEq(_reasonOf(result), 202, "identity call failed");
+        _assertEq(token.balanceOf(address(custodian)), 60 ether, "custody unchanged after the failure");
+
+        // The IDENTITY consultation names the declared prior holder, whom the seizure recorded as its subject
+        // and source, as the destination, and carries the reversal tag. A dependency that approves only one
+        // exact consultation shows which arguments the endpoint passes.
+        uint8 releaseOperation = 0x80 | uint8(TrustKernelTypes.ReversalKind.RELEASE);
+        MockExpectedConsultationDependency aboutCustodian = new MockExpectedConsultationDependency(
+            keccak256("RELEASE-IDENTITY-CUSTODIAN"), releaseOperation, seize.subject, address(custodian), seize.amount
+        );
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.IDENTITY,
+            address(aboutCustodian),
+            SCHEMA,
+            keccak256("RELEASE-IDENTITY-CUSTODIAN"),
+            25
+        );
+        _expectRejected(
+            abi.encodeCall(
+                token.executeRegulatoryReversal, (_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 186))
+            ),
+            101,
+            "the identity consultation is not about the custodian"
+        );
+        MockExpectedConsultationDependency untagged = new MockExpectedConsultationDependency(
+            keccak256("RELEASE-IDENTITY-UNTAGGED"),
+            uint8(TrustKernelTypes.ReversalKind.RELEASE),
+            seize.subject,
+            seize.source,
+            seize.amount
+        );
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.IDENTITY, address(untagged), SCHEMA, keccak256("RELEASE-IDENTITY-UNTAGGED"), 26
+        );
+        _expectRejected(
+            abi.encodeCall(
+                token.executeRegulatoryReversal, (_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 187))
+            ),
+            101,
+            "the identity consultation carries the reversal tag"
+        );
+        _assertEq(token.balanceOf(address(custodian)), 60 ether, "custody unchanged after the rejections");
+
+        // An identity dependency that approves the consultation about the prior holder lets the release apply.
+        MockExpectedConsultationDependency priorHolder = new MockExpectedConsultationDependency(
+            keccak256("RELEASE-IDENTITY-PRIOR-HOLDER"), releaseOperation, seize.subject, seize.source, seize.amount
+        );
+        token.rebindDependency(
+            TrustKernelTypes.BindingKind.IDENTITY,
+            address(priorHolder),
+            SCHEMA,
+            keccak256("RELEASE-IDENTITY-PRIOR-HOLDER"),
+            27
+        );
+        TrustKernelTypes.ReversalRequest memory release =
+            _reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 188);
+        _checkReversalReceipt(release, token.executeRegulatoryReversal(release), address(custodian), address(this));
+        _assertEq(token.balanceOf(address(custodian)), 0, "released to the prior holder");
+
+        // The receipt chains the POLICY evidence first and the IDENTITY evidence second. The two dependencies
+        // have different configurations, so their evidence differs and the order is observable.
+        bytes32 digest = keccak256(abi.encode(DOMAIN, address(token), block.chainid, release));
+        bytes32 policyEvidence = keccak256(abi.encode(dependency.config(), digest));
+        bytes32 identityEvidence = keccak256(abi.encode(priorHolder.config(), digest));
+        _assert(policyEvidence != identityEvidence, "the two consultations give different evidence");
+        _assertEq(
+            token.receipt(release.reversalId).assessmentEvidence,
+            keccak256(abi.encode(policyEvidence, identityEvidence)),
+            "release evidence chains the policy evidence, then the identity evidence"
+        );
+    }
+
+    function testOverlongConsultationReturnIsNotCopied() external {
+        MockBoundDependency huge = new MockBoundDependency(MockBoundDependency.Mode.HUGE_RETURN, keccak256("HUGE"));
+        MockBoundDependency long_ =
+            new MockBoundDependency(MockBoundDependency.Mode.LONG_RETURN, keccak256("LONG-RETURN"));
+        uint256 hugeGas = _malformedActionGas(huge);
+        uint256 longGas = _malformedActionGas(long_);
+        _assert(
+            hugeGas < longGas + TrustDependencyBinding.STATICCALL_GAS,
+            "an overlong return costs the endpoint no more than the forwarded gas"
+        );
+    }
+
+    function testCanTransferLeavesTheBalanceComparisonToTheBaseStandard() external {
+        uint256 balance = token.balanceOf(address(this));
+        _assert(token.canTransfer(address(this), address(buyer), balance + 1), "nothing bound: no balance comparison");
+        _assert(token.canTransfer(address(this), address(buyer), type(uint256).max), "nothing bound: any amount");
+        _expectSelector(
+            abi.encodeCall(token.transfer, (address(buyer), balance + 1)),
+            TrustInsufficientBalance.selector,
+            "the base standard still refuses the transfer"
+        );
+
+        token.executeRegulatoryAction(_request(TrustKernelTypes.ActionKind.FREEZE, 192, 100 ether));
+        _assert(token.canTransfer(address(this), address(buyer), balance - 100 ether), "within the ordinary capacity");
+        _assert(
+            !token.canTransfer(address(this), address(buyer), balance - 100 ether + 1), "above the ordinary capacity"
+        );
+        _assert(!token.canTransfer(address(this), address(buyer), balance + 1), "a stored target binds the amount");
+
+        token.executeRegulatoryAction(_request(TrustKernelTypes.ActionKind.SEIZE, 193, 30 ether));
+        _assert(!token.canTransfer(address(custodian), address(buyer), 1), "custody backing alone binds the amount");
+        _assert(token.transfer(address(custodian), 5 ether), "custodian receives its own units");
+        _assert(token.canTransfer(address(custodian), address(buyer), 5 ether), "own units above the backing");
+        _assert(!token.canTransfer(address(custodian), address(buyer), 5 ether + 1), "not beyond its own units");
+
+        TrustKernelTypes.ActionRequest memory restrict = _request(TrustKernelTypes.ActionKind.RESTRICT, 194, 0);
+        restrict.subject = address(buyer);
+        restrict.source = address(buyer);
+        restrict.actionId = token.deriveActionId(restrict);
+        token.executeRegulatoryAction(restrict);
+        _assert(!token.canTransfer(address(recovered), address(buyer), 0), "permission applies with nothing bound");
+    }
+
+    // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
 
@@ -1086,6 +1263,20 @@ contract TrustActionsUnitTest is TrustTestBase {
         require(_reasonOf(result) == reason, message);
         require(_wordAt(result, 2) != bytes32(0), "dependency reference carried");
         require(token.getFrozenTokens(address(this)) == 0, message);
+    }
+
+    /// @dev Gas spent by a FREEZE whose policy consultation returns a malformed response.
+    function _malformedActionGas(MockBoundDependency dependency_) internal returns (uint256 used) {
+        token = _deploy(dependency_);
+        bytes memory data =
+            abi.encodeCall(token.executeRegulatoryAction, (_request(TrustKernelTypes.ActionKind.FREEZE, 191, 1 ether)));
+        uint256 before = gasleft();
+        (bool ok, bytes memory result) = address(token).call(data);
+        used = before - gasleft();
+        _assert(
+            !ok && _selector(result) == IERCTrustKernel.TrustOperationalFailure.selector && _reasonOf(result) == 202,
+            "a return of the wrong length is malformed"
+        );
     }
 
     function _deployMixed(

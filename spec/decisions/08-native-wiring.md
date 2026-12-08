@@ -16,7 +16,8 @@ The ERC-3643 profile adapter consumes the same generated copy; see
 2. The kernel errors are inherited from `IERCTrustKernel` and
    `IERCTrustNativeRoute`; `implementation/src/TrustErrors.sol` keeps only the
    errors the kernel does not define (reentrancy, unsupported selector, zero
-   address, insufficient balance and allowance); the version 1 error set was
+   address, insufficient balance and allowance, and a consultation that could
+   not be given its documented gas); the version 1 error set was
    removed with the profile change.
 3. Native-only records live in `implementation/src/TrustNativeTypes.sol`
    (bindings, authorities, overlay heads and effect records, custody, pending
@@ -59,7 +60,10 @@ The ERC-3643 profile adapter consumes the same generated copy; see
    policy evidence, chained by `keccak256(abi.encode(previous, next))` with the
    identity evidence when a destination is present, the settlement evidence for
    `LIQUIDATE`, and the entitlement evidence for `RECOVER`; a reversal binds the
-   policy evidence of its own assessment. `preState` and `postState` commit to
+   policy evidence of its own assessment, chained in the same way with the
+   identity evidence for `RELEASE`, which credits the declared prior holder and
+   so consults `IDENTITY` about that account as every crediting action does.
+   `preState` and `postState` commit to
    the total supply, the subject's balance, stored frozen target, and restriction
    flag, the source's and destination's balance and custody backing, the case's
    custody record, the subject's overlay heads, and the case record.
@@ -70,6 +74,10 @@ The ERC-3643 profile adapter consumes the same generated copy; see
    target to the remainder, floored at zero; `getFrozenTokens` reports only the
    saturated target, so an integrator that needs the ordinary capacity of a
    custodian account must use `canTransfer`, not `balance - getFrozenTokens`.
+   `canTransfer` compares the amount with that capacity only when the source has
+   a nonzero stored frozen target or custody backing; otherwise it checks
+   permission alone and leaves the comparison with the balance to the base
+   standard, as ERC-7943 does.
 10. Validation order for actions and reversals alike: domain, identifier,
     replay of the command identifier, validity window, authority epoch and
     account, dependency root and epoch, nonce freshness, the common rule on
@@ -83,6 +91,25 @@ The ERC-3643 profile adapter consumes the same generated copy; see
     record that an action consumes are checked when the action is applied,
     after the dependency assessment. Amended 2026-09-24: `shapeRules.order` and
     the proposal state this sequence, which every reference endpoint follows.
+11. Consultation gas. Every call to a bound dependency (`configurationDigest`
+    and `assess`) is a `STATICCALL` that forwards exactly 100,000 gas
+    (`TrustDependencyBinding.STATICCALL_GAS`). Before each call the endpoint
+    requires at least 109,588 gas left (`CONSULTATION_GAS_FLOOR`) and
+    otherwise reverts with `TrustConsultationGasShortfall`. The floor is
+    100,000 + 100,000 / 63 + 1 in integer arithmetic, from which the 63/64 rule
+    of EIP-150 always forwards the full 100,000, plus 8,000 for what the call
+    charges before it forwards gas: account access under EIP-2929 (at most
+    2,600), access to the delegation target of an EIP-7702 delegated account
+    (at most 2,600 more), and the stack work after the check. When it binds a
+    dependency, the endpoint reads the code identifier before the
+    configuration, as every consultation does, so the address is warm when
+    called. A class 200 reason is therefore reported only for a dependency
+    that received its full gas, and a relayer that sees the shortfall error can
+    retry with more gas. Only the expected number of return bytes (32 or 128)
+    is copied, so an overlong return cannot consume the endpoint's gas. Added
+    2026-12-08; amended the same day: the margin was 5,000 and binding read
+    the configuration first, so a rebind to a delegated account whose address
+    and delegation target were both cold could forward less than 100,000 gas.
 
 ## Why
 

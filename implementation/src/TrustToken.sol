@@ -162,8 +162,11 @@ contract TrustToken is TrustStorage, IERC20, IERC7943Fungible, IERCTrustKernel, 
         return frozen > balance ? balance : frozen;
     }
 
+    /// @dev With nothing frozen and no custody backing, the amount is not compared with the balance:
+    ///      that check belongs to the base standard, as ERC-7943 leaves it.
     function canTransfer(address from, address to, uint256 amount) public view returns (bool) {
         if (!canSend(from) || !canReceive(to)) return false;
+        if (_frozen[from] == 0 && _custodyBacking[from] == 0) return true;
         return amount <= _ordinaryAvailable(from);
     }
 
@@ -634,17 +637,34 @@ contract TrustToken is TrustStorage, IERC20, IERC7943Fungible, IERCTrustKernel, 
         returns (bytes32 evidence)
     {
         TrustKernelTypes.ActionRecord storage original = _actions[request.actionId];
-        address destination =
-            request.reversal == TrustKernelTypes.ReversalKind.RELEASE ? original.source : original.subject;
+        bool release = request.reversal == TrustKernelTypes.ReversalKind.RELEASE;
+        address destination = release ? original.source : original.subject;
+        uint8 operation = REVERSAL_OPERATION_TAG | uint8(request.reversal);
         evidence = _assessBinding(
             request.reversalId,
             TrustKernelTypes.BindingKind.POLICY,
             digest,
-            REVERSAL_OPERATION_TAG | uint8(request.reversal),
+            operation,
             original.subject,
             destination,
             original.amount
         );
+        // RELEASE credits the declared prior holder, so it consults IDENTITY about that account,
+        // as every action that credits an account does.
+        if (release) {
+            evidence = _chainEvidence(
+                evidence,
+                _assessBinding(
+                    request.reversalId,
+                    TrustKernelTypes.BindingKind.IDENTITY,
+                    digest,
+                    operation,
+                    original.subject,
+                    destination,
+                    original.amount
+                )
+            );
+        }
     }
 
     function _assessBinding(
@@ -1159,8 +1179,10 @@ contract TrustToken is TrustStorage, IERC20, IERC7943Fungible, IERCTrustKernel, 
         bytes32 commandId
     ) internal {
         if (dependency == address(0)) revert TrustZeroAddress();
-        (bool ok, bytes32 config) = TrustDependencyBinding.readConfiguration(dependency);
+        // The code identifier is read first, as in every consultation, so the configuration call finds the
+        // dependency's address warm (EIP-2929).
         bytes32 code = TrustDependencyBinding.codeId(dependency);
+        (bool ok, bytes32 config) = TrustDependencyBinding.readConfiguration(dependency);
         if (!ok || code == bytes32(0)) {
             revert TrustOperationalFailure(
                 commandId, REASON_DEPENDENCY_UNAVAILABLE_AT_BIND, bytes32(uint256(uint160(dependency)))

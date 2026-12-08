@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+- Tighten the consultation gas floor of the native token. Binding a
+  dependency now reads its code identifier before its configuration, as every
+  consultation does, so the configuration call finds the address warm, and the
+  floor checked before each call rises from 106,588 to 109,588 gas: the
+  amount from which the 63/64 rule forwards the full 100,000, plus 8,000 for
+  what the call charges first, which for a cold EIP-7702 delegated account
+  and its cold delegation target is 5,200. Before this change a rebind to
+  such an account could forward less than 100,000 gas and report a
+  dependency fault. The gas tests now use a dependency calibrated to need
+  exactly the documented gas, find the gas at which the shortfall error stops,
+  and try every gas value around it for command execution, rebinding to a
+  cold dependency, and rebinding to and executing through a delegated one.
+  The `RELEASE` test binds an identity dependency that approves only the
+  consultation about the prior holder under the reversal tag, and checks that
+  the receipt chains the policy evidence before the identity evidence. The
+  public draft's Reference Implementation section now limits bytecode-level
+  evidence to the anchor commit, and the anchor check reads the draft with the
+  other public claim documents. The ERC-7943 theorem for a source with nothing
+  bound is renamed `erc7943_nothing_bound_leaves_balance_check_to_base_standard`,
+  and `erc7943_bound_units_admit_an_amount_within_capacity` adds the other
+  direction for bound units. The native runtime is 20,289 bytes; the ERC-3643
+  adapters and governor are unchanged.
+
+- Make the native token follow three rules of the ERC-8546 draft. `RELEASE`
+  now consults the `IDENTITY` binding about the declared prior holder after
+  `POLICY`, as every action that credits an account does, and its receipt
+  evidence chains both answers. A dependency call is made only when the
+  transaction can give it the full documented 100,000 gas; otherwise the
+  endpoint reverts with `TrustConsultationGasShortfall` instead of reporting
+  a dependency fault in class 200, and it copies no more return data than the
+  32 or 128 bytes it expects. `canTransfer` compares the amount with the
+  ordinary capacity only when the source has a stored frozen target or
+  custody backing, and otherwise leaves the balance check to the base
+  standard. The ERC-7943 view model in `Token_Compatibility.thy` states the
+  same rule and proves both branches: with nothing bound and permission
+  granted the view admits any amount, and with bound units it refuses an amount above the ordinary
+  capacity and, when permission holds, admits one within it. Tests cover each
+  rule, and removing any of the four fixes makes its test fail. The native
+  runtime grows from 20,043 to 20,286 bytes. The ERC-3643 adapter and governor
+  keep their anchor bytes; the bytecode-level lanes are pending until the Last
+  Call freeze, as the policy below states.
+  The mutation runner now joins paths with the platform separator, so the
+  Mutation campaign job runs the tracked `scripts/run-mutations.ps1` on Linux
+  instead of a normalized copy; definitions, detectors, and verdict rules are
+  unchanged.
+
 - Bind TRUST 1.2 to its anchor commit and change the continuous-integration
   policy. TRUST 1.2 completion evidence binds commit
   af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8, recorded with its pinned files in

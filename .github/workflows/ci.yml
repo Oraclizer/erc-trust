@@ -206,24 +206,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # scripts/run-mutations.ps1 joins its repository prefix with a Windows separator. Until the
-          # runner itself is separator-neutral, Linux runs a copy with only those path joins
-          # normalized; every definition, detector, workspace rule, and verdict rule is the tracked one.
-          python3 - <<'EOF'
-          from pathlib import Path
-          bs = chr(92)
-          source = Path("scripts/run-mutations.ps1").read_text(encoding="utf8")
-          windows_prefix = "GetFullPath($repoRoot).TrimEnd('" + bs + "') + '" + bs + "'"
-          portable_prefix = ("GetFullPath($repoRoot).TrimEnd([char]'" + bs + "', [char]'/') + "
-                             "[System.IO.Path]::DirectorySeparatorChar")
-          for old, new in [(windows_prefix, portable_prefix),
-                           ('"implementation' + bs + 'src"', '"implementation/src"'),
-                           ('"implementation' + bs + 'test"', '"implementation/test"')]:
-              source = source.replace(old, new)
-          assert windows_prefix not in source, "Windows-only repository prefix remains"
-          Path("scripts/run-mutations-portable.ps1").write_text(source, encoding="utf8")
-          EOF
-          pwsh -NoProfile -File scripts/run-mutations-portable.ps1 -OutputPath "$RUNNER_TEMP/mutation-results.json"
+          # The tracked runner joins paths with the platform separator, so Linux runs it unchanged.
+          pwsh -NoProfile -File scripts/run-mutations.ps1 -OutputPath "$RUNNER_TEMP/mutation-results.json"
       - name: Require every declared mutation to be killed
         if: steps.inputs.outputs.changed == 'true'
         shell: bash

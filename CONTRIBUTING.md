@@ -150,9 +150,10 @@ mutation inputs (`implementation/src`, `implementation/test`, `foundry.toml`,
 as a workflow artifact and never writes the anchor receipt. One mutant build
 takes about a minute on a current workstation, so a full run takes roughly two
 to three hours. To run it locally on Windows with Foundry in WSL, use
-`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mutations.ps1 -UseWslForge -OutputPath <path outside the repository>`.
-The tracked runner joins its repository prefix with a Windows separator, so on
-Linux the job runs a copy in which only those path joins are normalized.
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mutations.ps1 -UseWslForge -OutputPath <path outside the repository>`;
+on Linux with PowerShell 7, run
+`pwsh -NoProfile -File scripts/run-mutations.ps1 -OutputPath <path outside the repository>`,
+as the Mutation campaign job does.
 
 When a change touches implementation sources, tests, or anything the
 obligation ledger cites, re-render the ledger summary and the central closure

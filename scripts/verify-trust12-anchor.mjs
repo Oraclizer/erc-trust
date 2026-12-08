@@ -56,6 +56,7 @@ if (process.argv.includes("--self-test")) {
   const disclosureControls = [
     ["anchor commit removed", "README.md", (text) => text.replaceAll(TRUST12_ANCHOR_COMMIT, "a later commit")],
     ["claim boundary removed", "evidence/known-limitations.md", (text) => text.replace(/bounded\s+implementation\s+evidence/g, "implementation evidence")],
+    ["draft claim boundary removed", "docs/ERC-DRAFT.md", (text) => text.replace(/abstract\s+model\s+verified/g, "abstract model")],
     ["policy sentence removed", "evidence/claim-matrix.md", (text) => text.replace("TRUST 1.2 shipping exceptions: none.", "")],
   ];
   for (const [label, path, edit] of disclosureControls) {

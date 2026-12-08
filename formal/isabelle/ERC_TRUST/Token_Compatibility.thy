@@ -110,12 +110,17 @@ where
 | "trust_detailed_assessment Dependency_Failure =
      Some (Trust_Operational_Failure Policy_Module_Unavailable)"
 
+text \<open>The amount is compared with the ordinary capacity (the balance less the custody
+  backing and the stored frozen target, floored at zero) only when the source has a nonzero
+  frozen target or custody backing. Otherwise the view checks permission alone and leaves the
+  comparison with the balance to the base standard.\<close>
+
 definition erc7943_can_transfer ::
-  "dependency_assessment \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> bool"
+  "dependency_assessment \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> bool"
 where
-  "erc7943_can_transfer assessment balance frozen amount \<longleftrightarrow>
+  "erc7943_can_transfer assessment balance backing frozen amount \<longleftrightarrow>
      erc7943_boolean_view assessment \<and>
-     (balance < amount \<or> amount \<le> balance - min balance frozen)"
+     ((frozen = 0 \<and> backing = 0) \<or> amount \<le> balance - backing - frozen)"
 
 definition erc7943_get_frozen_tokens ::
   "trust_state \<Rightarrow> nat \<Rightarrow> nat"
@@ -134,10 +139,31 @@ theorem erc7943_frozen_amount_is_absolute_not_balance_bounded:
     "erc7943_get_frozen_tokens st account > trust_balances st account"
   using assms by (simp add: erc7943_get_frozen_tokens_def)
 
-theorem erc7943_permission_view_does_not_replace_base_balance_check:
-  assumes "balance < amount"
+text \<open>The view has two branches. With nothing frozen and no custody backing, permission alone decides
+  and any amount is admitted, the balance being left to the base standard. With bound units, an amount
+  above the ordinary capacity is refused whatever the assessment, and an amount within it is admitted
+  when permission holds; one theorem proves each of these two directions.\<close>
+
+theorem erc7943_nothing_bound_leaves_balance_check_to_base_standard:
+  assumes "frozen = 0"
+    and "backing = 0"
   shows
-    "erc7943_can_transfer Dependency_Allow balance frozen amount"
+    "erc7943_can_transfer Dependency_Allow balance backing frozen amount"
+  using assms by (simp add: erc7943_can_transfer_def)
+
+theorem erc7943_bound_units_limit_the_amount:
+  assumes "frozen \<noteq> 0 \<or> backing \<noteq> 0"
+    and "balance - backing - frozen < amount"
+  shows
+    "\<not> erc7943_can_transfer assessment balance backing frozen amount"
+  using assms by (auto simp add: erc7943_can_transfer_def)
+
+theorem erc7943_bound_units_admit_an_amount_within_capacity:
+  assumes "frozen \<noteq> 0 \<or> backing \<noteq> 0"
+    and "erc7943_boolean_view assessment"
+    and "amount \<le> balance - backing - frozen"
+  shows
+    "erc7943_can_transfer assessment balance backing frozen amount"
   using assms by (simp add: erc7943_can_transfer_def)
 
 section \<open>Optional ERC-3643 Profile\<close>

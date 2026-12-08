@@ -618,14 +618,30 @@ same way.
 ### Bound dependencies
 
 A native endpoint consults its dependencies only through
-`ITrustBoundDependency`, read-only, during execution. `operation` is the
-`ActionKind` value for actions and `0x80 | ReversalKind` for reversals. The
+`ITrustBoundDependency`, read-only, during execution. It MUST consult, in
+this order, the `POLICY` binding for every command, the `IDENTITY` binding for
+every action with a nonzero `destination` and for `RELEASE`, the `SETTLEMENT`
+binding for `LIQUIDATE`, and the `ENTITLEMENT` binding for `RECOVER`. It
+MUST revert at the first outcome that is not `APPLICABLE`. For a reversal,
+`subject` and `amount` are those of the reversed action's record, and
+`destination` is the record's `source` for `RELEASE` and its `subject`
+otherwise. `operation` is the `ActionKind` value for actions and
+`0x80 | ReversalKind` for reversals. The
 endpoint MUST classify a revert, a return of any length other than 128
 bytes, an outcome word above 2, a command echo that differs from the digest
 it passed, or a binding echo that differs from the current binding as
 `OPERATIONAL_FAILURE`. Missing code at the bound address, a runtime code that
 differs from the bound `runtimeCodeId`, or a configuration digest that
 differs from the bound value are likewise operational failures (class 200).
+
+The endpoint documents the gas it forwards to each consultation. A
+consultation that fails without having received that gas, because the
+transaction carried too little, MUST NOT be reported with a reason in class
+200; the endpoint MUST instead revert with an error other than
+`TrustOperationalFailure` and `TrustRejected`. The same holds for an upstream
+token call of an adapter profile and the reasons in class 400. The endpoint
+SHOULD copy no more of a consultation's return data than the length it
+expects.
 
 These bindings prove which code and configuration were consulted under which
 epoch. They do not prove that any external legal, identity, policy,
@@ -736,7 +752,11 @@ ERC-7943 identifier `0x3edbb4c4`. It MUST return `false` for `0xffffffff`.
 ### ERC-7943 route
 
 ERC-7943 views MUST be non-mutating and non-reverting. `canTransfer` MUST
-account for endpoint permission, custody backing, and the frozen target;
+account for endpoint permission, custody backing, and the frozen target. When
+the source has a nonzero stored frozen target or custody backing, it MUST
+return `false` for an `amount` above the balance less the frozen target and
+the custody backing; otherwise it MUST NOT compare `amount` with the balance,
+a check that ERC-7943 leaves to the base standard.
 `getFrozenTokens` reports the stored target saturated at the current
 balance, so an integrator that needs a custodian's ordinary capacity uses
 `canTransfer` rather than `balance - getFrozenTokens`.
@@ -883,6 +903,8 @@ the Specification section must produce the listed result for every case.
 | Terminal case | any action or reversal against a `TERMINAL` case | `TrustTerminal` and full-state stutter |
 | Policy denial | a bound dependency answers `REJECTED` | `TrustRejected` and no key consumed |
 | Dependency failure | a bound dependency reverts, returns malformed data, or echoes the wrong command or binding | `TrustOperationalFailure` and no key consumed |
+| Consultation gas | the transaction carries too little gas for a consultation to receive its documented gas | an error other than `TrustOperationalFailure` and `TrustRejected`, and no key consumed |
+| Release identity | `IDENTITY` answers `REJECTED` for a `RELEASE` | `TrustRejected` reason 101 and custody unchanged |
 | Receipt kind | recompute a `REVERSAL` receipt with `receiptKind = ACTION` | a different `receiptHash` |
 | Receipt consistency | any applied command | the return value, the stored `receiptHash`, and the applied event's `receiptHash` are equal |
 | Raw sensitive selector | call `setFrozenTokens` or `forcedTransfer` without a live ticket | revert |
@@ -909,23 +931,33 @@ generated. Those materials are non-normative; passing their tests or proof
 harnesses does not establish conformance of another implementation or of any
 deployment.
 
-The abstract model of the kernel is mechanically verified in Isabelle/HOL,
-and every load-bearing condition of that model that the accompanying
-obligation ledger names is connected to the final code by a source consumer,
-a positive test, a declared negative detector, and a compiled consumer. A
-negative is a killed consumer-removal mutation when one source consumer can
-be removed; otherwise it is a bounded behavioral negative whose scope the
-ledger states. The ledger enumerates the conditions the review identified;
-the completeness of that enumeration is not proved.
-That connection is mapped implementation evidence; it is not an end-to-end
-refinement proof, and the assumptions under which the compiled runtime is
-abstracted to the model are stated as unproved locale assumptions. The
-runtime templates of the native token, the partial adapter, and its governor
-are byte-for-byte reproducible and agree with a
-pinned-compiler replay in six semantic projections. The reference is
-unaudited and not for production; it contains no verified deployment, proxy,
-migration, address, chain, signer, or key-management claim, and no external
-legal or factual truth is verified.
+The abstract model of the kernel is mechanically verified in Isabelle/HOL.
+The accompanying obligation ledger names the load-bearing conditions of that
+model and connects each of them to the code by a source consumer, a positive
+test, and a declared negative detector. A negative is a killed
+consumer-removal mutation when one source consumer can be removed; otherwise
+it is a bounded behavioral negative whose scope the ledger states. The ledger
+enumerates the conditions the review identified; the completeness of that
+enumeration is not proved. That connection is mapped implementation
+evidence; it is not an end-to-end refinement proof, and the assumptions under
+which a compiled runtime is abstracted to the model are stated as unproved
+locale assumptions.
+
+Evidence at the bytecode level is bound to the runtimes of one anchor commit
+of the reference, `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`. For that commit,
+the runtime templates of the native token, the partial adapter, and its
+governor are byte-for-byte reproducible and agree with a pinned-compiler
+replay in six semantic projections, and the ledger connects each condition to
+a consumer in the compiled runtime. The anchor runtimes predate three rules of
+this draft: the `IDENTITY` consultation for `RELEASE`, the handling of a
+consultation that did not receive its gas, and the `canTransfer` rule for a
+source with nothing frozen or held in custody. For source that differs from
+the anchor commit, the reference claims an abstract model verified and bounded
+implementation evidence, and nothing at the bytecode level; bytecode-level
+evidence for the frozen source is recorded at the Last Call freeze. The
+reference is unaudited and not for production; it contains no verified
+deployment, proxy, migration, address, chain, signer, or key-management
+claim, and no external legal or factual truth is verified.
 
 ## Security Considerations
 

@@ -130,7 +130,7 @@ $sourceFileNames = [string[]]@(
     ) | ForEach-Object { $_.FullName }
 )
 [System.Array]::Sort($sourceFileNames, [System.StringComparer]::Ordinal)
-$repoPrefix = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd('\') + '\'
+$repoPrefix = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd([char]'\', [char]'/') + [System.IO.Path]::DirectorySeparatorChar
 $sourceRootMaterial = foreach ($sourceFileName in $sourceFileNames) {
     $fullName = [System.IO.Path]::GetFullPath($sourceFileName)
     if (-not $fullName.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -181,8 +181,8 @@ foreach ($mutation in $mutations) {
     Copy-Item -LiteralPath (Join-Path $repoRoot "foundry.toml") -Destination $caseRoot
     $caseImplementation = Join-Path $caseRoot "implementation"
     New-Item -ItemType Directory -Path $caseImplementation | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot "implementation\src") -Destination $caseImplementation -Recurse
-    Copy-Item -LiteralPath (Join-Path $repoRoot "implementation\test") -Destination $caseImplementation -Recurse
+    Copy-Item -LiteralPath (Join-Path $repoRoot "implementation/src") -Destination $caseImplementation -Recurse
+    Copy-Item -LiteralPath (Join-Path $repoRoot "implementation/test") -Destination $caseImplementation -Recurse
     # The vector conformance test reads the generated vectors through the read-only filesystem permission.
     Copy-Item -LiteralPath (Join-Path $repoRoot "vectors") -Destination (Join-Path $caseRoot "vectors") -Recurse
 

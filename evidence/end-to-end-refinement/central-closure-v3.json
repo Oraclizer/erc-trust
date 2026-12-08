@@ -61,8 +61,8 @@
     "nextRung": "end-to-end refinement complete: requires a machine-checked discharge of pinned_runtime_refinement.runtime_link for the exact runtime templates named in the generated bridge, replayed independently, before any Full or refinement-complete wording is used."
   },
   "counts": {
-    "closed": 70,
-    "closedPendingReceipt": 0,
+    "closed": 4,
+    "closedPendingReceipt": 66,
     "currentMandatory": 0,
     "notApplicable": 2,
     "rows": 74,
@@ -70,7 +70,7 @@
     "successorMandatory": 2
   },
   "identity": {
-    "bridgeBindsRuntime": true,
+    "bridgeBindsRuntime": false,
     "bridgeSchemaSha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6",
     "deterministicBuildRuntimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
     "ledgerSha256": "8b620ada0d8a297be0a5dd4771e288995dc1189bf67098792648dd792745c399",
@@ -248,11 +248,11 @@
   },
   "rows": [
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-AUTH-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-AUTH-02"
     },
     {
@@ -260,171 +260,171 @@
       "id": "NAT-AUTH-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-NONCE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-NONCE-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-NONCE-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-STALE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-STALE-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-STALE-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-SHAPE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-SHAPE-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-SHAPE-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-SHAPE-04"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-SHAPE-05"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-04"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-05"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-06"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CASE-07"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-FRZ-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-RSTR-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CUST-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CUST-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-CUST-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-DISP-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-DISP-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-DISP-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-03"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-04"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-05"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-06"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-REV-07"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-XFER-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-XFER-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-DEP-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-DEP-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-RCPT-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-RCPT-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-FAIL-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-ROUTE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-ROUTE-02"
     },
     {
@@ -436,79 +436,79 @@
       "id": "NAT-E2E-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-AUTH-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-AUTH-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-NONCE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-STALE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-SHAPE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-SHAPE-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-CASE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-FRZ-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-REV-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-DISP-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-CUST-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-IMPORT-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-UPSTREAM-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-DEP-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-RCPT-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-OBS-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-ROUTE-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-SEAL-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "ADP-PROFILE-01"
     },
     {
@@ -516,7 +516,7 @@
       "id": "ADP-E2E-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "GOV-SEAL-01"
     },
     {
@@ -524,7 +524,7 @@
       "id": "SHR-ABI-01"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "SHR-DEC-01"
     },
     {
@@ -532,7 +532,7 @@
       "id": "SHR-DEC-02"
     },
     {
-      "effectiveStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "SHR-STATE-01"
     },
     {
