@@ -19,6 +19,20 @@ contract TrustActionsFuzzTest is TrustTestBase {
         _assert(ok == (amount <= unfrozen), "ordinary frozen floor");
     }
 
+    /// @dev canTransfer compares the amount only when the source has a stored frozen target.
+    function testFuzzCanTransferComparesOnlyWhenUnitsAreBound(uint96 rawFrozen, uint256 amount) external {
+        uint256 frozen = uint256(rawFrozen);
+        if (frozen != 0) {
+            token.executeRegulatoryAction(_request(TrustKernelTypes.ActionKind.FREEZE, 102, frozen));
+        }
+        uint256 balance = token.balanceOf(address(this));
+        uint256 capacity = frozen >= balance ? 0 : balance - frozen;
+        _assert(
+            token.canTransfer(address(this), address(buyer), amount) == (frozen == 0 || amount <= capacity),
+            "canTransfer binds the amount only when units are bound"
+        );
+    }
+
     function testFuzzForcedActionsPreserveSupply(uint8 rawAction, uint96 rawAmount) external {
         uint8 selector = uint8(rawAction % 4) + uint8(TrustKernelTypes.ActionKind.SEIZE);
         if (selector > uint8(TrustKernelTypes.ActionKind.RECOVER)) {

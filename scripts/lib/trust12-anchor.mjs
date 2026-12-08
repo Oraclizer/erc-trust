@@ -20,7 +20,8 @@ export const anchorRecordPath = "evidence/trust12-anchor-v1.json";
 // sentences the TRUST 1.2 policy requires. Those sentences are read from the policy module of the
 // anchor commit and from the pinned anchor release notes, never from this tree's scripts.
 export const anchorDisclosureDocuments = ["CONTRIBUTING.md", "FORMAL_VERIFICATION.md", "README.md",
-  "evidence/claim-matrix.md", "evidence/known-limitations.md", "evidence/verification-summary.md"];
+  "docs/ERC-DRAFT.md", "evidence/claim-matrix.md", "evidence/known-limitations.md",
+  "evidence/verification-summary.md"];
 export const policyDisclosureDocuments = ["evidence/claim-matrix.md", "evidence/known-limitations.md"];
 const boundaryPhrases = ["abstract model verified", "bounded implementation evidence"];
 

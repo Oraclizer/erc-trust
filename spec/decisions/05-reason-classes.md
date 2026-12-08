@@ -23,6 +23,21 @@ mapping from dependency-boundary failures to the class 200 codes is fixed in
 `profileInterfaces.ITrustBoundDependency.failureCodes`: an outcome word above
 2 is a malformed response (202), not an echo mismatch (203).
 
+A consultation that cannot be given the gas the endpoint documents as
+forwarded, because the transaction carried too little, is not a dependency
+failure and is reported in no class: the endpoint reverts with an error other
+than `TrustOperationalFailure` and `TrustRejected`, and a relayer can retry with
+more gas. The native endpoint checks the gas before it calls and reverts with
+`TrustConsultationGasShortfall`, so it never calls a dependency with less than
+the documented 100,000 gas: it requires 109,588 gas left at the call, which
+covers the 63/64 rule and what the call charges first (decision 08, item 11).
+The same rule applies to an upstream token call of an adapter profile and
+class 400. The two ERC-3643 adapters of this repository, Partial and Hook, are
+unchanged since the TRUST 1.2 anchor commit and predate the rule; the profile
+that replaces them is planned to follow it. Added 2026-12-08: a gas shortfall
+needs no class of its own, because a relayer only has to tell it apart from a
+dependency fault.
+
 ## Why
 
 Version 1 used two unrelated numbering schemes: the native token used 1 to 9

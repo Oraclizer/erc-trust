@@ -13,8 +13,12 @@ contract MockBoundDependency is ITrustBoundDependency {
         WRONG_ECHO,
         NONCANONICAL,
         LONG_RETURN,
-        WRONG_BINDING_ECHO
+        WRONG_BINDING_ECHO,
+        HUGE_RETURN
     }
+
+    /// @dev HUGE_RETURN returns this many bytes, which the dependency can afford within the forwarded gas.
+    uint256 internal constant HUGE_RETURN_LENGTH = 160_000;
 
     Mode public immutable mode;
     bytes32 public config;
@@ -39,6 +43,12 @@ contract MockBoundDependency is ITrustBoundDependency {
         returns (uint8 outcome, bytes32 commandEcho, bytes32 bindingEcho, bytes32 evidenceHash)
     {
         if (mode == Mode.REVERTING) revert("dependency failure");
+        if (mode == Mode.HUGE_RETURN) {
+            uint256 length = HUGE_RETURN_LENGTH;
+            assembly ("memory-safe") {
+                return(0, length)
+            }
+        }
         if (mode == Mode.MALFORMED) {
             assembly ("memory-safe") {
                 mstore(0, 1)
