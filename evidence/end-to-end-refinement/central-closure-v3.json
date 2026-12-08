@@ -79,7 +79,7 @@
     "bridgeBindsRuntime": false,
     "bridgeSchemaSha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6",
     "deterministicBuildRuntimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
-    "ledgerSha256": "d3adecce396acb3f2910dceb61f16557fac7c1e6731e3f4cb72cbbb39aca0ca9",
+    "ledgerSha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8",
     "runtimes": {
       "native": {
         "bytes": 20043,

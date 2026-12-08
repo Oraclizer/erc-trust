@@ -22,27 +22,114 @@ const stable = (value) => {
 export const canonicalMutationDefinitionsSha256 = (definitions) =>
   sha256(Buffer.from(JSON.stringify(stable(definitions)), "utf8"));
 
-// Succession of the current campaign from the campaign of the TRUST 1.2 anchor commit. A
-// definition that keeps an anchor identifier must equal the anchor definition (fault, target,
-// anchor text, replacement, occurrence count, first-only flag, and detector), so a kept fault
-// cannot be replaced by another fault under the same identifier; definitions under new identifiers
-// may be added; and an anchor definition that the campaign no longer declares must target a file
-// that is no longer tracked. Changing a kept definition therefore needs a new campaign generation
-// with its own comparison. Returns the violations, an empty list when the succession holds.
-export function campaignSuccessionFailures(anchorDefinitions, currentDefinitions, trackedPaths) {
+// Occurrences of a fault's anchor text in a source, counted as scripts/run-mutations.ps1 counts
+// them: non-overlapping literal matches in the raw text.
+export function anchorOccurrences(source, anchorText) {
+  if (typeof source !== "string" || typeof anchorText !== "string" || anchorText.length === 0) return 0;
+  return source.split(anchorText).length - 1;
+}
+
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// Succession of the current campaign from the campaign of the TRUST 1.2 anchor commit.
+//   - A definition that keeps an anchor identifier equals the anchor definition (fault, target,
+//     anchor text, replacement, occurrence count, first-only flag, and detector), so a kept fault
+//     cannot be replaced by another fault under the same identifier.
+//   - Definitions under new identifiers may be added.
+//   - An anchor definition that the campaign no longer declares is retired. A retirement is
+//     allowed when the target file is no longer tracked, or when the anchor text no longer occurs
+//     in the target as often as the definition expects, because the code the fault mutated has
+//     changed; the second kind must be listed under `retired` in the campaign, as { id, reason }.
+//     A fault whose anchor text is still in its target can be neither changed nor retired.
+// `readSource(path)` returns the text of a tracked target, or null when it cannot be read.
+// Returns the violations, an empty list when the succession holds.
+export function campaignSuccessionFailures({ anchorDefinitions, currentDefinitions, retired = [], trackedPaths, readSource }) {
   const problems = [];
   const current = new Map(currentDefinitions.map((definition) => [definition.id, definition]));
+  const anchorIds = new Set(anchorDefinitions.map((definition) => definition.id));
+  const declared = new Set();
+  if (!Array.isArray(retired)) problems.push("retired must be a list of { id, reason } declarations");
+  for (const entry of Array.isArray(retired) ? retired : []) {
+    if (!isObject(entry) || Object.keys(entry).sort().join(",") !== "id,reason" || typeof entry.id !== "string"
+      || typeof entry.reason !== "string" || entry.reason.trim().length === 0) {
+      problems.push("a retired declaration needs exactly an id and a reason");
+    } else if (declared.has(entry.id)) {
+      problems.push(`mutation ${entry.id} is declared retired twice`);
+    } else if (!anchorIds.has(entry.id)) {
+      problems.push(`retired mutation ${entry.id} is not a definition of the campaign of the anchor commit`);
+    } else if (current.has(entry.id)) {
+      problems.push(`retired mutation ${entry.id} is still declared by the current campaign`);
+    } else {
+      declared.add(entry.id);
+    }
+  }
   for (const anchor of anchorDefinitions) {
     const definition = current.get(anchor.id);
-    if (definition === undefined) {
-      if (trackedPaths.has(anchor.file)) {
-        problems.push(`anchor mutation ${anchor.id} is not in the current campaign, but its target ${anchor.file} is still tracked`);
+    if (definition !== undefined) {
+      if (JSON.stringify(stable(definition)) !== JSON.stringify(stable(anchor))) {
+        problems.push(`mutation ${anchor.id} differs from its definition in the campaign of the anchor commit; only new identifiers may be added`);
       }
-    } else if (JSON.stringify(stable(definition)) !== JSON.stringify(stable(anchor))) {
-      problems.push(`mutation ${anchor.id} differs from its definition in the campaign of the anchor commit; only new identifiers may be added`);
+      continue;
+    }
+    if (!trackedPaths.has(anchor.file)) continue;
+    const occurrences = anchorOccurrences(readSource(anchor.file), anchor.old);
+    if (occurrences === anchor.expectedOccurrences) {
+      problems.push(`anchor mutation ${anchor.id} is not in the current campaign, but its target ${anchor.file} still contains its anchor text as the definition expects (${occurrences}); a fault whose code is unchanged cannot be retired`);
+    } else if (!declared.has(anchor.id)) {
+      problems.push(`anchor mutation ${anchor.id} is not in the current campaign and its anchor text no longer occurs as expected in ${anchor.file} (${occurrences} of ${anchor.expectedOccurrences}), but the campaign does not list it under retired`);
     }
   }
   return problems;
+}
+
+// Controls of the succession rule on campaigns built from one anchor definition, so they hold
+// whatever the current campaign keeps. The fault is the anchor definition
+// MUT-54-AUTHORITY-ROTATION-EPOCH; the reproduction rewrites its anchor text to the equivalent
+// statement below, retires it with a declaration, and adds its replacement under a new identifier.
+// Returns the labels of the controls that did not behave as required.
+export function campaignSuccessionControlFailures(anchorDefinitions) {
+  const anchor = anchorDefinitions.find((definition) => definition.id === "MUT-54-AUTHORITY-ROTATION-EPOCH");
+  if (anchor === undefined) return ["the reproduction fault is not a definition of the campaign of the anchor commit"];
+  const rewrite = "authorityConfig.epoch = authorityConfig.epoch + 1;";
+  const intact = `${anchor.old}\n`.repeat(anchor.expectedOccurrences);
+  const rewritten = intact.split(anchor.old).join(rewrite);
+  const replacement = {
+    ...structuredClone(anchor),
+    id: "MUT-54B-AUTHORITY-ROTATION-EPOCH",
+    old: rewrite,
+    new: "authorityConfig.epoch = authorityConfig.epoch + 0;",
+  };
+  const declaration = [{ id: anchor.id, reason: "control: the anchor text was rewritten" }];
+  const run = ({ definitions, retired = [], source, tracked = [anchor.file] }) => campaignSuccessionFailures({
+    anchorDefinitions: [anchor],
+    currentDefinitions: definitions,
+    retired,
+    trackedPaths: new Set(tracked),
+    readSource: () => source,
+  });
+  const rejected = (problems) => problems.some((problem) => problem.includes(anchor.id));
+  const changed = (change) => {
+    const definition = structuredClone(anchor);
+    change(definition);
+    return [definition];
+  };
+  const controls = [
+    ["a rewritten anchor text with a declared retirement and a replacement under a new identifier is accepted",
+      run({ definitions: [replacement], retired: declaration, source: rewritten }).length === 0],
+    ["a declared retirement while the anchor text is intact is rejected",
+      rejected(run({ definitions: [replacement], retired: declaration, source: intact }))],
+    ["a changed replacement under a kept identifier is rejected",
+      rejected(run({ definitions: changed((definition) => { definition.new += " "; }), source: intact }))],
+    ["a changed detector under a kept identifier is rejected",
+      rejected(run({ definitions: changed((definition) => { definition.detector.test += "Changed"; }), source: intact }))],
+    ["a definition rewritten under its anchor identifier is rejected",
+      rejected(run({ definitions: changed((definition) => { definition.old = rewrite; definition.new = replacement.new; }), source: rewritten }))],
+    ["an undeclared retirement after the anchor text was rewritten is rejected",
+      rejected(run({ definitions: [replacement], source: rewritten }))],
+    ["a retirement whose target file is no longer tracked needs no declaration",
+      run({ definitions: [], source: null, tracked: [] }).length === 0],
+  ];
+  return controls.filter(([, holds]) => !holds).map(([label]) => label);
 }
 
 export function validateMutationDefinitionBinding(receipt, repoRoot, manifestPath, rebindPath, check) {

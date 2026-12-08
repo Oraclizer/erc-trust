@@ -13,17 +13,22 @@
   The mutation campaign keeps its 60 native faults. The binding test and the
   release verifier compare the anchor receipt with the campaign of the anchor
   commit, require every fault the campaign keeps to equal its definition in
-  that campaign (only new identifiers may be added), and require every anchor
-  fault the campaign no longer declares to target a file that is no longer
-  tracked; the release verifier compares a successor receipt with the current
-  campaign. The obligation ledger of the current tree,
+  that campaign (only new identifiers may be added), and allow an anchor
+  fault to leave the campaign only when its target file is no longer tracked,
+  or when its anchor text no longer occurs as its definition expects and the
+  campaign lists it under `retired`; the release verifier compares a
+  successor receipt with the current campaign. The obligation ledger of the
+  current tree,
   `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`,
   keeps the 53 native and shared rows of the anchor ledger, which stays
   unchanged as the anchor record. The ledger verifier requires every other
   anchor row to be a retired adapter or governor row, every kept row to equal
-  its anchor row except for citations of removed targets and the fields that
-  the row declares as amended, each with its reason, and the assumptions to be
-  those of the anchor ledger under the same rule. The link check reads
+  its anchor row except for citations of the targets that the ledger lists as
+  removed with the ERC-3643 references and the fields that the row declares
+  as amended, each with its reason, and the assumptions to be those of the
+  anchor ledger under the same rule. CONTRIBUTING describes how a change to
+  code that a fault mutates retires the fault, and which changes need a new
+  ledger or campaign generation. The link check reads
   the path names in the anchor records against the tree of the anchor commit,
   and the public-surface check requires that no source outside the generated
   kernel copy uses an ERC-3643 profile identifier by its name, its value, or
