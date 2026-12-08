@@ -22,14 +22,13 @@ table fixes what a second command in a case means and when a case can never
 be reused. Successful execution ends with a recomputable receipt that actions
 and reversals share.
 
-The reference candidate demonstrates two mechanisms:
-
-- an immutable native token with four read-only dependencies folded into one
-  dependency root and an exact-use, same-transaction ERC-7943 route ticket;
-  and
-- an ERC-3643 Partial adapter with a sealed exclusive-Agent topology,
-  declared-entry checks, actual touched-account post-state checks, and an
-  explicit `full = false` descriptor.
+The reference candidate demonstrates an immutable native token with four
+read-only dependencies folded into one dependency root and an exact-use,
+same-transaction ERC-7943 route ticket. At the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` it also demonstrated an ERC-3643
+Partial adapter with a sealed exclusive-Agent topology, declared-entry checks,
+actual touched-account post-state checks, and an explicit `full = false`
+descriptor; that adapter is not in the current tree.
 
 The design deliberately does not claim that a commitment proves legal title,
 identity, settlement completion, proceeds, entitlement, or ownership truth.
@@ -56,7 +55,7 @@ identity, settlement completion, proceeds, entitlement, or ownership truth.
 
 1. Does the ERC-7943 ticket bind every value needed to prevent confused-deputy,
    reuse, altered-calldata, and direct-selector paths?
-2. Does the current Partial boundary correctly separate sealed-topology
+2. Does the Partial boundary of the proposal correctly separate sealed-topology
    liveness from manifest completeness and same-transaction ordinary-transfer
    enforcement?
 3. Which additional stateful invariants or negative mutations would most

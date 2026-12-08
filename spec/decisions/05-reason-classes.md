@@ -32,9 +32,8 @@ more gas. The native endpoint checks the gas before it calls and reverts with
 the documented 100,000 gas: it requires 109,588 gas left at the call, which
 covers the 63/64 rule and what the call charges first (decision 08, item 11).
 The same rule applies to an upstream token call of an adapter profile and
-class 400. The two ERC-3643 adapters of this repository, Partial and Hook, are
-unchanged since the TRUST 1.2 anchor commit and predate the rule; the profile
-that replaces them is planned to follow it. Added 2026-12-08: a gas shortfall
+class 400. The two ERC-3643 adapters of the TRUST 1.2 anchor commit, Partial and
+Hook, predate the rule and are not in the current tree. Added 2026-12-08: a gas shortfall
 needs no class of its own, because a relayer only has to tell it apart from a
 dependency fault.
 

@@ -1,7 +1,8 @@
 # Decision 10: how the kernel version 2 endpoints are connected to the abstract model
 
-Status: implemented for the native token, the ERC-3643 profile adapter, and the profile
-governor. The connection is a machine-checked obligation ledger over a rewritten abstract
+Status: implemented for the native token. At the TRUST 1.2 anchor commit it was also
+implemented for the ERC-3643 profile adapter and the profile governor, which were removed from
+`main` after that commit. The connection is a machine-checked obligation ledger over a rewritten abstract
 model; the runtime evidence that binds the compiled bytes of both endpoints follows in the
 runtime assurance change. The claim this decision permits is stated in item 7 and nowhere
 stronger.
@@ -18,8 +19,9 @@ stronger.
    the version 1 burn semantics of `CONFISCATE` are not modelled because kernel version 2
    removed them (decisions 01 to 07). `CONFISCATE` moves the exact amount and preserves
    total supply, as the code does.
-2. The ERC-3643 Partial reference is modelled in
-   `TRUST_Verified_Profile_Onboarding` with the declared-entry facts that decision
+2. At the TRUST 1.2 anchor commit the ERC-3643 Partial reference was modelled in
+   `TRUST_Verified_Profile_Onboarding`; that theory is not in the current tree. It states
+   the declared-entry facts that decision
    09 fixes: imported frozen and restricted entries open reversible cases with a
    live head, while an empty manifest changes no declared state and proves no
    completeness or fresh-zero property. Profile authorization is exactly the
@@ -36,8 +38,10 @@ stronger.
    the classification falls through the compiler dispatcher and is the unclassified generic
    input of the model. Continuous integration runs the generator in check mode after the
    build, so the bridge cannot drift from the artifacts.
-4. The central obligation ledger `evidence/end-to-end-refinement/obligation-ledger-v3.json`
-   carries one row per load-bearing abstract condition of each endpoint. A row names the
+4. The central obligation ledger carries one row per load-bearing abstract condition of each
+   endpoint: `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for the
+   current tree, and `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for
+   byte, for the TRUST 1.2 anchor commit. A row names the
    abstract facts, the normative receiver in the kernel machine source, the exact source
    consumer lines with their occurrence counts, the positive activation tests, the
    declared negative detectors (a killed consumer-removal mutation when one source consumer can
@@ -75,11 +79,12 @@ stronger.
    abstract transaction, is not discharged. The four Kontrol proofs, run on the native
    runtime of the TRUST 1.2 anchor commit, and the Foundry executions are bounded instances
    of that link, not a proof
-   of it, and the adapter has no symbolic lane at all. The two ledger rows that name this
-   link (`NAT-E2E-01`, `ADP-E2E-01`) have status `SUCCESSOR-MANDATORY`, the closure status is
-   `CONDITIONAL`, and the words "Full", "refinement complete", "end-to-end refinement
-   complete", and "implementation conforms to the model" are not used for the successor
-   until those rows are closed and the closure record says so.
+   of it. The ledger row that names this link (`NAT-E2E-01`) has status
+   `SUCCESSOR-MANDATORY`, the closure status is `CONDITIONAL`, and the words "Full",
+   "refinement complete", "end-to-end refinement complete", and "implementation conforms to
+   the model" are not used for the successor until that row is closed and the closure record
+   says so. The anchor ledger also named the link of the adapter (`ADP-E2E-01`), which had no
+   symbolic lane at all.
 
 ## Consequences
 

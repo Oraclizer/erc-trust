@@ -72,9 +72,10 @@ bugs may use the issue tracker after the repository becomes public.
 The successor Foundry, Kontrol, Certora, mutation, deterministic-build,
 runtime-binding, obligation-ledger, and Isabelle results apply only to their
 exact source, runtime, harnesses, assumptions, and claim boundaries. The
-successor Certora receipt covers four named rules on the current ERC-3643
-Partial adapter runtime; receipts under `evidence/candidate-2/` describe
-different historical bytes. None of these results is an independent security
+successor Certora receipt covers four named rules on the ERC-3643 Partial
+adapter runtime of the TRUST 1.2 anchor commit, which is not in the current
+tree; receipts under `evidence/candidate-2/` describe different historical
+bytes. None of these results is an independent security
 audit or covers deployments or external legal and factual truth. The TRUST 1.2
 independent assurance is an internal review by a reviewer who took no part in
 building the runtime link; it is not a third-party or security audit.

@@ -1,9 +1,13 @@
 # Decision 09: how the ERC-3643 Partial reference consumes the kernel machine source
 
-Status: implemented for the profile adapter (`implementation/src/profiles/ERC3643TrustAdapter.sol`,
-`implementation/src/profiles/ProfileGovernor.sol`). The formal mapping of the profile is
-decision 10 (`10-refinement-closure.md`); the runtime evidence for its bytecode follows in the
-runtime assurance change.
+Status: retired on `main`. It was implemented at the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` for the profile adapter and governor
+([ERC3643TrustAdapter.sol](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles/ERC3643TrustAdapter.sol)
+and [ProfileGovernor.sol](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles/ProfileGovernor.sol)
+at that commit), which were removed from `main` after it; the record below describes that
+commit. The formal mapping of the profile at that commit is decision 10
+(`10-refinement-closure.md`); the runtime evidence for its bytecode is the runtime assurance
+change.
 
 ## Decision
 

@@ -1,9 +1,10 @@
 # Decision 11: how the runtime identity of the successor endpoints is bound to its evidence
 
-Status: implemented for the native token, the ERC-3643 profile adapter, and the profile
-governor. The current Certora receipt is recorded against the exact Partial adapter
-runtime; the evidence mode remains `successor-development` and no release or deployment
-claim follows.
+Status: implemented for the native token. At the TRUST 1.2 anchor commit it was also
+implemented for the ERC-3643 profile adapter and the profile governor, which were removed from
+`main` after that commit; the Certora receipt of that commit is recorded against the exact
+Partial adapter runtime of that commit. The evidence mode remains `successor-development` and
+no release or deployment claim follows.
 
 ## Decision
 
@@ -13,10 +14,12 @@ claim follows.
    `subjects.erc3643Adapter`, and `subjects.profileGovernor` carry the artifact, creation,
    and runtime identities of each contract. The receipt passes only when the two builds
    agree byte for byte on every subject.
-2. The release manifest binds the three runtimes: `trustToken` as before, and
-   `profileRuntimes.erc3643Adapter` and `profileRuntimes.profileGovernor` with their creation
-   and runtime hashes and sizes. `scripts/verify-release.mjs` recomputes all three from the
-   artifacts and cross-checks them against the deterministic build receipt.
+2. The release manifest binds the runtimes of the tree it describes: `trustToken`, and at the
+   TRUST 1.2 anchor commit also `profileRuntimes.erc3643Adapter` and
+   `profileRuntimes.profileGovernor` with their creation and runtime hashes and sizes.
+   `scripts/verify-release.mjs` recomputes every runtime the manifest binds from the artifacts
+   and, when the deterministic build receipt binds the same source, cross-checks them against
+   it.
 3. The runtime binding is two layers. Layer 1 is the template identity of the Foundry
    artifacts, bound to the generated runtime bridge, the release manifest, and the
    deterministic build receipt. Layer 2 is a pinned-compiler replay: the exact import closure
@@ -37,10 +40,10 @@ claim follows.
    `evidence/independent-reproduction-v3.json`. Continuous integration reruns it against the
    committed vectors and requires the committed receipt to match. The implementer's report
    of specification ambiguities is an input to the documentation change.
-5. The evidence mode stays `successor-development`. All twelve current lanes are PASS,
-   including `certora` and `certoraInputs`: the receipt records four named rules with
-   advanced sanity, the exact nine-file input root, provider run and toolchain provenance,
-   terminal success, and the current Partial adapter runtime. Zero pending lanes does not
+5. The evidence mode stays `successor-development`. At the TRUST 1.2 anchor commit all
+   twelve lanes were PASS, including `certora` and `certoraInputs`: the receipt records four
+   named rules with advanced sanity, the exact nine-file input root, provider run and toolchain
+   provenance, terminal success, and the Partial adapter runtime of that commit. Zero pending lanes does not
    itself authorize release mode, a tag, a deployment claim, or end-to-end refinement.
 
 6. Two corrections of the normative prose were found by the independent reproduction and

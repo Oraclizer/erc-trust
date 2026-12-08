@@ -10,6 +10,11 @@ was copied, translated, or adapted. The repository's
 `MockERC3643Token` is an independently written test-only conformance fixture
 and explicitly is not an ERC-3643 implementation.
 
+Current status: the paragraph above describes the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`. The ERC-3643 compatibility work,
+including those two files, was removed from `main` after that commit and
+remains there.
+
 SDK runtime dependency:
 
 - `ethers@6.17.0`, MIT

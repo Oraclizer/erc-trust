@@ -76,7 +76,7 @@ the underlying legal facts.
 | Layer | Question | ERC-TRUST contribution |
 | --- | --- | --- |
 | Meaning | What regulatory action is requested? | Six typed actions with separate reversal semantics |
-| Mechanism | How is the token state changed? | Native execution, an exact-use ERC-7943 route, or a sealed ERC-3643 adapter |
+| Mechanism | How is the token state changed? | Native execution, an exact-use ERC-7943 route, or an ERC-3643 profile endpoint |
 | Assurance | What evidence applies to this exact candidate? | Recomputable receipts, claim matrices, pinned builds, and bounded verification rows |
 
 ## Candidate at a glance
@@ -104,25 +104,21 @@ vectors are generated. The immutable native reference implements:
 - one seventeen-field receipt for actions and reversals, stored, returned by
   `receipt(commandId)`, and emitted as the final log of the command.
 
-The optional ERC-3643 reference uses a separate adapter over a sealed token and
-reports `profileKind = PARTIAL`, `full = false`, with profile identifier
-`keccak256("ERC-TRUST/v2/erc3643-partial")`. A one-way `ProfileGovernor` binds
-the expected token code identity, token owner, Identity Registry, Compliance
-contract, exclusive adapter Agent, and declared import entries. The manifest
-checks included entries only; it does not prove global state completeness.
-`sealedTopologyLive()` exposes the narrower operational topology predicate and
-does not elevate the reference to Full. Forced transfers recheck actual source
-and destination restriction flags after balance and frozen-target
-synchronization, and receipt observations bind actual restriction flags for
-subject, source, and destination. The ordinary inbound-growth window remains a
-documented Partial limitation.
+This tree contains the native reference only, and no endpoint in it reports an
+ERC-3643 profile. The ERC-3643 references of the TRUST 1.2 anchor commit (a
+Partial adapter over a sealed token with its one-way `ProfileGovernor`, and a
+constructor-sealed hook development reference built against T-REX 4.1.3) were
+removed from `main` after that commit. Their sources, tests, runtimes, and
+receipts remain at commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, where
+the TRUST 1.2 anchor replay rebuilds and checks them. The kernel continues to
+define the ERC-3643 Partial and Verified Full profile identifiers.
 
 Proxy and migration support are `false` for every reference endpoint. At the
 TRUST 1.2 anchor commit the native runtime is 20,043 bytes under the pinned
 compiler settings (4,533 bytes below the EIP-170 limit), the ERC-3643 profile
 adapter 19,480, and the profile governor 2,787, as bound by
 `evidence/deterministic-build.json`; `evidence/release-manifest.json` records
-the runtimes of the current tree. Every change reruns the size gate, the
+the native runtime of the current tree. Every change reruns the size gate, the
 tests, the abstract-model proofs, the mutation anchors, the obligation ledger,
 and the manifest, and a change to the mutation inputs reruns the whole mutation
 campaign; bytecode-level evidence for changed source is recorded once, at the
@@ -137,13 +133,15 @@ Last Call freeze.
   </picture>
 </div>
 
-The native token owns balances and TRUST state. The ERC-3643 adapter owns
-TRUST state and receipts while the upstream token owns balances. Every
-external response is treated as a bound input, never as proof that a legal,
-identity, settlement, entitlement, or ownership claim is true.
+The native token owns balances and TRUST state. Every external response is
+treated as a bound input, never as proof that a legal, identity, settlement,
+entitlement, or ownership claim is true.
 
 The Native Full path gates sensitive ERC-7943 selectors behind a
-same-transaction exact-use ticket. The ERC-3643 path rechecks a sealed
+same-transaction exact-use ticket. The figure also shows the ERC-3643 profile
+class that the proposal defines; this tree has no endpoint of that class. At
+the TRUST 1.2 anchor commit, the ERC-3643 Partial adapter owned TRUST state and
+receipts while the upstream token owned balances, and it rechecked a sealed
 `ProfileGovernor` topology before using the upstream token, Identity Registry,
 or Compliance contract.
 
@@ -155,8 +153,8 @@ ownership, action flow, failure behavior, and deployment boundaries.
 | Profile | Intended use | Classification condition |
 | --- | --- | --- |
 | Native Full | New immutable ERC-20 deployment | Exact source, compiler settings, and four bound read-only dependencies |
-| ERC-3643 Partial reference | Existing ERC-3643 interoperability with declared-entry checks and fail-closed adapter touch points | Always `full = false`; limitations include manifest incompleteness and the ordinary inbound-growth window |
-| ERC-3643 Verified Full | TRUST 1.2 hook-enabled fresh deployment class; the hook adapter is its constructor-sealed development reference | Atomic deployment, complete initial-state gate, same-transaction transfer/Compliance hook, actual upstream post-state and receipt equality |
+| ERC-3643 Partial | Interoperability with an existing ERC-3643 token | Always `full = false`; no reference endpoint in this tree (the TRUST 1.2 anchor commit carries the earlier adapter reference) |
+| ERC-3643 Verified Full | TRUST 1.2 hook-enabled fresh deployment class | Requirements defined by the proposal; no reference endpoint in this tree (the anchor commit carries the earlier hook development reference) |
 | Unsupported | Missing or contradictory evidence | No reliable conformance declaration |
 
 No deployment manifest is included because this repository claims no
@@ -233,7 +231,7 @@ than Solidity. Measured at the TRUST 1.2 anchor commit (files | lines):
 | --- | --- | --- | --- |
 | Isabelle/HOL theories | 23 files, 10,239 lines in `formal/isabelle/ERC_TRUST/`; 11 files, 4,593 lines in `formal/isabelle/TRUST12_OBSTRUCTIONS/` | 41 files, 2,802 lines under `evidence/candidate-2/` | The abstract model, its theorems, the TRUST 1.2 state invariants, and the generated bridge and ledger theories |
 | KEVM and Kontrol K sources | 1 file, 37 lines under `formal/kevm/` | 248 files, 35,114 lines under `evidence/candidate-2/formal/kevm/` | Bytecode-level claims and lemmas; the successor KEVM program has not been restarted |
-| Certora rules | 1 successor spec with 4 rules and 56 lines under `implementation/certora/`; exact 4/4 PASS receipt recorded | 11 files, 858 lines under `evidence/candidate-2/` | Bounded source-level rules on the current Partial adapter runtime; not an end-to-end refinement result |
+| Certora rules | 1 successor spec with 4 rules and 56 lines under [implementation/certora](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/certora) at the anchor commit; exact 4/4 PASS receipt recorded | 11 files, 858 lines under `evidence/candidate-2/` | Bounded source-level rules on the Partial adapter runtime of the anchor commit; not an end-to-end refinement result |
 | Solidity | 19 source files, 4,748 lines, plus 18 test, Kontrol, and Certora harness files with 5,552 lines | 30 files, 15,315 lines under `evidence/candidate-2/` and `pilot/` | The reference contracts those artifacts are about |
 
 The boundaries of what that evidence does and does not establish are stated
@@ -259,7 +257,7 @@ compiled bytes:
 
 | Level | What it covers | When it runs |
 | --- | --- | --- |
-| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors, the full 121-fault mutation campaign when a change touches its inputs (sources, tests, `foundry.toml`, vectors, or the campaign and its runner), Hook consumer-removal negatives, SDK, vector, and kernel generation determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle/HOL abstract model, the lane index, and the public surface, link, and hygiene checks | Every pull request and every push to `main`; `required` and `Proofs` are the merge-blocking checks. The license and release identity checks run in the separate Release identity workflow on every push and pull request |
+| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors, the full mutation campaign when a change touches its inputs (sources, tests, `foundry.toml`, vectors, or the campaign and its runner), SDK, vector, and kernel generation determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle/HOL abstract model, the lane index, and the public surface, link, and hygiene checks | Every pull request and every push to `main`; `required` and `Proofs` are the merge-blocking checks. The license and release identity checks run in the separate Release identity workflow on every push and pull request |
 | TRUST 1.2 anchor | The TRUST 1.2 gate replayed on the anchor commit with that commit's own scripts; every change only checks that the anchor is an ancestor and that the anchored records and receipts keep their bytes | Manual dispatch of the anchor replay workflow and every candidate release tag |
 | Last Call freeze | Deterministic build receipt, runtime bridge, two-layer runtime binding, Kontrol, Certora, and a committed mutation campaign receipt for the frozen source | Once, before Last Call: the recorders and verifiers are first extended to write and read successor receipts, then the receipts are recorded and the candidate release tag checks them |
 
@@ -332,7 +330,8 @@ deterministic builds, and provenance.
 | [Integration](docs/INTEGRATION.md) | Build, request lifecycle, receipt handling, and failure behavior |
 | [Profiles](docs/PROFILES.md) | Native and ERC-3643 conformance declarations |
 | [Formal verification](FORMAL_VERIFICATION.md) | Model ownership and model-to-implementation evidence |
-| [Obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3.json) | The successor's abstract-condition-by-condition connection to the code |
+| [Obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json) | The abstract-condition-by-condition connection of the current native code |
+| [Anchor obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3.json) | The same connection at the TRUST 1.2 anchor commit, including the rows of the ERC-3643 Partial adapter and governor of that commit |
 | [TRUST-REF matrix](evidence/trust-ref-matrix.md) | The shipped candidate's obligation-by-obligation evidence (history) |
 | [Public claim matrix](evidence/claim-matrix.md) | Allowed and forbidden claims |
 | [Known limitations](evidence/known-limitations.md) | What the code, the evidence, and the documents do not establish |
@@ -359,9 +358,8 @@ regulatory and formal-methods context.
 | Path | Role |
 | --- | --- |
 | `spec/` | Normative kernel machine source, decision records, and generated renderings |
-| `implementation/src/` | Native reference and ERC-3643 profile |
-| `implementation/test/` | Unit, fuzz, invariant, and profile tests |
-| `implementation/certora/` | Successor ERC-3643 Partial harness, four CVL rules, and the config recorded by the current Certora receipt |
+| `implementation/src/` | Native reference |
+| `implementation/test/` | Unit, fuzz, invariant, and gas tests |
 | `evidence/candidate-2/implementation/certora/` | Candidate 2 Certora Verification Language rules and configurations (history) |
 | `implementation/kontrol/` | KEVM high-risk cross-checks |
 | `sdk/` | Deterministic TypeScript request, receipt, and calldata helpers |
@@ -375,12 +373,12 @@ regulatory and formal-methods context.
 
 | Language or format | Purpose in this repository |
 | --- | --- |
-| Solidity | Immutable reference implementation, compatibility profiles, and Foundry unit, fuzz, and invariant tests |
+| Solidity | Immutable reference implementation and Foundry unit, fuzz, invariant, and gas tests |
 | Isabelle/HOL | Abstract action semantics and model-level theorems, with their exact scope recorded in FORMAL_VERIFICATION.md |
 | PowerShell | Windows orchestration for deterministic builds, mutation campaigns, and abstract-model evidence closure |
 | JavaScript (Node.js `.mjs`) | Conformance vectors, manifests, hash binding, link checks, and public-surface/repository-health validation |
 | TypeScript | Operator SDK for typed requests, identifiers, hashes, calldata, receipts, and associated tests |
-| Certora Verification Language (`.spec`) | Bounded implementation and pilot rules; excluded from GitHub's language bar because Linguist otherwise misidentifies this DSL as Python |
+| Certora Verification Language (`.spec`) | Candidate 2 and pilot rules, kept as history; excluded from GitHub's language bar because Linguist otherwise misidentifies this DSL as Python |
 | K Framework (Kontrol/KEVM `.k`) | Selected bytecode-level, high-risk cross-check assertions |
 | YAML, TOML, JSON, and LaTeX | CI, build configuration, schemas, evidence records, and generated formal documentation |
 
@@ -442,9 +440,9 @@ The BSD 3-Clause License includes warranty and liability limitations.
 [DISCLAIMER.md](DISCLAIMER.md) provides a plain-language summary but does not
 replace either license or waiver.
 
-ERC-3643 compatibility declarations are clean-room interface signatures. No
-GPL implementation source is copied or adapted. See the
-[provenance record](evidence/clean-room-provenance.md).
+At the TRUST 1.2 anchor commit, the ERC-3643 compatibility declarations were
+clean-room interface signatures, and no GPL implementation source was copied
+or adapted. See the [provenance record](evidence/clean-room-provenance.md).
 
 Academic and standards references can use [CITATION.cff](CITATION.cff).
 Contributions use the license applicable to the changed path as described in

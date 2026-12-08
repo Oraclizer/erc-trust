@@ -4,8 +4,9 @@ This is the repository-level entry point for the verification package of the
 successor (kernel version 2, working label `0.2.0-candidate.1`, on public
 `main`) and for the shipped candidate `0.1.0-candidate.2`, whose
 evidence is preserved as history. It separates the abstract Isabelle model, the
-native Solidity reference, the ERC-3643 profile adapter and governor, and the
-preserved FREEZE pilot. A PASS below applies only to the named source, build,
+native Solidity reference, and the preserved FREEZE pilot; the ERC-3643 profile
+adapter and governor of the TRUST 1.2 anchor commit are described with the
+anchor evidence and are not in this tree. A PASS below applies only to the named source, build,
 rule, and harness boundary; what none of it establishes is listed in
 `evidence/known-limitations.md`.
 
@@ -38,14 +39,15 @@ and operations require separate evidence.
 | Incremental proof CI and cache validation | `.github/workflows/proofs.yml`; `scripts/run-proof-ci.sh`; `scripts/proof-ci.mjs`; `scripts/test-proof-ci.mjs` |
 | Model replay and claim matrix | `formal/isabelle/ERC_TRUST/evidence/model-verification/` |
 | Native reference implementation | `implementation/src/TrustToken.sol` |
-| ERC-3643 Partial reference profile | `implementation/src/profiles/` |
+| ERC-3643 Partial reference profile (TRUST 1.2 anchor commit only) | [implementation/src/profiles at the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles) |
 | Unit, fuzz, and invariant evidence | `implementation/test/` |
 | Bounded CVL rules (candidate 2, history) | `evidence/candidate-2/implementation/certora/` |
 | KEVM high-risk cross-checks | `implementation/kontrol/` |
 | Preserved FREEZE pilot | `pilot/` |
 | Exact result and release bindings | `evidence/` |
 | Isabelle/Solidity applicability | `evidence/isabelle-solidity-applicability.md` |
-| Successor obligation ledger (kernel version 2) | `evidence/end-to-end-refinement/obligation-ledger-v3.json`; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
+| Successor obligation ledger (kernel version 2) | `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for this tree; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
+| Obligation ledger of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for byte; it also has the rows of the ERC-3643 Partial adapter and governor of that commit |
 | Successor runtime bridge | `evidence/end-to-end-refinement/runtime-bridge-v2/`; `formal/isabelle/ERC_TRUST/TRUST_Runtime_Bridge_Generated.thy`; `formal/kevm/generated/trust-runtime-bridge.k` |
 | Successor lane index | `evidence/current-profile-release-index-v3.json` under `evidence/evidence-mode.json`, written and checked by `scripts/verify-current-profile-release-v3.mjs` |
 | TRUST 1.2 anchor | `evidence/trust12-anchor-v1.json`; every change runs `scripts/verify-trust12-anchor.mjs`; the TRUST 1.2 gate is replayed on the anchor commit by `scripts/replay-trust12-anchor.sh` |
@@ -127,7 +129,7 @@ therefore kept at three levels:
 
 | Level | Checks | When |
 | --- | --- | --- |
-| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors and definition binding, the full mutation campaign when a change touches its inputs, Hook consumer-removal negatives, SDK, vector, kernel, and receipt-schema determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle session catalog (this workflow), the lane index, and the public surface, link, and hygiene checks | Every pull request and main push; `required` and `Proofs` are the merge-blocking checks, and the license and release identity checks run in the separate Release identity workflow |
+| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors and definition binding, the full mutation campaign when a change touches its inputs, SDK, vector, kernel, and receipt-schema determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle session catalog (this workflow), the lane index, and the public surface, link, and hygiene checks | Every pull request and main push; `required` and `Proofs` are the merge-blocking checks, and the license and release identity checks run in the separate Release identity workflow |
 | TRUST 1.2 anchor | `scripts/replay-trust12-anchor.sh` checks out commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` into a detached worktree and runs that commit's own scripts: the build must reproduce the anchor runtimes (native runtime SHA-256 `b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1`, 20,043 bytes), and the TRUST 1.2 ledger, policy, runtime binding replay, obligation ledger, lane index, and required evidence controls must pass unchanged | Manual dispatch of `.github/workflows/trust12-anchor.yml` and every candidate release tag |
 | Last Call freeze | Deterministic build receipt, runtime bridge and its generated theory, two-layer runtime binding, Kontrol, Certora, and a committed mutation campaign receipt for the frozen source, written as successor receipts into a `successor/` folder under `evidence/` | Once per freeze. Only the lane index and the release verifier read that folder today; the receipt recorders, the runtime binding generator and verifier, the obligation ledger verifier, and the frozen expectations are first extended to write and read it. The candidate release workflow then requires every lane to pass |
 
@@ -152,9 +154,10 @@ the anchor commit.
 
 The successor code under `implementation/` is connected to the abstract model by
 the central obligation ledger described in `spec/decisions/10-refinement-closure.md`.
-The Isabelle session models kernel version 2 directly; the runtime bridge is
-regenerated from the compiled artifacts of the native token, the ERC-3643
-profile adapter, and the profile governor; and every closed ledger row names
+The Isabelle session models kernel version 2 directly; the runtime bridge was
+generated at the TRUST 1.2 anchor commit from the compiled artifacts of the
+native token, the ERC-3643 profile adapter, and the profile governor of that
+commit; and every closed ledger row names
 the exact source consumer, the positive activation test, the declared negative
 detector, and the compiled or downstream consumer of one abstract condition.
 The negative is a killed consumer-removal mutation when one source consumer can
@@ -163,12 +166,15 @@ states. The verifier checks every anchor against the current tree
 and renders the ledger into the Isabelle session, so a cited fact cannot
 disappear without failing the build.
 
-The ERC-3643 partial adapter runtime is classified `PARTIAL/full=false`. Its onboarding
-theory proves declared-entry behavior, not manifest completeness or a fresh
-zero state. The runtime adds actual source and destination restriction
-post-state checks and actual restriction values in receipt observations, while
-the ordinary inbound-growth window and absence of a same-transaction transfer
-hook remain explicit reasons that no Verified Full claim is made.
+At the TRUST 1.2 anchor commit, the ERC-3643 partial adapter runtime was
+classified `PARTIAL/full=false`. Its onboarding theory proved declared-entry
+behavior, not manifest completeness or a fresh zero state. The runtime added
+actual source and destination restriction post-state checks and actual
+restriction values in receipt observations, while the ordinary inbound-growth
+window and absence of a same-transaction transfer hook remained explicit
+reasons that no Verified Full claim was made. This tree contains neither the
+adapter nor its onboarding theory, and its ledger keeps only the native and
+shared rows of the anchor ledger.
 
 The claim this establishes is "mapped implementation evidence; end-to-end
 refinement incomplete". The locale assumption `runtime_link` in
@@ -179,8 +185,7 @@ covers requests outside canonical form, `alpha_transaction_spec` in
 `runtime_link_spec`, which is not discharged either; that assumption yields
 `runtime_link` only for executions in canonical form that the bridge decodes. The four Kontrol proofs, run on the
 native runtime of the TRUST 1.2 anchor commit, and the Foundry executions are bounded instances of
-that link, and the adapter has no symbolic lane. The two ledger rows that name
-the link are open, the closure record is conditional, and no Full or
+that link. The ledger row that names the link is open, the closure record is conditional, and no Full or
 refinement-complete wording applies to the successor. Replay from the
 repository root:
 
@@ -233,7 +238,7 @@ freeze:
 | Deterministic build | Two isolated clean builds of the native token (20,043 bytes), the adapter (19,480), and the governor (2,787), byte-identical | `evidence/deterministic-build.json` |
 | Runtime binding | Three runtimes agree with the pinned-compiler replay in ABI, semantic storage layout, creation and runtime bytecode, method identifiers, and immutable references; verifier self-mutation 18/18; stale receipts rejected | `evidence/runtime-binding-v3.json` |
 | Independent reproduction | 23 vectors, 401 assertions, reproduced from the machine source, the generated prose and ABI, and the vectors alone | `evidence/independent-reproduction-v3.json` |
-| Certora | 4/4 named ERC-3643 Partial rules PASS with advanced sanity; receipt binds the exact nine-file input root, provider run, toolchain, terminal result, and the adapter runtime of the anchor commit; evidence mode remains `successor-development` | `implementation/certora/`; `evidence/certora-results-v3.json`; `evidence/current-profile-release-index-v3.json` |
+| Certora | 4/4 named ERC-3643 Partial rules PASS with advanced sanity; receipt binds the exact nine-file input root, provider run, toolchain, terminal result, and the adapter runtime of the anchor commit; evidence mode remains `successor-development` | [implementation/certora at the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/certora); `evidence/certora-results-v3.json`; `evidence/current-profile-release-index-v3.json` |
 
 Replay:
 
@@ -362,7 +367,9 @@ changes, local semantic rules, and forbidden computation-reflection shortcuts.
 ## Model-to-implementation refinement map
 
 This table is the candidate 2 map. The successor map is the obligation ledger
-(`evidence/end-to-end-refinement/obligation-ledger-v3.json`).
+of this tree (`evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`);
+the ledger of the TRUST 1.2 anchor commit is
+`evidence/end-to-end-refinement/obligation-ledger-v3.json`.
 
 | Obligation | Abstract anchor | Reference-implementation anchor | Current evidence boundary |
 | --- | --- | --- | --- |
@@ -539,9 +546,11 @@ not canonical source.
 
 ## TRUST 1.2 registered-execution evidence
 
-The fresh T-REX hook reference and additional model invariants are tracked in
-[evidence/trust12](evidence/trust12/README.md). The published baseline runtimes remain
-byte-exact; the new profile and new formal source have separate validation.
+The fresh T-REX hook reference of the TRUST 1.2 anchor commit and additional
+model invariants are tracked in [evidence/trust12](evidence/trust12/README.md);
+the hook reference itself is not in this tree. At the anchor commit the
+published baseline runtimes remained byte-exact, and the new profile and new
+formal source had separate validation.
 Under the 2026-10-04 completion direction
 ([decision 13](spec/decisions/13-trust12-completion-scope.md)), TRUST 1.2
 completion is defined at the registered-execution scope; general runtime-to-model
@@ -578,6 +587,6 @@ parent/child source and session graph, the actual foundation and ADS input bytes
 and both recursive proof-audit exports. Its admitted digest is fixed only after
 execution and independent review; a new input must reopen that admission.
 `aggregate-evidence-audit.md` records the bounded independent review and repairs.
-A passing aggregate keeps Native, Partial and the pinned fresh Hook feature
+At the anchor commit, a passing aggregate keeps Native, Partial and the pinned fresh Hook feature
 results separate from the registered-scope central closure, which is closed and
 has passed its fresh independent assurance, and from the three deferred general runtime links.

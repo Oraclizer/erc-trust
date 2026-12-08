@@ -63,15 +63,17 @@ Do not infer a profile from a token name or an interface probe. Read
 
 - Native Full requires the exact immutable implementation and its four bound
   read-only dependencies.
-- The ERC-3643 partial adapter reports the exact Partial profile identifier,
-  `profileKind = PARTIAL`, and `full = false`. Its `sealedTopologyLive()` view
-  reports only the narrower operational seal and dependency-code condition.
+- An ERC-3643 Partial endpoint reports the exact Partial profile identifier,
+  `profileKind = PARTIAL`, and `full = false`.
 - ERC-3643 Verified Full is the TRUST 1.2 class requiring atomic fresh
   deployment, a complete initial-state gate, and same-transaction transfer or
-  Compliance-hook enforcement. The ERC-3643 hook adapter reports it as a
-  constructor-sealed development reference; confirm the evidence bound to a
-  deployment before relying on the declaration. Existing T-REX imports are
-  Partial.
+  Compliance-hook enforcement; confirm the evidence bound to a deployment
+  before relying on the declaration. Existing T-REX imports are Partial.
+
+This tree contains no ERC-3643 profile endpoint. The ERC-3643 Partial adapter
+and the hook development reference of the TRUST 1.2 anchor commit, with their
+entrypoints, are described in
+[this guide at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/docs/INTEGRATION.md).
 
 This repository provides no deployable address or deployment manifest. An
 integrator evaluating a deployment must create a separate manifest and bind
@@ -141,10 +143,6 @@ transaction, or validate a deployment.
 | Native action | `executeRegulatoryAction` |
 | Native reversal | `executeRegulatoryReversal` |
 | Native ERC-7943 exact-use route | `executeERC7943Action`, `executeERC7943Reversal` |
-| ERC-3643 profile action | adapter `executeRegulatoryAction` |
-| ERC-3643 profile reversal | adapter `executeRegulatoryReversal` |
-| ERC-3643 profile resynchronisation | adapter `resynchroniseFrozen(account)` (anyone; only raises the upstream frozen amount toward the owned target) |
-| ERC-3643 sealed-topology health | adapter `sealedTopologyLive()` (operational predicate only; never a Full declaration) |
 
 Never call `setFrozenTokens` or `forcedTransfer` as an operator shortcut. The
 native reference rejects raw calls unless a canonical wrapper has created an
@@ -216,7 +214,8 @@ Before an integration may describe itself as evaluation-ready, it should have:
 
 - a reproducible source and bytecode binding;
 - an explicit Native Full, ERC-3643 Partial, ERC-3643 Verified Full, or
-  Unsupported declaration, with the ERC-3643 partial adapter kept Partial;
+  Unsupported declaration, with an endpoint over an existing ERC-3643 token
+  kept Partial;
 - independent identifier, calldata, vector, and receipt reproduction;
 - negative tests for replay, stale dependency pairs, dependency failure,
   topology drift, direct ERC-7943 calls, terminal cases, and action-specific

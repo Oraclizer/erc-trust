@@ -1,6 +1,9 @@
 # Decision 14: route classes of the ERC-3643 Hook profile runtimes
 
-Status: accepted. It classifies the existing Hook entrypoints and changes no source or runtime.
+Status: retired on `main`. It was accepted at the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, where it classifies the Hook entrypoints of that
+commit and changes no source or runtime. The Hook runtimes were removed from `main` after that
+commit; the record below describes the anchor commit.
 
 The route inventory (`scripts/trust12/tail-preparation/route_inventory_v2.py`) reads this record as
 the normative class source of the Hook runtimes while the status line above starts with an
@@ -148,10 +151,8 @@ not `ERC3643HookFactory`.
 - At the TRUST 1.2 anchor commit, every change to a Hook runtime ABI reopens this record: the
   generated table and the route inventory fail until the table is updated. That check belongs to
   the TRUST 1.2 evidence and runs on the anchor commit through
-  `scripts/replay-trust12-anchor.sh`. On later trees, the per-change check in
-  `scripts/check-trust12-runtime-identity.py` fails when the Hook adapter's functions drift from
-  the Partial adapter kernel it copies, and the route inventory is rebuilt for the frozen source
-  at the Last Call freeze.
+  `scripts/replay-trust12-anchor.sh`. Later trees do not contain the Hook runtimes, and the
+  route inventory is rebuilt for the frozen source at the Last Call freeze.
 - The dispositions that rely on construction-only or never-succeeding behavior are executed on a
   factory unit by the tests under `scripts/trust12/tail-preparation/route-dispositions`.
 

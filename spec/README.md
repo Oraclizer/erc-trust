@@ -6,12 +6,12 @@ preimages, the kernel interface and its ERC-165 identifier, shape rules, the
 case transition table, reason classes, and profile descriptors.
 
 > **Unaudited. Not for production.** The kernel described here is version 2 of
-> the wire format. The native token, the ERC-3643 partial adapter, and the
-> ERC-3643 hook adapter under `implementation/` consume the generated copy of
-> this kernel (`decisions/08-native-wiring.md` and
-> `decisions/09-erc3643-profile-wiring.md` for the first two); the abstract
-> model and the obligation ledger connect the native token and the partial
-> adapter (`decisions/10-refinement-closure.md`); the runtime identity of the successor code is
+> the wire format. The native token under `implementation/` consumes the
+> generated copy of this kernel (`decisions/08-native-wiring.md`); at the
+> TRUST 1.2 anchor commit the ERC-3643 partial adapter
+> (`decisions/09-erc3643-profile-wiring.md`) and the ERC-3643 hook adapter
+> consumed it as well. The abstract model and the obligation ledger connect
+> the native token (`decisions/10-refinement-closure.md`); the runtime identity of the successor code is
 > bound by the runtime assurance change (`decisions/11-runtime-assurance.md`). Conformance of an endpoint is established only by the evidence lanes
 > in `../evidence/current-profile-release-index-v3.json`, never by this
 > directory.
@@ -23,7 +23,7 @@ case transition table, reason classes, and profile descriptors.
 | `erc-trust-kernel-v2.json` | The normative machine source. Edit this file and regenerate; never edit generated files. |
 | `decisions/` | Decision records that explain why the kernel has the shape it has, what was rejected, and what would reopen each decision. |
 | `generated/IERCTrustKernel.sol` | Generated Solidity types and interfaces. |
-| `../implementation/src/generated/IERCTrustKernel.sol` | Byte-identical copy consumed by the native token and the ERC-3643 adapter; the check mode rejects any drift between the two. |
+| `../implementation/src/generated/IERCTrustKernel.sol` | Byte-identical copy consumed by the native token; the check mode rejects any drift between the two. |
 | `generated/kernel-v2-abi.json` | Generated JSON ABI, selectors, calldata lengths, and interface identifier. |
 | `generated/kernel-v2.md` | Generated human-readable rendering of the schema. |
 | `../sdk/src/kernel-v2.ts` | Generated TypeScript types and hash helpers. |

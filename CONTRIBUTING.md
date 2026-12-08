@@ -49,11 +49,11 @@ Use the versions pinned in
 `11.9.0`, Python 3.12 or later, and PowerShell for the mutation runner.
 Isabelle2025-2 is needed only to rebuild the proofs locally; the `Proofs`
 workflow builds them on every pull request. Clone with the full Git history:
-two checks read earlier commits (the TRUST 1.2 anchor check reads commit
-`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, and the runtime identity check reads
-the Partial adapter and governor sources at commit
-`43354ca55ba417a50f971bc346c91716a3546dea`). No other tool, account, or
-private service is needed to reproduce the required checks.
+several checks read the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` (the anchor check and the lane
+index and obligation ledger verifiers that run it, the link check, the
+mutation-definition binding test, and the release verifier). No other tool,
+account, or private service is needed to reproduce the required checks.
 
 ### Checks every pull request runs
 
@@ -63,19 +63,13 @@ Isabelle session catalog. From the repository root, the Foundry job is:
 ```bash
 forge fmt --check
 forge build --sizes
-python3 scripts/prepare-trex-integration.py
-python3 scripts/check-trust12-runtime-identity.py
 FOUNDRY_FUZZ_RUNS=256 FOUNDRY_INVARIANT_RUNS=256 FOUNDRY_INVARIANT_DEPTH=500 forge test -vv
-for kind in inbound initial receipt callback-auth hidden-agent factory-pin; do
-  python3 scripts/check-hook-consumer-removal.py "$kind" > /dev/null
-done
 forge lint
 pwsh ./scripts/run-mutations.ps1 -PreflightOnly
 node scripts/test-mutation-definition-binding.mjs
 ```
 
-`prepare-trex-integration.py` downloads the digest-pinned upstream T-REX
-sources once. The SDK, generated-artifact, and repository jobs are:
+The SDK, generated-artifact, and repository jobs are:
 
 ```bash
 corepack enable
@@ -145,11 +139,14 @@ workflow, and every candidate release tag runs it.
 Every pull request checks the mutation anchors. When a change touches the
 mutation inputs (`implementation/src`, `implementation/test`, `foundry.toml`,
 `vectors/`, `scripts/run-mutations.ps1`, `scripts/mutation-campaign-v1.json`, or
-`scripts/lib/mutation-campaign.mjs`), the Mutation campaign job also runs all
-121 declared mutations and fails if any of them survives. It keeps its receipt
+`scripts/lib/mutation-campaign.mjs`), the Mutation campaign job also runs every
+declared mutation and fails if any of them survives. It keeps its receipt
 as a workflow artifact and never writes the anchor receipt. One mutant build
-takes about a minute on a current workstation, so a full run takes roughly two
-to three hours. To run it locally on Windows with Foundry in WSL, use
+takes about a minute on a current workstation, so a full run takes about an
+hour. The committed receipt `evidence/mutation-results.json` is the receipt
+of the TRUST 1.2 anchor commit, so the binding test compares it with the
+campaign of that commit, and every anchor fault that the current campaign no
+longer declares must target a file that is no longer tracked. To run it locally on Windows with Foundry in WSL, use
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mutations.ps1 -UseWslForge -OutputPath <path outside the repository>`;
 on Linux with PowerShell 7, run
 `pwsh -NoProfile -File scripts/run-mutations.ps1 -OutputPath <path outside the repository>`,
@@ -159,7 +156,11 @@ When a change touches implementation sources, tests, or anything the
 obligation ledger cites, re-render the ledger summary and the central closure
 record with `node scripts/verify-obligation-ledger-v3.mjs --write` and commit
 them in the same pull request; `node scripts/verify-obligation-ledger-v3.mjs`
-checks them on every change.
+checks them on every change. The ledger of this tree is
+`evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`. The
+ledger of the anchor commit keeps its bytes, and the verifier requires the
+rows of this ledger to be its rows without the retired rows of the ERC-3643
+Partial adapter and profile governor.
 
 ### Bytecode-level evidence
 
@@ -170,17 +171,19 @@ identical to the anchor inputs, the lane inherits the anchor receipt;
 otherwise the lane index `evidence/current-profile-release-index-v3.json`
 reports it as PENDING. When your change moves a lane, rewrite the index with
 `node scripts/verify-current-profile-release-v3.mjs --write`. The ERC-3643
-Partial adapter and profile governor sources and runtimes stay pinned by
-`scripts/check-trust12-runtime-identity.py`; changing them belongs to the Last
-Call freeze.
+references of the TRUST 1.2 anchor commit are not part of this tree; the
+anchor replay rebuilds them from that commit and checks their runtimes against
+the anchor records.
 
 This layer is recorded once, for the source frozen before Last Call. The
 recorders and verifiers do not write or read successor receipts yet: only the
 lane index and the release verifier look in a `successor/` folder under
 `evidence/`. At the freeze the maintainers first extend the receipt recorders,
 the runtime binding generator and verifier, the obligation ledger verifier,
-and the frozen expectations to that folder, then record the receipts,
-including a committed mutation campaign receipt. Only then does the candidate
+and the frozen expectations to that folder, and replace the ERC-3643 adapter
+and governor subjects those tools still name with the endpoints of the frozen
+source, then record the receipts, including a committed mutation campaign
+receipt. Only then does the candidate
 release workflow require every lane to pass. Describe the evidence for a
 change whose source differs from the anchor as an abstract model verified and
 bounded implementation evidence.
@@ -240,10 +243,13 @@ Changes to Certora Verification Language rules or K assertions must identify:
 
 The candidate 2 Certora entrypoints are preserved as history under
 `evidence/candidate-2/implementation/certora/` (`TrustToken.conf` and
-`TrustToken.inventory.conf`); the successor Certora configuration is
-`implementation/certora/ERC3643Partial.conf`. The KEVM harness is
-`implementation/kontrol/TrustTokenKontrolTest.t.sol`. Both run at the Last
-Call freeze, not on each pull request.
+`TrustToken.inventory.conf`); the Certora configuration of the TRUST 1.2
+anchor commit is
+[ERC3643Partial.conf at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/certora/ERC3643Partial.conf),
+and this tree has no Certora configuration. The KEVM harness is
+`implementation/kontrol/TrustTokenKontrolTest.t.sol`. Certora rules for the
+frozen source and the KEVM harness run at the Last Call freeze, not on each
+pull request.
 
 ## Pull Request requirements
 

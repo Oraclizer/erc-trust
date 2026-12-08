@@ -1,6 +1,10 @@
 # Decision 15: dispositions of state-changing routes that no closed obligation names
 
-Status: accepted. It states the existing behavior of eight routes and changes no source or runtime.
+Status: retired on `main`. It was accepted at the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, where it states the behavior of eight routes of
+that commit and changes no source or runtime. The Hook runtimes it names were removed from
+`main` after that commit; the record below describes the anchor commit, and its source names
+link to the files at that commit.
 
 Every state-changing route outside the typed commands has a disposition record in
 `evidence/trust12/runtime-link/tail-preparation/route-dispositions-v1.json`, and the route inventory
@@ -48,7 +52,7 @@ inventory checks against the source.
    account is outside this decision.
 
 2. **Hook resynchronisation route.** `resynchroniseFrozen` of the Hook endpoint
-   (`implementation/src/profiles/ERC3643HookAdapter.sol`, runtime `ERC3643HookAdapter`) is
+   ([ERC3643HookAdapter.sol](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles/ERC3643HookAdapter.sol), runtime `ERC3643HookAdapter`) is
    permissionless. It requires the live sealed topology and the ownership precondition, then brings
    the upstream frozen amount of one account to its owned target saturated at the current balance:
 
@@ -81,15 +85,15 @@ inventory checks against the source.
    if (msg.sender != address(profileGovernor)) revert TrustUnauthorized(msg.sender, bytes32(0));
    ```
 
-   The Hook governor (`implementation/src/profiles/ERC3643HookGovernor.sol`) and the deployment
-   library (`implementation/src/profiles/ERC3643HookDeployment.sol`) contain no call to
+   The Hook governor ([ERC3643HookGovernor.sol](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles/ERC3643HookGovernor.sol)) and the deployment
+   library ([ERC3643HookDeployment.sol](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles/ERC3643HookDeployment.sol)) contain no call to
    `activateSeal`, and the endpoint constructor seals through the internal
    `_activateEmptySeal();`. The seal flag is therefore set before any external call can reach the
    endpoint, and a call from the governor address would fail the next check with reason 301. No
    transaction can make the route succeed.
 
 4. **Compliance setup steps run once, inside construction.** `activate` and `bindToken` of the
-   Hook Compliance module (`implementation/src/profiles/ERC3643HookCompliance.sol`, runtime
+   Hook Compliance module ([ERC3643HookCompliance.sol](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles/ERC3643HookCompliance.sol), runtime
    `ERC3643HookCompliance`) each set one field that no other code of the module writes:
 
    ```solidity
