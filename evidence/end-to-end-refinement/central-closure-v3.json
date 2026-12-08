@@ -27,7 +27,7 @@
     },
     {
       "id": "A-EXTERNAL",
-      "statement": "Policy, identity, settlement, and entitlement dependencies (native) and the sealed token, Identity Registry, and Compliance (adapter) behave only through the typed boundary the model classifies (trust_external_assumptions, classify_dependency). Their internal correctness is not claimed.",
+      "statement": "Policy, identity, settlement, and entitlement dependencies of the native token behave only through the typed boundary the model classifies (trust_external_assumptions, classify_dependency). Their internal correctness is not claimed.",
       "status": "ASSUMED"
     },
     {
@@ -62,18 +62,18 @@
   },
   "counts": {
     "closed": 4,
-    "closedPendingReceipt": 66,
+    "closedPendingReceipt": 46,
     "currentMandatory": 0,
     "notApplicable": 2,
-    "rows": 74,
+    "rows": 53,
     "separateProfile": 0,
-    "successorMandatory": 2
+    "successorMandatory": 1
   },
   "identity": {
     "bridgeBindsRuntime": false,
     "bridgeSchemaSha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6",
     "deterministicBuildRuntimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
-    "ledgerSha256": "8b620ada0d8a297be0a5dd4771e288995dc1189bf67098792648dd792745c399",
+    "ledgerSha256": "edf38fdd8ac548b460049572a24875734d4f5a1a98712fa287f035d447e5da63",
     "runtimes": {
       "native": {
         "bytes": 20043,
@@ -91,9 +91,9 @@
   },
   "kind": "ERC_TRUST_CENTRAL_REFINEMENT_CLOSURE_V3",
   "preservation": {
-    "coverage": "native: authorization, authority epoch, nonce and identifier freshness, dependency currency and rebind, shape rules, canonical calldata, case transition table, custody backing, dispositions, reversal relation, ordinary transfers, dependency assessment, receipts, failure stutter, route closure, retrieve projections. adapter: single immutable authority, seal epoch, freshness, dependency currency, shape and calldata, case table, custody confinement, import initial state, owned upstream state and resynchronisation, upstream dependency failures, receipts, route closure, seal. governor: canonical manifest and one-way seal.",
+    "coverage": "native: authorization, authority epoch, nonce and identifier freshness, dependency currency and rebind, shape rules, canonical calldata, case transition table, custody backing, dispositions, reversal relation, ordinary transfers, dependency assessment, receipts, failure stutter, route closure, retrieve projections.",
     "direction": "abstract model to final code",
-    "statement": "Each abstract admissibility condition, success state, failure stutter, and receipt projection in TRUST_Transaction_Refinement, TRUST_Bound_Dependency_Assume_Guarantee, TRUST_Retrieve_Relation, and TRUST_Verified_Profile_Onboarding is carried by at least one CLOSED row whose source consumer is in the final code of the endpoint that implements it."
+    "statement": "Each abstract admissibility condition, success state, failure stutter, and receipt projection in TRUST_Transaction_Refinement, TRUST_Bound_Dependency_Assume_Guarantee, and TRUST_Retrieve_Relation is carried by at least one CLOSED row whose source consumer is in the final code of the native token."
   },
   "receiptIdentity": [
     {
@@ -175,7 +175,7 @@
         "row": "NAT-AUTH-03"
       },
       {
-        "endpoint": "native and adapter",
+        "endpoint": "native",
         "item": "reentrancy guard (_entered)",
         "reason": "the abstract transition system is sequential; the guard makes the runtime sequential"
       },
@@ -188,19 +188,9 @@
         "endpoint": "native",
         "item": "name, symbol, decimals, allowance bookkeeping",
         "reason": "ERC-20 surface; allowances are in the abstract state but are not regulatory conditions"
-      },
-      {
-        "endpoint": "adapter and governor",
-        "item": "seal state (_sealed, _sealedBinding, _importManifestHash) and governor topology fields",
-        "reason": "carried by ADP-SEAL-01 and GOV-SEAL-01; the abstract onboarding theory starts from the sealed state"
-      },
-      {
-        "endpoint": "adapter",
-        "item": "upstream post-state checks after forced transfers (reasons 401 to 403)",
-        "reason": "carried by ADP-DEP-01 as operational stutters; the abstract model has no upstream token"
       }
     ],
-    "statement": "Every guard and state write on the typed command paths of the three endpoints is either the consumer of a row above or listed here as runtime-only with the reason it has no abstract counterpart. This direction is enumerated by review, not by a machine scan of the sources; the mechanical parts are that every consumer line a row cites exists with its declared occurrence count, that every declared fault of the mutation campaign is cited by a row or listed as campaign-only, and that every cited fault mutates a consumer file of its row. Selectors outside the generated route classification fall through the compiler dispatcher and revert with empty data (generic_dispatcher_selector_is_unclassified)."
+    "statement": "Every guard and state write on the typed command paths of the native token is either the consumer of a row above or listed here as runtime-only with the reason it has no abstract counterpart. This direction is enumerated by review, not by a machine scan of the sources; the mechanical parts are that every consumer line a row cites exists with its declared occurrence count, that every declared fault of the mutation campaign is cited by a row or listed as campaign-only, and that every cited fault mutates a consumer file of its row. Selectors outside the generated route classification fall through the compiler dispatcher and revert with empty data (generic_dispatcher_selector_is_unclassified)."
   },
   "routeExhaustiveness": {
     "nonconformantPath": "any selector outside the classified set falls through the compiler dispatcher and reverts with empty data (generic_dispatcher_revert_is_not_typed_failure)",
@@ -436,90 +426,6 @@
       "id": "NAT-E2E-01"
     },
     {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-AUTH-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-AUTH-02"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-NONCE-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-STALE-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-SHAPE-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-SHAPE-02"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-CASE-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-FRZ-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-REV-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-DISP-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-CUST-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-IMPORT-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-UPSTREAM-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-DEP-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-RCPT-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-OBS-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-ROUTE-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-SEAL-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "ADP-PROFILE-01"
-    },
-    {
-      "effectiveStatus": "SUCCESSOR-MANDATORY",
-      "id": "ADP-E2E-01"
-    },
-    {
-      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
-      "id": "GOV-SEAL-01"
-    },
-    {
       "effectiveStatus": "CLOSED",
       "id": "SHR-ABI-01"
     },
@@ -549,7 +455,6 @@
     {
       "abstract": "physical_balances",
       "native": "native.balances",
-      "note": "adapter balances live in the sealed upstream ERC-3643 token and are observed through the typed upstream views",
       "profileAdapter": null,
       "profileGovernor": null
     },
@@ -568,100 +473,97 @@
     {
       "abstract": "frozen_targets",
       "native": "native.frozen",
-      "note": "adapter: OwnedState.frozenTarget; the upstream frozen amount is a saturated projection of it",
-      "profileAdapter": "profile.adapter.owned",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "restriction_flags",
       "native": "native.restricted",
-      "note": "adapter: OwnedState.restricted mirrored to the upstream address freeze",
-      "profileAdapter": "profile.adapter.owned",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "custody_backing",
       "native": "native.custodyBacking",
-      "profileAdapter": "profile.adapter.custodyBacking",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "freeze_heads",
       "native": "native.freezeHeads",
-      "profileAdapter": "profile.adapter.freezeHeads",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "restriction_heads",
       "native": "native.restrictionHeads",
-      "profileAdapter": "profile.adapter.restrictionHeads",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "effect_links",
       "native": "native.effects",
-      "profileAdapter": "profile.adapter.effects",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "action_records",
       "native": "native.actions",
-      "profileAdapter": "profile.adapter.actions",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "custody_records",
       "native": "native.custody",
-      "profileAdapter": "profile.adapter.custody",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "case_records",
       "native": "native.cases",
-      "profileAdapter": "profile.adapter.cases",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "consumed_entitlements",
       "native": "native.consumedEntitlements",
-      "profileAdapter": "profile.adapter.consumedEntitlements",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "authorities",
       "native": "native.authorities",
-      "note": "adapter: the single authority is an immutable of the adapter, not storage (profile_authorities)",
       "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "compositional_consumed_nonces",
       "native": "native.usedNonces",
-      "profileAdapter": "profile.adapter.usedNonces",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "compositional_bindings",
       "native": "native.bindings",
-      "profileAdapter": "profile.adapter.bindings",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "dependency_root",
       "native": "native.dependencyRoot",
-      "profileAdapter": "profile.adapter.dependencyRoot",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "dependency_epoch",
       "native": "native.dependencyEpoch",
-      "profileAdapter": "profile.adapter.dependencyEpoch",
+      "profileAdapter": null,
       "profileGovernor": null
     },
     {
       "abstract": "compositional_receipts",
       "native": "native.receipts",
-      "profileAdapter": "profile.adapter.receipts",
+      "profileAdapter": null,
       "profileGovernor": null
     }
   ],

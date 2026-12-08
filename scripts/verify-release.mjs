@@ -2,10 +2,12 @@
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateMutationDefinitionBinding } from "./lib/mutation-campaign.mjs";
+import { TRUST12_ANCHOR_COMMIT } from "./lib/trust12-anchor.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = resolve(root, "evidence", "release-manifest.json");
@@ -134,10 +136,30 @@ if (deterministicReceipt === null) {
 }
 
 const mutationPath = receiptPath("mutation-results.json");
-const declaredMutationIds = JSON.parse(readFileSync(resolve(root, "scripts", "mutation-campaign-v1.json"), "utf8"))
-  .definitions.map((definition) => definition.id);
+const currentCampaignPath = resolve(root, "scripts", "mutation-campaign-v1.json");
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, "utf8")) : null;
 const mutationSourceRoot = currentSourceRoot;
+// A receipt that binds the current source root, and any receipt in release mode, must list the
+// current campaign. Any other receipt is the TRUST 1.2 anchor receipt, which lists the campaign
+// of the anchor commit; it is compared with that campaign, read from Git, and the lane stays
+// pending (the current campaign is run in full by the Mutation campaign job).
+const compareWithCurrentCampaign = mutation !== null
+  && (mutation.candidateInput?.sourceRootSha256 === mutationSourceRoot || evidenceMode?.mode === "release");
+const anchorCampaignDirectory = mutation === null || compareWithCurrentCampaign
+  ? null
+  : mkdtempSync(join(tmpdir(), "erc-trust-anchor-campaign-"));
+const campaignPath = anchorCampaignDirectory === null
+  ? currentCampaignPath
+  : join(anchorCampaignDirectory, "mutation-campaign-v1.json");
+if (anchorCampaignDirectory !== null) {
+  writeFileSync(campaignPath, execFileSync("git", ["show", `${TRUST12_ANCHOR_COMMIT}:scripts/mutation-campaign-v1.json`], {
+    cwd: root,
+    maxBuffer: 64 * 1024 * 1024,
+  }));
+}
+const declaredMutationIds = JSON.parse(readFileSync(campaignPath, "utf8"))
+  .definitions.map((definition) => definition.id);
+const campaignLabel = anchorCampaignDirectory === null ? "declared campaign" : "campaign of the anchor commit";
 if (mutation === null) {
   // A missing receipt is a pending lane in successor-development mode; the lane index decides
   // whether that is acceptable. Release mode is enforced by the lane verifier.
@@ -146,7 +168,7 @@ if (mutation === null) {
   validateMutationDefinitionBinding(
     mutation,
     root,
-    resolve(root, "scripts", "mutation-campaign-v1.json"),
+    campaignPath,
     resolve(root, "evidence", "mutation-definition-rebind-v1.json"),
     (condition, message) => { if (!condition) failures.push(message); },
   );
@@ -169,7 +191,7 @@ if (mutation === null) {
     || mutation.results.length !== mutation.total || mutation.killed !== mutation.total
     || mutation.survived !== 0 || declaredMutationIds.length === 0
     || JSON.stringify(receiptIds) !== JSON.stringify(declaredMutationIds)
-  ) failures.push(`mutation receipt does not match the declared campaign of ${declaredMutationIds.length} faults`);
+  ) failures.push(`mutation receipt does not match the ${campaignLabel} of ${declaredMutationIds.length} faults`);
   // The commit the campaign ran on is provenance: the trunk is reached by merges that rewrite
   // commit identities, so it is never an ancestor of main. The source root comparison above binds
   // the receipt to the bytes of the tree; the commit only has to be a full identifier.
@@ -184,6 +206,7 @@ if (mutation === null) {
     ) failures.push(`invalid mutation receipt: ${result.id}`);
   }
 }
+if (anchorCampaignDirectory !== null) rmSync(anchorCampaignDirectory, { recursive: true, force: true });
 
 if (failures.length) {
   for (const failure of failures) console.error(failure);

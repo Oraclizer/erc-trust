@@ -2,14 +2,13 @@
 theory TRUST_Obligation_Ledger_Generated
   imports
     TRUST_End_To_End_Composition
-    TRUST_Verified_Profile_Onboarding
     TRUST_Reusable_Summaries
     TRUST_Decoder_Guard_Words
     TRUST_M4_Action_Reversal_Row_Corollaries
 begin
 
 definition obligation_ledger_sha256 :: string where
-  "obligation_ledger_sha256 = ''8b620ada0d8a297be0a5dd4771e288995dc1189bf67098792648dd792745c399''"
+  "obligation_ledger_sha256 = ''edf38fdd8ac548b460049572a24875734d4f5a1a98712fa287f035d447e5da63''"
 
 definition obligation_ledger_bridge_schema_sha256 :: string where
   "obligation_ledger_bridge_schema_sha256 = ''8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6''"
@@ -66,27 +65,6 @@ definition obligation_ledger_row_ids :: "string list" where
      ''NAT-ROUTE-02'',
      ''NAT-RETR-01'',
      ''NAT-E2E-01'',
-     ''ADP-AUTH-01'',
-     ''ADP-AUTH-02'',
-     ''ADP-NONCE-01'',
-     ''ADP-STALE-01'',
-     ''ADP-SHAPE-01'',
-     ''ADP-SHAPE-02'',
-     ''ADP-CASE-01'',
-     ''ADP-FRZ-01'',
-     ''ADP-REV-01'',
-     ''ADP-DISP-01'',
-     ''ADP-CUST-01'',
-     ''ADP-IMPORT-01'',
-     ''ADP-UPSTREAM-01'',
-     ''ADP-DEP-01'',
-     ''ADP-RCPT-01'',
-     ''ADP-OBS-01'',
-     ''ADP-ROUTE-01'',
-     ''ADP-SEAL-01'',
-     ''ADP-PROFILE-01'',
-     ''ADP-E2E-01'',
-     ''GOV-SEAL-01'',
      ''SHR-ABI-01'',
      ''SHR-DEC-01'',
      ''SHR-DEC-02'',
@@ -150,27 +128,6 @@ lemmas obligation_row_NAT_ROUTE_01 = native_routes_are_exhaustive typed_command_
 lemmas obligation_row_NAT_ROUTE_02 = kernel_interface_id_def native_route_interface_id_def
 lemmas obligation_row_NAT_RETR_01 = pinned_runtime_def projected_compositional_state_def alpha_current_def alpha_current_requires_exact_runtime alpha_current_rejects_runtime_substitution alpha_current_binds_the_generated_bridge_schema nonce_projection_is_exact freeze_and_restriction_projections_are_independent custody_backing_projection_is_exact case_record_projection_is_exact dependency_state_projection_is_exact authority_projection_is_exact receipt_projection_is_exact current_state_does_not_assume_history pinned_runtime_pins_every_footprint_address inhabitant_configuration_is_well_formed current_configuration_wf_is_inhabited inhabitant_pins_the_endpoint_code
 lemmas obligation_row_NAT_E2E_01 = pinned_runtime_refinement.runtime_execution_implements_concrete_transaction pinned_runtime_refinement.successful_reversal_never_targets_a_terminal_case heterogeneous_composition_is_conditional_until_certificate compiler_correctness_remains_a_nonclaim pinned_runtime_refinement.end_to_end_refinement_under_runtime_link
-lemmas obligation_row_ADP_AUTH_01 = profile_authorities_def profile_authorization_is_exactly_the_immutable_authority
-lemmas obligation_row_ADP_AUTH_02 = profile_authority_cannot_rotate_by_a_command
-lemmas obligation_row_ADP_NONCE_01 = reused_nonce_is_not_fresh replayed_action_is_not_fresh replayed_reversal_is_not_fresh forward_success_consumes_nonce_and_command_id
-lemmas obligation_row_ADP_STALE_01 = stale_dependency_root_is_not_current stale_dependency_epoch_is_not_current forward_current_dependency_def reversal_current_dependency_def
-lemmas obligation_row_ADP_SHAPE_01 = forward_shape_wf_def expired_window_is_rejected overlay_shape_def transfer_shape_def disposition_wf_def
-lemmas obligation_row_ADP_SHAPE_02 = native_action_decodes_iff_canonical noncanonical_action_length_is_rejected noncanonical_reversal_length_is_rejected
-lemmas obligation_row_ADP_CASE_01 = terminal_case_rejects_action overlay_on_open_case_without_head_is_rejected cross_case_overlay_head_is_rejected second_restrict_in_own_case_is_rejected second_seize_in_open_case_is_rejected confiscate_success_is_terminal disposed_case_def
-lemmas obligation_row_ADP_FRZ_01 = saturated_target_def resynchronisation_reaches_the_saturated_target resynchronisation_never_lowers_an_owned_frozen_amount resynchronise_def saturated_target_is_bounded_by_target_and_balance
-lemmas obligation_row_ADP_REV_01 = reversal_pairs_def reversal_current_effect_def unfreeze_success_restores_prior_target unfreeze_reopens_the_case_when_a_parent_remains terminal_case_rejects_reversal
-lemmas obligation_row_ADP_DISP_01 = recover_success_consumes_entitlement consumed_entitlement_is_rejected
-lemmas obligation_row_ADP_CUST_01 = profile_custody_confined_def confined_seize_is_a_kernel_seize
-lemmas obligation_row_ADP_IMPORT_01 = import_entry_state_def imported_state_def imported_head_record_def open_imported_case_def empty_manifest_changes_no_declared_state imported_entry_declares_the_frozen_target_and_flag imported_frozen_entry_opens_a_reversible_freeze_case imported_freeze_head_admits_its_unfreeze import_case_ids_are_injective
-lemmas obligation_row_ADP_UPSTREAM_01 = owned_upstream_state_def unowned_upstream_state_is_an_operational_stutter resynchronisation_never_lowers_an_owned_frozen_amount resynchronisation_reaches_the_saturated_target upstream_guarded_transition_def owned_upstream_state_admits_the_transition forced_transfer_restrictions_match_def restriction_poststate_guarded_transition_def forced_transfer_restriction_mismatch_is_an_operational_stutter resynchronise_def resynchronisation_changes_no_other_account
-lemmas obligation_row_ADP_DEP_01 = dependency_identity_failure_is_reason_200 dependency_configuration_failure_is_reason_201 dependency_denial_or_operational_failure_stutters dependency_outcome_post_def dependency_applicable_admits_the_transition
-lemmas obligation_row_ADP_RCPT_01 = receipt_matches_forward_def receipt_matches_reversal_def success_has_final_canonical_receipt_event success_returns_the_stored_receipt_hash forward_and_reversal_receipts_are_distinguished_by_kind
-lemmas obligation_row_ADP_OBS_01 = actual_restriction_observation_def restriction_observation_reads_actual_upstream_flags
-lemmas obligation_row_ADP_ROUTE_01 = profile_adapter_routes_are_exhaustive profile_adapter_routes_def erc3643_partial_interface_id_def
-lemmas obligation_row_ADP_SEAL_01 = import_entry_state_def empty_manifest_changes_no_declared_state profile_authorities_def
-lemmas obligation_row_ADP_PROFILE_01 = current_erc3643_reference_class_def current_erc3643_reference_is_partial_not_verified_full
-lemmas obligation_row_ADP_E2E_01 = heterogeneous_composition_is_conditional_until_certificate pinned_runtime_refinement.end_to_end_refinement_under_runtime_link
-lemmas obligation_row_GOV_SEAL_01 = manifest_canonical_def import_case_ids_are_injective import_case_id_def
 lemmas obligation_row_SHR_ABI_01 = action_code_is_exact reversal_code_is_exact generated_calldata_lengths_are_exact runtimes_are_within_the_eip170_limit reason_codes_are_distinct case_transition_rule_ids_are_distinct
 lemmas obligation_row_SHR_DEC_01 = c0_exact_length_gate_accepts_iff_shape_length c0_unsigned_guard_accepts_iff_word_fits c0_enum_guard_accepts_iff_below_bound c0_action_canonicality_is_exact_guard_conjunction c0_reversal_canonicality_is_exact_guard_conjunction
 lemmas obligation_row_SHR_DEC_02 = guard_mask_and_uint_bounds decoder_uint48_guard_hypotheses_redundant decoder_uint64_guard_hypotheses_redundant decoder_uint160_guard_hypotheses_redundant masked_word_satisfies_unsigned_guard
