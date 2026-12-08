@@ -9,10 +9,10 @@
 // profile adapter and the profile governor. The ledger of this tree keeps its
 // native and shared rows: this script requires the two ledgers to have the
 // same rows except retired rows of those two endpoints, and every kept row to
-// equal its anchor row except for citations of targets that are no longer in
-// this tree and the fields the row declares as amended. The assumptions of the
-// two ledgers are the same, each equal to its anchor assumption except for the
-// fields it declares as amended.
+// equal its anchor row except for citations of the targets the ledger lists as
+// removed with those endpoints and the fields the row declares as amended. The
+// assumptions of the two ledgers are the same, each equal to its anchor
+// assumption except for the fields it declares as amended.
 //
 // Every ledger row names one load-bearing abstract condition and the four
 // pieces of evidence that connect it to the final code: the exact source
@@ -222,38 +222,82 @@ const foundryReceiptCurrent = foundry !== null && deterministicReceiptCurrent
 // with the same identifier, and every anchor row that this ledger does not keep is a retired row
 // of the ERC-3643 profile adapter or the profile governor. A kept row equals its anchor row except
 // for two kinds of difference:
-//   - a citation of a target that is no longer in this tree is dropped: a source consumer whose
-//     file is not tracked, a test or runtime execution whose test contract no test source defines,
-//     a mutation of the anchor campaign that the current campaign no longer declares, or a bridge
-//     field of the two retired subjects; every such citation is dropped;
+//   - a citation of a target listed under `removedTargets` is dropped. The list records what was
+//     removed together with the ERC-3643 references of the anchor commit: the removed paths, the
+//     test contracts defined in them, the anchor mutations that targeted them, and the bridge
+//     subjects of the retired endpoints. Every such citation is dropped. A citation of any other
+//     target, including one removed later, changes only through a declared amendment;
 //   - a field that the row lists in `amended` as { "field": <path>, "reason": <text> } may differ.
-//     The path is dotted, its numeric segments index arrays, and it is read after the retired
+//     The path is dotted, its numeric segments index arrays, and it is read after the listed
 //     citations are dropped; an array entry is amended in place, and an object field may also be
 //     added or removed.
 // Any other difference is reported, and so is a declared amendment that changes nothing. Adding a
 // row therefore needs a new ledger generation with its own comparison.
 const retiredEndpoints = new Set(["profileAdapter", "profileGovernor"]);
-const retiredBridgeSubjects = ["subjects.profileAdapter", "subjects.profileGovernor"];
 const citationLists = ["finalSourceConsumers", "positiveActivation", "consumerRemovalNegative", "compiledConsumer"];
 const git = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const trackedPaths = new Set(git(["ls-files", "-z"]).split("\0").filter(Boolean));
 const anchorLedger = JSON.parse(git(["show", `${TRUST12_ANCHOR_COMMIT}:${paths.anchorLedger}`]));
-const anchorMutationIds = new Set(JSON.parse(git(["show", `${TRUST12_ANCHOR_COMMIT}:${paths.mutations}`]))
-  .definitions.map((definition) => definition.id));
+const anchorMutations = new Map(JSON.parse(git(["show", `${TRUST12_ANCHOR_COMMIT}:${paths.mutations}`]))
+  .definitions.map((definition) => [definition.id, definition]));
 const sameValue = (left, right) => JSON.stringify(stable(left)) === JSON.stringify(stable(right));
 const isObject = (value) => value !== null && typeof value === "object";
 
+// The removed-target list must describe targets that existed at the anchor commit and are gone:
+// paths of the anchor tree that this tree does not track, test contracts that a listed path
+// defined at the anchor and that no test source defines now, anchor mutations that the campaign no
+// longer declares and whose target is a listed path, and the bridge subjects of the two retired
+// endpoints.
+const removed = isObject(ledger.removedTargets) ? ledger.removedTargets : {};
+const listOf = (key) => (Array.isArray(removed[key]) ? removed[key] : []);
+const removedPaths = new Set(listOf("paths"));
+const removedContracts = new Set(listOf("testContracts"));
+const removedMutations = new Set(listOf("mutations"));
+const removedBridgeSubjects = listOf("bridgeSubjects");
+if (!isObject(ledger.removedTargets) || typeof removed.scope !== "string"
+  || ["paths", "testContracts", "mutations", "bridgeSubjects"].some((key) => !Array.isArray(removed[key]))) {
+  fail("removedTargets must state its scope and list the removed paths, test contracts, mutations, and bridge subjects");
+}
+{
+  const anchorTree = new Set(git(["ls-tree", "-r", "-z", "--name-only", TRUST12_ANCHOR_COMMIT]).split("\0").filter(Boolean));
+  const anchorContracts = new Set();
+  for (const path of removedPaths) {
+    if (!anchorTree.has(path)) { fail(`removed target ${path} is not a file of the anchor commit`); continue; }
+    if (trackedPaths.has(path)) fail(`removed target ${path} is still tracked`);
+    if (/^implementation\/(?:test|kontrol)\/.*\.sol$/.test(path)) {
+      for (const match of git(["show", `${TRUST12_ANCHOR_COMMIT}:${path}`]).matchAll(/^(?:abstract\s+)?contract\s+([A-Za-z0-9_]+)/gm)) {
+        anchorContracts.add(match[1]);
+      }
+    }
+  }
+  for (const contract of removedContracts) {
+    if (!anchorContracts.has(contract)) fail(`removed test contract ${contract} is not defined in a removed test file of the anchor commit`);
+    if (contractFiles.has(contract)) fail(`removed test contract ${contract} is still defined in this tree`);
+  }
+  for (const id of removedMutations) {
+    const definition = anchorMutations.get(id);
+    if (definition === undefined) fail(`removed mutation ${id} is not a definition of the campaign of the anchor commit`);
+    else if (declaredMutations.has(id)) fail(`removed mutation ${id} is still declared by the current campaign`);
+    else if (!removedPaths.has(definition.file)) fail(`removed mutation ${id} targets ${definition.file}, which is not a removed path`);
+  }
+  for (const subject of removedBridgeSubjects) {
+    if (![...retiredEndpoints].some((endpoint) => subject === `subjects.${endpoint}`)) {
+      fail(`removed bridge subject ${subject} is not a subject of a retired endpoint`);
+    }
+  }
+}
+
 function retiredCitation(list, entry) {
-  if (list === "finalSourceConsumers") return typeof entry.path === "string" && !trackedPaths.has(entry.path);
-  if (list === "positiveActivation") return !contractFiles.has(entry.contract);
+  if (list === "finalSourceConsumers") return typeof entry.path === "string" && removedPaths.has(entry.path);
+  if (list === "positiveActivation") return removedContracts.has(entry.contract);
   if (list === "consumerRemovalNegative") {
-    if (entry.mutation) return anchorMutationIds.has(entry.mutation) && !declaredMutations.has(entry.mutation);
-    return entry.kind === "behavioral-negative" && !contractFiles.has(entry.contract);
+    if (entry.mutation) return removedMutations.has(entry.mutation);
+    return entry.kind === "behavioral-negative" && removedContracts.has(entry.contract);
   }
   if (entry.kind === "bridge") {
-    return retiredBridgeSubjects.some((subject) => entry.path === subject || entry.path.startsWith(`${subject}.`));
+    return removedBridgeSubjects.some((subject) => entry.path === subject || entry.path.startsWith(`${subject}.`));
   }
-  return entry.kind === "bounded-runtime-execution" && !contractFiles.has(entry.contract);
+  return entry.kind === "bounded-runtime-execution" && removedContracts.has(entry.contract);
 }
 
 const fieldSegments = (field) => field.split(".").map((segment) => (/^\d+$/.test(segment) ? Number(segment) : segment));
@@ -336,12 +380,18 @@ function declaredAmendmentFailures(kind, expected, entry) {
   return problems;
 }
 
-function keptRowFailures(anchorRow, row) {
+// The row the rule expects from an anchor row before any declared amendment: the anchor row
+// without its citations of the listed removed targets.
+function expectedKeptRow(anchorRow) {
   const expected = structuredClone(anchorRow);
   for (const list of citationLists) {
     if (Array.isArray(expected[list])) expected[list] = expected[list].filter((entry) => !retiredCitation(list, entry));
   }
-  return declaredAmendmentFailures("row", expected, row);
+  return expected;
+}
+
+function keptRowFailures(anchorRow, row) {
+  return declaredAmendmentFailures("row", expectedKeptRow(anchorRow), row);
 }
 
 // The assumptions of this ledger are the assumptions of the anchor ledger, with the same
@@ -387,36 +437,55 @@ const ledgerAssumptions = Array.isArray(ledger.assumptions) ? ledger.assumptions
 for (const problem of assumptionSuccessionFailures(anchorAssumptions, ledgerAssumptions)) {
   fail(`anchor ledger succession: ${problem}`);
 }
-// Negative controls of the comparison, on copies of this ledger: a dropped kept row, an added row,
-// a positive test removed without a declared amendment, a narrative field of a row changed without
-// a declared amendment, and an assumption statement changed without a declared amendment are each
-// reported for the entry they touch.
+// Controls of the comparison. The membership controls run on copies of this ledger: a dropped kept
+// row, an added row, and a dropped assumption are each reported. The content controls run on one
+// anchor row and one anchor assumption and on the entries the rule expects from them, so they do
+// not depend on what this ledger declares: a removed positive test, a changed title, and a changed
+// assumption statement are reported without a declared amendment and accepted with one, and a
+// citation of an untracked path that the removed-target list does not name is not dropped without
+// a declared amendment.
 {
-  const plain = ledgerAssumptions.find((assumption) => assumption.amended === undefined);
-  const restated = ledgerAssumptions.map((assumption) => (assumption === plain
-    ? { ...structuredClone(assumption), statement: `${assumption.statement} (changed)` }
-    : assumption));
-  if (plain === undefined
-    || !assumptionSuccessionFailures(anchorAssumptions, restated).some((problem) => problem.includes(`${plain.id} `))) {
-    fail("anchor ledger succession control: an assumption statement changed without a declared amendment was not reported");
-  }
-}
-{
-  const reports = (rows, id) => successionFailures(anchorLedger.rows, rows).some((problem) => problem.includes(`${id} `));
-  const replaced = (target, change) => ledger.rows.map((row) => (row === target ? change(structuredClone(row)) : row));
+  const reports = (problems, id) => problems.some((problem) => problem.includes(`${id} `));
   const kept = ledger.rows.find((row) => !retiredEndpoints.has(row.endpoint));
-  if (kept === undefined || !reports(ledger.rows.filter((row) => row !== kept), kept.id)) {
+  if (kept === undefined || !reports(successionFailures(anchorLedger.rows, ledger.rows.filter((row) => row !== kept)), kept.id)) {
     fail("anchor ledger succession control: a dropped row was not reported");
   }
-  if (!reports([...ledger.rows, { id: "NAT-CONTROL-01", endpoint: "native" }], "NAT-CONTROL-01")) {
+  if (!reports(successionFailures(anchorLedger.rows, [...ledger.rows, { id: "NAT-CONTROL-01", endpoint: "native" }]), "NAT-CONTROL-01")) {
     fail("anchor ledger succession control: an added row was not reported");
   }
-  const tested = ledger.rows.find((row) => (row.positiveActivation ?? []).length > 0);
-  if (tested === undefined || !reports(replaced(tested, (row) => ({ ...row, positiveActivation: row.positiveActivation.slice(1) })), tested.id)) {
-    fail("anchor ledger succession control: a positive test removed without a declared amendment was not reported");
+  if (ledgerAssumptions.length === 0
+    || !reports(assumptionSuccessionFailures(anchorAssumptions, ledgerAssumptions.slice(1)), ledgerAssumptions[0].id)) {
+    fail("anchor ledger succession control: a dropped assumption was not reported");
   }
-  if (kept === undefined || !reports(replaced(kept, (row) => ({ ...row, title: `${row.title} (changed)` })), kept.id)) {
-    fail("anchor ledger succession control: a narrative field changed without a declared amendment was not reported");
+  const anchorRow = anchorLedger.rows.find((row) => !retiredEndpoints.has(row.endpoint) && (row.positiveActivation ?? []).length > 0);
+  const anchorAssumption = anchorAssumptions[0];
+  if (anchorRow === undefined || anchorAssumption === undefined) {
+    fail("anchor ledger succession control: the anchor ledger has no row or assumption to control");
+  } else {
+    const declare = (entry, field) => ({ ...entry, amended: [{ field, reason: "control" }] });
+    const baseline = expectedKeptRow(anchorRow);
+    const withoutPositive = { ...structuredClone(baseline), positiveActivation: baseline.positiveActivation.slice(1) };
+    const retitled = { ...structuredClone(baseline), title: `${baseline.title} (changed)` };
+    const unlistedPath = "implementation/src/ControlRemovedSourceNotListed.sol";
+    const withUnlisted = {
+      ...structuredClone(anchorRow),
+      finalSourceConsumers: [...(anchorRow.finalSourceConsumers ?? []), { path: unlistedPath, snippet: "control" }],
+    };
+    const restated = { ...structuredClone(anchorAssumption), statement: `${anchorAssumption.statement} (changed)` };
+    const assumptionFailures = (entry) => declaredAmendmentFailures("assumption", structuredClone(anchorAssumption), entry);
+    for (const [label, holds] of [
+      ["the row expected from an anchor row is accepted", keptRowFailures(anchorRow, baseline).length === 0],
+      ["a positive test removed without a declared amendment is reported", reports(keptRowFailures(anchorRow, withoutPositive), anchorRow.id)],
+      ["a positive test removed with a declared amendment is accepted", keptRowFailures(anchorRow, declare(withoutPositive, "positiveActivation")).length === 0],
+      ["a title changed without a declared amendment is reported", reports(keptRowFailures(anchorRow, retitled), anchorRow.id)],
+      ["a title changed with a declared amendment is accepted", keptRowFailures(anchorRow, declare(retitled, "title")).length === 0],
+      ["a citation of an untracked path outside the removed-target list is not dropped without a declared amendment",
+        !trackedPaths.has(unlistedPath) && !removedPaths.has(unlistedPath) && reports(keptRowFailures(withUnlisted, baseline), anchorRow.id)],
+      ["an assumption statement changed without a declared amendment is reported", reports(assumptionFailures(restated), anchorAssumption.id)],
+      ["an assumption statement changed with a declared amendment is accepted", assumptionFailures(declare(restated, "statement")).length === 0],
+    ]) {
+      if (!holds) fail(`anchor ledger succession control failed: ${label}`);
+    }
   }
 }
 
@@ -716,6 +785,12 @@ const summary = {
       .map((row) => ({ id: row.id, fields: row.amended.map((amendment) => amendment.field) })),
     amendedAssumptions: ledgerAssumptions.filter((assumption) => assumption.amended !== undefined)
       .map((assumption) => ({ id: assumption.id, fields: assumption.amended.map((amendment) => amendment.field) })),
+    removedTargets: {
+      paths: removedPaths.size,
+      testContracts: removedContracts.size,
+      mutations: removedMutations.size,
+      bridgeSubjects: removedBridgeSubjects.length,
+    },
   },
   bridgeSchema: { path: paths.bridgeSchema, sha256: bridgeSchemaSha256 },
   runtimeTemplateSha256: runtimeSha256,

@@ -8,16 +8,19 @@
 // its inputs change; here it must carry its canonical hash and succeed the anchor campaign
 // (campaignSuccessionFailures in scripts/lib/mutation-campaign.mjs): every definition it keeps
 // under an anchor identifier is the anchor definition unchanged, it may add definitions under new
-// identifiers, and every anchor definition it no longer declares must mutate a file that is no
-// longer tracked, so a definition whose target is still in the tree cannot be dropped.
+// identifiers, and an anchor definition it no longer declares is retired only when its target
+// file is no longer tracked, or when its anchor text no longer occurs as the definition expects
+// and the campaign lists it under `retired`. The controls of that rule run on campaigns built from
+// one anchor definition, so they do not depend on what the current campaign keeps.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  campaignSuccessionControlFailures,
   campaignSuccessionFailures,
   canonicalMutationDefinitionsSha256,
   validateMutationDefinitionBinding,
@@ -90,35 +93,22 @@ check(current.schema === anchorCampaign.schema && current.algorithm === anchorCa
 check(Array.isArray(current.definitions) && current.definitions.length > 0, "current mutation campaign is empty");
 check(current.campaignDefinitionSha256 === canonicalMutationDefinitionsSha256(current.definitions),
   "current mutation campaign hash is not the canonical hash of its definitions");
-const succession = (definitions) => campaignSuccessionFailures(anchorCampaign.definitions, definitions, tracked);
-const problems = succession(current.definitions);
+const problems = campaignSuccessionFailures({
+  anchorDefinitions: anchorCampaign.definitions,
+  currentDefinitions: current.definitions,
+  retired: current.retired ?? [],
+  trackedPaths: tracked,
+  readSource: (path) => (existsSync(resolve(root, path)) ? readFileSync(resolve(root, path), "utf8") : null),
+});
 check(problems.length === 0, problems.join("\n"));
 const declared = new Set(current.definitions.map((definition) => definition.id));
 const retired = anchorCampaign.definitions.filter((definition) => !declared.has(definition.id));
+const declaredRetired = (current.retired ?? []).length;
 
-// Controls of the succession rule on copies of the current campaign: dropping a definition whose
-// target is still tracked, changing the replacement or the detector of a kept definition, and
-// adding a definition under a new identifier.
-const anchorIds = new Set(anchorCampaign.definitions.map((definition) => definition.id));
-const kept = current.definitions.find((definition) => anchorIds.has(definition.id) && tracked.has(definition.file));
-check(kept !== undefined, "no current definition is shared with the anchor campaign");
-const withKept = (mutate) => current.definitions.map((definition) => {
-  if (definition.id !== kept.id) return definition;
-  const changed = structuredClone(definition);
-  mutate(changed);
-  return changed;
-});
-const reportsKept = (definitions, pattern) => succession(definitions).some((problem) => problem.includes(kept.id) && pattern.test(problem));
-check(reportsKept(current.definitions.filter((definition) => definition.id !== kept.id), /still tracked/),
-  "a dropped definition whose target is still tracked must be rejected");
-check(reportsKept(withKept((definition) => { definition.new += " "; }), /differs from its definition/),
-  "a changed replacement under a kept identifier must be rejected");
-const otherDetector = current.definitions.find((definition) => definition.detector.test !== kept.detector.test)?.detector.test;
-check(otherDetector !== undefined, "the current campaign has a single detector test");
-check(reportsKept(withKept((definition) => { definition.detector.test = otherDetector; }), /differs from its definition/),
-  "a changed detector under a kept identifier must be rejected");
-const added = { ...structuredClone(kept), id: `${kept.id}-SUCCESSOR-CONTROL` };
-check(!anchorIds.has(added.id) && succession([...current.definitions, added]).length === 0,
-  "a definition under a new identifier must be accepted");
+// Controls of the succession rule: the rewritten-code reproduction is accepted, and a retirement
+// while the anchor text is intact, a changed definition under a kept identifier, and an undeclared
+// retirement are rejected (scripts/lib/mutation-campaign.mjs).
+const controlFailures = campaignSuccessionControlFailures(anchorCampaign.definitions);
+check(controlFailures.length === 0, `mutation campaign succession controls failed: ${controlFailures.join("; ")}`);
 
-console.log(`mutation definition binding self-test PASS: the anchor receipt binds the anchor campaign of ${anchorCampaign.definitions.length} faults; six direct and one correlated definition-drift negatives rejected; the current campaign of ${current.definitions.length} faults has its canonical hash, keeps every anchor definition it declares unchanged, and retires ${retired.length} anchor faults with their untracked targets; a dropped tracked target, a changed replacement, and a changed detector rejected, and a new identifier accepted`);
+console.log(`mutation definition binding self-test PASS: the anchor receipt binds the anchor campaign of ${anchorCampaign.definitions.length} faults; six direct and one correlated definition-drift negatives rejected; the current campaign of ${current.definitions.length} faults has its canonical hash, keeps every anchor definition it declares unchanged, and retires ${retired.length} anchor faults (${declaredRetired} declared under retired, the others with their untracked targets); seven succession controls behave as required`);

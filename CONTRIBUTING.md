@@ -146,9 +146,11 @@ takes about a minute on a current workstation, so a full run takes about an
 hour. The committed receipt `evidence/mutation-results.json` is the receipt
 of the TRUST 1.2 anchor commit, so the binding test compares it with the
 campaign of that commit. Every fault that the current campaign keeps from
-that campaign must equal its anchor definition, new faults take new
-identifiers, and every anchor fault that the current campaign no longer
-declares must target a file that is no longer tracked. To run it locally on Windows with Foundry in WSL, use
+that campaign must equal its anchor definition, and new faults take new
+identifiers. An anchor fault that the current campaign no longer declares
+must target a file that is no longer tracked, or its anchor text must no
+longer occur in its target as often as its definition expects, in which case
+the campaign lists it under `retired` with the reason. To run it locally on Windows with Foundry in WSL, use
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mutations.ps1 -UseWslForge -OutputPath <path outside the repository>`;
 on Linux with PowerShell 7, run
 `pwsh -NoProfile -File scripts/run-mutations.ps1 -OutputPath <path outside the repository>`,
@@ -163,11 +165,34 @@ checks them on every change. The ledger of this tree is
 ledger of the anchor commit keeps its bytes, and the verifier requires the
 rows of this ledger to be its rows without the retired rows of the ERC-3643
 Partial adapter and profile governor. Each kept row must equal its anchor row
-except for citations of targets that are no longer in this tree; any other
-change to a kept row is listed in that row's `amended` field with the field
-path and the reason. The assumptions of this ledger are those of the anchor
-ledger under the same rule: each keeps its anchor content unless its own
-`amended` field lists the change.
+except for citations of the targets that the ledger lists under
+`removedTargets`, which records what was removed together with the ERC-3643
+references; any other change to a kept row is listed in that row's `amended`
+field with the field path and the reason. The assumptions of this ledger are
+those of the anchor ledger under the same rule: each keeps its anchor content
+unless its own `amended` field lists the change.
+
+A change that rewrites code a declared fault mutates, so that the fault's
+anchor text no longer occurs as its definition expects, retires the fault in
+three steps: it removes the definition from `scripts/mutation-campaign-v1.json`
+and lists the fault's identifier with the reason under `retired` in the same
+file, adds the replacement fault under a new identifier and recomputes
+`campaignDefinitionSha256`, and updates every ledger row that cites the retired
+fault, or whose source snippet the change rewrote, through that row's `amended`
+field. A fault whose anchor text is still in its target cannot be changed or
+retired this way.
+
+Three kinds of change need a new generation of the ledger or the campaign,
+because the succession checks compare both with the records of the TRUST 1.2
+anchor commit: adding an obligation row or an assumption, retiring a native or
+shared row, and changing or retiring a fault whose anchor text is still in its
+target. A new ledger generation is a new ledger file that
+`scripts/verify-obligation-ledger-v3.mjs` compares with the ledger it replaces
+instead of the anchor ledger; the same change updates the ledger path that
+`scripts/verify-current-profile-release-v3.mjs` requires and the documents that
+name the ledger. A new campaign generation changes the succession baseline that
+`scripts/test-mutation-definition-binding.mjs` and `scripts/verify-release.mjs`
+read from the anchor commit and pass to `scripts/lib/mutation-campaign.mjs`.
 
 ### Bytecode-level evidence
 

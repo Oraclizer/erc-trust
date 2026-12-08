@@ -24,6 +24,12 @@
     ],
     "commit": "af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8",
     "path": "evidence/end-to-end-refinement/obligation-ledger-v3.json",
+    "removedTargets": {
+      "bridgeSubjects": 2,
+      "mutations": 61,
+      "paths": 27,
+      "testContracts": 13
+    },
     "retiredRows": [
       "ADP-AUTH-01",
       "ADP-AUTH-02",
@@ -59,7 +65,7 @@
   "closure": "CONDITIONAL",
   "closureRecord": {
     "path": "evidence/end-to-end-refinement/central-closure-v3.json",
-    "sha256": "bda32e1c5470a81ff8251b04806b1e637330006ccf362286870c683cc8141182"
+    "sha256": "0bd3d68006efc40ece53c03d05573401d154dd4fb50649fadfc310ac17570714"
   },
   "counts": {
     "closed": 4,
@@ -72,11 +78,11 @@
   },
   "generatedTheory": {
     "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-    "sha256": "6a7a9a0ff0b9f1067df647a06bc3c7f36f980258709fca6cb93a53420238ed12"
+    "sha256": "d8532fe2e39016f016e7b84d3d725f34e53308a35bb940cd6a6de542c52e3b46"
   },
   "ledger": {
     "path": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
-    "sha256": "d3adecce396acb3f2910dceb61f16557fac7c1e6731e3f4cb72cbbb39aca0ca9"
+    "sha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8"
   },
   "receiptCurrency": {
     "foundry": false,

@@ -6,7 +6,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { campaignSuccessionFailures, validateMutationDefinitionBinding } from "./lib/mutation-campaign.mjs";
+import {
+  campaignSuccessionControlFailures,
+  campaignSuccessionFailures,
+  validateMutationDefinitionBinding,
+} from "./lib/mutation-campaign.mjs";
 import { TRUST12_ANCHOR_COMMIT } from "./lib/trust12-anchor.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -137,9 +141,10 @@ if (deterministicReceipt === null) {
 
 // The current campaign succeeds the campaign of the TRUST 1.2 anchor commit, read from Git: a
 // definition that keeps an anchor identifier is the anchor definition unchanged, definitions under
-// new identifiers may be added, and a retired anchor definition targets a file that is no longer
-// tracked (scripts/lib/mutation-campaign.mjs). Two controls on copies of the current campaign show
-// that a changed replacement and a changed detector under a kept identifier are reported.
+// new identifiers may be added, and an anchor definition is retired only when its target file is
+// no longer tracked, or when its anchor text no longer occurs as the definition expects and the
+// campaign lists it under `retired` (scripts/lib/mutation-campaign.mjs). The controls of that rule
+// run on campaigns built from one anchor definition, so they hold whatever the campaign keeps.
 const currentCampaignPath = resolve(root, "scripts", "mutation-campaign-v1.json");
 const currentCampaign = JSON.parse(readFileSync(currentCampaignPath, "utf8"));
 const anchorCampaignText = execFileSync("git", ["show", `${TRUST12_ANCHOR_COMMIT}:scripts/mutation-campaign-v1.json`], {
@@ -153,30 +158,17 @@ const trackedPaths = new Set(execFileSync("git", ["ls-files", "-z"], {
   encoding: "utf8",
   maxBuffer: 64 * 1024 * 1024,
 }).split("\0").filter(Boolean));
-for (const problem of campaignSuccessionFailures(anchorCampaign.definitions, currentCampaign.definitions, trackedPaths)) {
+for (const problem of campaignSuccessionFailures({
+  anchorDefinitions: anchorCampaign.definitions,
+  currentDefinitions: currentCampaign.definitions,
+  retired: currentCampaign.retired ?? [],
+  trackedPaths,
+  readSource: (path) => (existsSync(resolve(root, path)) ? readFileSync(resolve(root, path), "utf8") : null),
+})) {
   failures.push(`mutation campaign succession: ${problem}`);
 }
-{
-  const anchorIds = new Set(anchorCampaign.definitions.map((definition) => definition.id));
-  const kept = currentCampaign.definitions.find((definition) => anchorIds.has(definition.id));
-  const otherDetector = kept === undefined
-    ? undefined
-    : currentCampaign.definitions.find((definition) => definition.detector.test !== kept.detector.test)?.detector.test;
-  for (const [label, mutate] of [
-    ["replacement", (definition) => { definition.new += " "; }],
-    ["detector", (definition) => { definition.detector.test = otherDetector; }],
-  ]) {
-    const changed = currentCampaign.definitions.map((definition) => {
-      if (definition !== kept) return definition;
-      const copy = structuredClone(definition);
-      mutate(copy);
-      return copy;
-    });
-    if (kept === undefined || otherDetector === undefined
-      || !campaignSuccessionFailures(anchorCampaign.definitions, changed, trackedPaths).some((problem) => problem.includes(kept.id))) {
-      failures.push(`mutation campaign succession control: a changed ${label} under a kept identifier was not reported`);
-    }
-  }
+for (const label of campaignSuccessionControlFailures(anchorCampaign.definitions)) {
+  failures.push(`mutation campaign succession control failed: ${label}`);
 }
 
 // The receipt path decides which campaign a mutation receipt lists. The receipt at
