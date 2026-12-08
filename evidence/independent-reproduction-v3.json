@@ -30,7 +30,7 @@
   },
   "inputs": {
     "vectorsPath": "vectors/conformance-v2.json",
-    "schemaSha256": "0xdc06a9ed395e55c5c8b075ffef3c1142fabf09ad7e02ba705f8ff7626dcb7221",
+    "schemaSha256": "0xe6f423f9ff06db45ced39a132e5176df9737d3fc772c63c0c763f750aed47978",
     "abiSha256": "0x73b45cee3e8e6a2abd484a306a21d51aaa3fc4da75b976dd3c938d936352814b",
     "vectorsBytes": 52247,
     "vectorsSha256": "0x077a05221ae8f23fea5db8d47aaa6a3a8b7f91f6eee8706fa38d22da9cebeaad",
