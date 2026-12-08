@@ -1,0 +1,44 @@
+name: TRUST 1.2 anchor replay
+
+# TRUST 1.2 completion evidence is bound to one commit (evidence/trust12-anchor-v1.json). This
+# workflow checks that commit out into a detached worktree and replays the TRUST 1.2 gate with the
+# anchor's own scripts. It runs on manual dispatch and from the candidate release workflow; pull
+# requests only check the anchor pins (ci.yml, TRUST 1.2 anchor pins).
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: trust12-anchor-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Replay TRUST 1.2 on the anchor commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        with:
+          version: 11.9.0
+          run_install: false
+      - name: Install Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.14.0
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1
+        with:
+          version: v1.7.1
+      - name: Replay the TRUST 1.2 gate with the anchor's scripts
+        run: bash scripts/replay-trust12-anchor.sh "$RUNNER_TEMP"

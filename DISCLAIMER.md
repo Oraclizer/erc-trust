@@ -1,7 +1,8 @@
 # Disclaimer
 
-ERC-TRUST is a pre-ERC interface and reference candidate for typed,
-fail-closed regulatory actions and recomputable receipts for security tokens.
+ERC-TRUST is an interface and reference candidate for typed, fail-closed
+regulatory actions and recomputable receipts for security tokens, proposed as
+ERC-8546 in Draft status.
 This document states in plain language what the candidate establishes and
 where its boundaries are. For BSD-covered software and artifacts, the
 [BSD 3-Clause License](LICENSE) controls the legal warranty and liability
@@ -22,8 +23,8 @@ headers, as listed in the README.
 ## Boundaries
 
 - This is research and reference software: unaudited, unreleased, and not
-  for production. No ERC number is assigned, and no contract here is claimed
-  as deployed.
+  for production. ERC-8546 is a Draft proposal that has not been merged into
+  the ERC repository, and no contract here is claimed as deployed.
 - Verification covers the exact bytes it names. Forks, modifications,
   compiler or dependency changes, and deployments require their own review
   and evidence.

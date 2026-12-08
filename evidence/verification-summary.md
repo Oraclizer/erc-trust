@@ -15,9 +15,21 @@ describes the kernel version 2 successor at commit
 `a1cd93c8288b2a92655a9daf2e96d7f564cda614`; no version describes the TRUST 1.2 hook
 profile or its registered-execution evidence.
 
-Disposition: **all thirteen current evidence lanes, including the TRUST 1.2
-required-evidence lane, PASS in successor-development mode; unaudited and not for
-production**
+Disposition: **all thirteen evidence lanes PASS at the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` in successor-development mode;
+unaudited and not for production**
+
+TRUST 1.2 anchor: the results in the table below are the receipts recorded at
+that commit, and TRUST 1.2 completion statements are limited to it
+([`trust12-anchor-v1.json`](trust12-anchor-v1.json)). A later tree inherits a
+lane only while that lane's inputs are byte-identical to the anchor inputs;
+otherwise the lane index reports it as PENDING until the Last Call freeze
+records bytecode-level evidence for the frozen source. For source that differs
+from the anchor, the supported claims are an abstract model verified by the
+Proofs workflow and bounded implementation evidence from the continuous
+checks. The TRUST 1.2 gate is replayed on the anchor commit by
+`scripts/replay-trust12-anchor.sh`; every change checks only that the anchor is
+an ancestor and that the anchored records and receipts keep their bytes.
 
 > No deployment, proxy, migration, end-to-end refinement, or external
 > legal/factual truth is verified. The permitted claim is "mapped
@@ -27,7 +39,8 @@ production**
 
 The lane index `evidence/current-profile-release-index-v3.json`, written and
 checked by `scripts/verify-current-profile-release-v3.mjs` under
-`evidence/evidence-mode.json`, is the machine-readable form of this table.
+`evidence/evidence-mode.json`, is the machine-readable form of this table and
+states, lane by lane, whether the current tree inherits the anchor receipt.
 
 | Lane | Exact result | Receipt |
 | --- | --- | --- |
@@ -36,12 +49,12 @@ checked by `scripts/verify-current-profile-release-v3.mjs` under
 | Determinism | two isolated clean builds of the three runtimes produced identical artifact, creation, and runtime hashes (schema v3) | `deterministic-build.json` |
 | Runtime binding | Three runtimes agree with the pinned-compiler (solc 0.8.36) replay in ABI, semantic storage layout, creation bytecode, runtime bytecode, method identifiers, and immutable references; stored compiler inputs kept; verifier self-mutation 18/18 killed; stale receipts rejected | `runtime-binding-v3.json`; `runtime-binding-v3/` |
 | Mutation | 121/121 declared faults killed, 0 survived; each fault names its detector and, where it removes a load-bearing consumer, its obligation ledger row | `mutation-results.json` |
-| Kontrol/KEVM | 4/4 proofs PASS on the successor native runtime (Kontrol 1.0.255, KEVM 1.0.678, CANCUN); no adapter symbolic lane | `kontrol-results-v3.json` |
+| Kontrol/KEVM | 4/4 proofs PASS on the native runtime of the anchor commit (Kontrol 1.0.255, KEVM 1.0.678, CANCUN); no adapter symbolic lane | `kontrol-results-v3.json` |
 | Isabelle/HOL | sessions `ERC_TRUST` (23 theories) and `TRUST12_Accounting_Obstruction` (11 theories), recorded clean build with `record_proofs`; proof audit 675 explicit roots, 693 qualified facts, 0 oracle dependencies, 0 banned source forms | `isabelle-results-v3.json` |
 | Obligation ledger | 74 rows: 70 CLOSED, 2 SUCCESSOR-MANDATORY (the runtime link), 2 NOT-APPLICABLE, 0 CURRENT-MANDATORY; verifier PASS, closure CONDITIONAL | `end-to-end-refinement/obligation-ledger-summary-v3.json`; `central-closure-v3.json` |
-| Runtime bridge | regenerated from the compiled artifacts of the three runtimes; determinism checked in continuous integration | `end-to-end-refinement/runtime-bridge-v2/` |
+| Runtime bridge | generated from the compiled artifacts of the three anchor runtimes; determinism checked by the anchor replay and, for the frozen source, by the candidate release workflow | `end-to-end-refinement/runtime-bridge-v2/` |
 | Independent reproduction | 23 vectors, 401 assertions reproduced by a program written from the machine source, the generated prose and ABI, and the vectors alone; rerun and compared in continuous integration | `independent-reproduction-v3.json` |
-| Certora | 4/4 named rules PASS with advanced sanity; exact nine-file input root `3cd3ece0bf234c1d295e90cd4ac1124cd6061f78217f6be9f02d0d61f8873faf`, Certora CLI/server 8.19.1, solc 0.8.36, provider run `60639df5f152420997b1ae09c5dc12a1`, and current adapter runtime bound | `certora-results-v3.json`; `evidence-expectations-v3.json` |
+| Certora | 4/4 named rules PASS with advanced sanity; exact nine-file input root `3cd3ece0bf234c1d295e90cd4ac1124cd6061f78217f6be9f02d0d61f8873faf`, Certora CLI/server 8.19.1, solc 0.8.36, provider run `60639df5f152420997b1ae09c5dc12a1`, and the adapter runtime of the anchor commit bound | `certora-results-v3.json`; `evidence-expectations-v3.json` |
 | SDK | 13 source tests PASS plus a pack-install consumer smoke from the package root | continuous integration |
 
 ## Residual risks and non-claims
@@ -114,4 +127,6 @@ Run the pinned Foundry, Kontrol, Isabelle, SDK, deterministic-build, mutation,
 link, public-surface, and release-verification commands documented in
 `FORMAL_VERIFICATION.md`, `README.md`, and `scripts/`. The release verifier
 recomputes the manifest source root and the three runtime template hashes;
-the lane verifier checks that every receipt binds the current identity.
+the lane verifier passes a lane only when its receipt binds the current
+identity and reports it as pending otherwise. The TRUST 1.2 gate replays on the
+anchor commit with `bash scripts/replay-trust12-anchor.sh`.

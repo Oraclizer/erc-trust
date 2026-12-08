@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Check factory pins, legacy identity, and the copied HookAdapter kernel surface."""
+"""Check factory pins, preserved Partial profile identity, and the copied HookAdapter kernel surface.
+
+The native TrustToken runtime is not pinned here: native source may change between freezes, and
+the TRUST 1.2 native runtime is reproduced on the anchor commit by scripts/replay-trust12-anchor.sh.
+The ERC-3643 Partial adapter and governor stay pinned to their TRUST 1.2 runtimes until a freeze
+changes them, because the recorded Certora rules bind that adapter runtime.
+"""
 from pathlib import Path
 import hashlib, json, re, subprocess, sys
 root=Path(__file__).resolve().parents[1]
 legacy_source_baseline="43354ca55ba417a50f971bc346c91716a3546dea"
 expected={
- "TrustToken":"b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
  "ERC3643TrustAdapter":"7a2dfa433911dd37e389498129356db30693e8ee8e128f8da63a5d3044a56349",
  "ProfileGovernor":"78c08fbe4be793482e44a8cdf32fcc1af3276277c8cc78f48761fdcbc4bf9399"}
-contracts=[*expected,"ERC3643HookAdapter","ERC3643HookGovernor","ERC3643HookCompliance","ERC3643HookFactory"]
+contracts=["TrustToken",*expected,"ERC3643HookAdapter","ERC3643HookGovernor","ERC3643HookCompliance","ERC3643HookFactory"]
 runtimes={}
 artifacts={}
 for name in contracts:
@@ -93,6 +98,5 @@ report={"schema":"trust12-runtime-identity-v1","status":"PASS",
       "runtimeKeccak256":"0x62d82077b0b4b127a9f788f8482841166e1e9f788d760d24c4d698cf7d517931"},
     "nonclaim":"Identity and size checks only. Model changes, symbolic proofs, profile conformance, deployment and end-to-end refinement have separate evidence."}
 if "--write" in sys.argv:
-    dest=root/"evidence/trust12/runtime-identity.json";dest.parent.mkdir(parents=True,exist_ok=True)
-    dest.write_text(json.dumps(report,indent=2)+"\n")
+    raise SystemExit("evidence/trust12/runtime-identity.json is a TRUST 1.2 anchor record and is not rewritten")
 print(json.dumps({k:v for k,v in report.items() if k!="sourceInputs"},indent=2))

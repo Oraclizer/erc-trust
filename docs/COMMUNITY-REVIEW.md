@@ -1,12 +1,15 @@
 # Community review guide
 
-ERC-TRUST is a pre-ERC standards candidate for representing and executing
-typed regulatory actions without collapsing legal meaning, token mechanics,
-and implementation assurance into one opaque privileged call.
+ERC-TRUST, proposed as ERC-8546, is a standards candidate for representing
+and executing typed regulatory actions without collapsing legal meaning, token
+mechanics, and implementation assurance into one opaque privileged call.
+Comments on the normative text belong in the
+[ERC-8546 discussion thread](https://ethereum-magicians.org/t/erc-8546-typed-regulatory-uniformity-for-security-tokens/30634).
 
 > [!WARNING]
-> The candidate is unaudited and not for production. No ERC number, deployed
-> address, external audit, or production designation is claimed.
+> The candidate is unaudited and not for production. ERC-8546 is a Draft
+> proposal that has not been merged. No deployed address, external audit, or
+> production designation is claimed.
 
 ## Review scope
 
@@ -66,7 +69,8 @@ identity, settlement completion, proceeds, entitlement, or ownership truth.
 
 ## Evidence available for review
 
-- [Pre-ERC draft](ERC-DRAFT.md)
+- [ERC-8546 pull request](https://github.com/ethereum/ERCs/pull/2318), the proposal of record
+- [Pre-submission draft](ERC-DRAFT.md)
 - [Architecture and trust boundaries](ARCHITECTURE.md)
 - [Conformance profiles](PROFILES.md)
 - [Formal verification guide](../FORMAL_VERIFICATION.md)

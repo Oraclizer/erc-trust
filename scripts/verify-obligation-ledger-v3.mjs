@@ -31,19 +31,20 @@
 // whose status is SUCCESSOR-MANDATORY is required for the next rung of the
 // claim ladder only; while one exists the closure status must stay CONDITIONAL.
 
-import { verifyTrust12Required } from "./verify-trust12-required.mjs";
 import { createHash } from "node:crypto";
-import { verifyTrust12EvidenceReuse, mutationInputMatches } from "./verify-trust12-evidence-reuse.mjs";
+import { mutationInputMatches } from "./verify-trust12-evidence-reuse.mjs";
+import { verifyTrust12Anchor } from "./lib/trust12-anchor.mjs";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const theoryOnly = process.argv.includes("--write-theory-only");
-if (!theoryOnly) verifyTrust12EvidenceReuse(root); // The theory bootstrap precedes the new proof receipt.
-const trust12Required = theoryOnly
+// The TRUST 1.2 gate runs on the anchor commit (scripts/replay-trust12-anchor.sh); this tree only
+// keeps the anchor records and receipts byte for byte.
+const trust12Anchor = theoryOnly
   ? { status: "THEORY_ONLY_BOOTSTRAP_NONCLAIM" }
-  : verifyTrust12Required(root);
+  : verifyTrust12Anchor(root);
 const writeMode = process.argv.includes("--write") || theoryOnly;
 const paths = {
   ledger: "evidence/end-to-end-refinement/obligation-ledger-v3.json",
@@ -169,7 +170,7 @@ const sourceRootSha256 = rootOf([...walk("implementation/src"), ...walk("impleme
 const mutationReceiptCurrent = receipts.mutation !== null
   && JSON.stringify(receipts.mutation.data.results.map((result) => result.id)) === JSON.stringify([...declaredMutations.keys()])
   && receipts.mutation.data.campaignDefinitionSha256 === mutationCampaign.campaignDefinitionSha256
-  && mutationInputMatches(root, receipts.mutation.data.candidateInput?.sourceRootSha256, sourceRootSha256);
+  && (() => { try { return mutationInputMatches(root, receipts.mutation.data.candidateInput?.sourceRootSha256, sourceRootSha256); } catch { return false; } })();
 const deterministic = receipts.deterministic?.data ?? null;
 const runtimeSha256 = deterministic?.buildA?.runtimeSha256 ?? null;
 const deterministicReceiptCurrent = deterministic !== null
@@ -484,7 +485,7 @@ end
 `;
 
 const summary = {
-  trust12Required,
+  trust12Anchor,
   schema: "erc-trust-obligation-ledger-summary-v3",
   candidate: ledger.candidate,
   ledger: { path: paths.ledger, sha256: ledgerSha256 },
@@ -500,7 +501,7 @@ const summary = {
   generatedTheory: { path: paths.theory, sha256: sha256(Buffer.from(theory, "utf8")) },
 };
 const closure = {
-  trust12Required,
+  trust12Anchor,
   schema: "erc-trust-central-refinement-closure-v3",
   kind: "ERC_TRUST_CENTRAL_REFINEMENT_CLOSURE_V3",
   candidate: ledger.candidate,

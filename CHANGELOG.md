@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Bind TRUST 1.2 to its anchor commit and change the continuous-integration
+  policy. TRUST 1.2 completion evidence binds commit
+  af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8, recorded with its pinned files in
+  evidence/trust12-anchor-v1.json. Every pull request and main push now runs
+  format, build and size, tests, lint, mutation anchors, SDK, vector, and
+  kernel determinism, the specification-only reproduction, the Isabelle
+  session catalog, the lane index, the public surface checks, and a light
+  anchor check: the anchor is an ancestor, every file under
+  evidence/trust12 and evidence/runtime-binding-v3, together with the anchor
+  lane receipts, keeps its anchor bytes, and the public claim documents name
+  the anchor commit and the claim boundary for later source. The TRUST 1.2 gate itself is replayed
+  on the anchor commit with that commit's own scripts by
+  scripts/replay-trust12-anchor.sh, on manual dispatch and on candidate
+  release tags. The runtime bridge, runtime binding, obligation ledger,
+  deterministic build, Kontrol, and Certora evidence is regenerated once, for
+  the source frozen before Last Call; until then the lane index reports a
+  lane whose inputs differ from the anchor as pending instead of failing. No
+  implementation, test, theory, TRUST 1.2 record, or anchor receipt changed.
+  The public documents limit TRUST 1.2 statements to the anchor commit and
+  name the ERC-8546 pull request and discussion thread.
+
 - Download the pinned Isabelle archive from the versioned Isabelle2025-2
   release site and remove the weekly scheduled proof replay. The archive and
   its SHA-256 are unchanged, and no theory, proof, implementation, ABI or

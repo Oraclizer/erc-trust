@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
 // Successor evidence index: one lane per evidence class, each either PASS
-// (a receipt exists and binds the exact current source, formal, or runtime
-// identity) or PENDING (no receipt for the current identity yet; a later change
-// owns it). A receipt that exists but binds a different identity is neither: it
-// fails, because expected identities are never overwritten to match new output.
+// (a receipt binds the exact current source, formal, or runtime identity) or
+// PENDING (no receipt binds the current identity yet).
+//
+// Receipts come from two places. A successor receipt under evidence/successor/
+// is written for the current tree; if it exists it must bind the current
+// identity, or the lane fails, because expected identities are never
+// overwritten to match new output. Without one, the lane reads the TRUST 1.2
+// receipt at its original path. Those receipts are pinned to the TRUST 1.2
+// anchor commit byte for byte (scripts/verify-trust12-anchor.mjs). An anchor
+// receipt passes the lane only while the lane's inputs are byte-identical to the
+// anchor inputs; once they differ, the lane is PENDING until the Last Call
+// freeze records evidence for the frozen source. The TRUST 1.2 gate itself runs
+// on the anchor commit (scripts/replay-trust12-anchor.sh), never on this tree.
 //
 // Whether PENDING lanes are acceptable is decided by evidence/evidence-mode.json.
 // In release mode every lane must be PASS. `--require-release` additionally
@@ -15,20 +24,24 @@
 //   node scripts/verify-current-profile-release-v3.mjs --write    rewrite the index from the receipts
 //   node scripts/verify-current-profile-release-v3.mjs --require-release
 
-import { verifyTrust12Required } from "./verify-trust12-required.mjs";
 import { formalIdentity } from "./lib/formal-inputs.mjs";
 import { createHash } from "node:crypto";
-import { verifyTrust12EvidenceReuse, mutationInputMatches, assertTrust12DevelopmentMode } from "./verify-trust12-evidence-reuse.mjs";
+import { mutationInputMatches } from "./verify-trust12-evidence-reuse.mjs";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateMutationDefinitionBinding } from "./lib/mutation-campaign.mjs";
+import { TRUST12_ANCHOR_COMMIT, verifyTrust12Anchor } from "./lib/trust12-anchor.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modePath = "evidence/evidence-mode.json";
 const indexPath = "evidence/current-profile-release-index-v3.json";
 const historicalIndexPath = "evidence/candidate-2/current-profile-release-index-v2.json";
 const expectationsPath = "evidence/evidence-expectations-v3.json";
+const successorDirectory = "evidence/successor";
+const freezeOwner = "Last Call freeze: bytecode-level evidence is recorded once, for the frozen source";
+// Receipt paths of the TRUST 1.2 anchor. Successor receipts use the same file name under
+// evidence/successor/ and never overwrite these paths.
 const receiptPaths = {
   runtime: "evidence/deterministic-build.json",
   foundry: "evidence/foundry-results-v3.json",
@@ -96,6 +109,38 @@ function inputsRoot(path) {
 
 function declaredMutationIds() {
   return json("scripts/mutation-campaign-v1.json").definitions.map((definition) => definition.id);
+}
+
+// The receipt a lane reads: a successor receipt when present, otherwise the anchor receipt.
+function laneReceipt(lane) {
+  const successor = `${successorDirectory}/${receiptPaths[lane].slice("evidence/".length)}`;
+  if (exists(successor)) return { path: successor, origin: "successor", data: json(successor) };
+  if (exists(receiptPaths[lane])) return { path: receiptPaths[lane], origin: "anchor", data: json(receiptPaths[lane]) };
+  return null;
+}
+
+// A receipt that binds the current identity passes after full validation. A successor receipt
+// that binds another identity fails. An anchor receipt that binds another identity leaves the
+// lane PENDING: it remains the TRUST 1.2 receipt of the anchor, not evidence about this tree.
+function bindingDecision(lane, receipt, bindsCurrent, label) {
+  if (bindsCurrent) return "validate";
+  check(receipt.origin === "anchor", `${label} successor receipt binds a different identity: ${receipt.path}`);
+  return "pending";
+}
+
+function anchorPending(lane, receipt, owner) {
+  return {
+    status: "PENDING",
+    receipt: receiptPaths[lane],
+    owner,
+    anchorReceipt: { ...fileRef(receipt.path), commit: TRUST12_ANCHOR_COMMIT, bindsCurrentInputs: false },
+  };
+}
+
+function receiptSource(receipt) {
+  return receipt.origin === "anchor"
+    ? { inheritedFromAnchor: TRUST12_ANCHOR_COMMIT }
+    : { successorReceipt: true };
 }
 
 const fullSha = (value) => typeof value === "string" && /^[0-9a-f]{40}$/.test(value);
@@ -203,7 +248,6 @@ const mode = json(modePath);
 const expectations = json(expectationsPath);
 check(expectations.schema === "erc-trust-evidence-expectations-v3", "evidence expectations schema drift");
 check(mode.schema === "erc-trust-evidence-mode-v1", "evidence mode schema drift");
-assertTrust12DevelopmentMode(mode.mode);
 check(["successor-development", "release"].includes(mode.mode), `unsupported evidence mode: ${mode.mode}`);
 check(mode.pendingAllowed === (mode.mode !== "release"), "pendingAllowed must follow the mode");
 check(typeof mode.candidate === "string" && /^\d+\.\d+\.\d+-candidate\.\d+$/.test(mode.candidate), "candidate label");
@@ -214,13 +258,13 @@ const candidate = mode.candidate;
 // Identity of the tree under verification
 // ---------------------------------------------------------------------------
 
-const trust12Reuse = verifyTrust12EvidenceReuse(root);
-const trust12Required = verifyTrust12Required(root);
+const trust12Anchor = verifyTrust12Anchor(root);
+exactNonemptySet(expectations.kontrol.expectedInputPaths, expectations.kontrol.expectedInputPaths, "frozen Kontrol inputs");
 const identity = {
   sourceRootAlgorithm: "sha256-raw-files-case-sensitive-path-order-v1",
   sourceRootSha256: sourceRoot(),
   formalRoot: formalRoot(),
-  kontrolInputsSha256: rootOf(trust12Reuse.kontrolInputPaths),
+  kontrolInputsSha256: rootOf(expectations.kontrol.expectedInputPaths),
   certoraInputsSha256: expectations.certora.expectedInputPaths.length > 0
     ? rootOf(expectations.certora.expectedInputPaths)
     : null,
@@ -234,15 +278,38 @@ exactNonemptySet(
   "frozen Certora inputs",
 );
 exactNonemptySet(expectations.certora.expectedRuleIds, expectations.certora.expectedRuleIds, "frozen Certora rules");
-check(
-  expectations.certora.expectedInputsRootSha256 === identity.certoraInputsSha256,
-  `frozen Certora input root drift: ${expectations.certora.expectedInputsRootSha256} != ${identity.certoraInputsSha256}`,
-);
+// The frozen expectations describe the anchor inputs. When the current inputs differ, the
+// Kontrol or Certora lane is pending rather than failing (see the lanes below).
+const kontrolInputsFrozen = expectations.kontrol.expectedInputsRootSha256 === identity.kontrolInputsSha256;
+const certoraInputsFrozen = expectations.certora.expectedInputsRootSha256 === identity.certoraInputsSha256;
 
 if (selfTest) {
-  const kontrol = json(receiptPaths.kontrol);
+  // The mutations run on the anchor Kontrol receipt while its inputs are unchanged, and on a
+  // fixture bound to the current bytes of one source otherwise, so the controls do not depend on
+  // whether the current tree still equals the anchor.
   const expectedRuntime = json(receiptPaths.runtime).buildA.runtimeSha256;
-  validateKontrolReceipt(kontrol, expectations.kontrol, identity.kontrolInputsSha256, expectedRuntime);
+  const anchorKontrol = json(receiptPaths.kontrol);
+  const fixtureInput = "implementation/src/TrustToken.sol";
+  const kontrolFixtureExpected = {
+    ...expectations.kontrol,
+    expectedInputPaths: [fixtureInput],
+    expectedInputsRootSha256: rootOf([fixtureInput]),
+    expectedProofIds: anchorKontrol.proofs.map((proof) => proof.id),
+  };
+  const kontrolBase = kontrolInputsFrozen && anchorKontrol.inputsRootSha256 === identity.kontrolInputsSha256
+    ? { receipt: anchorKontrol, expected: expectations.kontrol, root: identity.kontrolInputsSha256 }
+    : {
+      receipt: {
+        ...structuredClone(anchorKontrol),
+        sourceInputs: [{ path: fixtureInput, sha256: sha256(bytes(fixtureInput)) }],
+        inputsRootSha256: kontrolFixtureExpected.expectedInputsRootSha256,
+        runtimeBinding: { ...anchorKontrol.runtimeBinding, runtimeSha256: expectedRuntime },
+      },
+      expected: kontrolFixtureExpected,
+      root: kontrolFixtureExpected.expectedInputsRootSha256,
+    };
+  const kontrol = kontrolBase.receipt;
+  validateKontrolReceipt(kontrol, kontrolBase.expected, kontrolBase.root, expectedRuntime);
   for (const [label, mutate] of [
     ["zero proof total", (value) => { value.summary = { total: 0, passed: 0, failed: 0 }; value.proofs = []; }],
     ["failed proof hidden by summary", (value) => { value.proofs[0].status = "FAIL"; }],
@@ -253,7 +320,7 @@ if (selfTest) {
   ]) {
     const changed = structuredClone(kontrol);
     mutate(changed);
-    expectRejected(() => validateKontrolReceipt(changed, expectations.kontrol, identity.kontrolInputsSha256, expectedRuntime), label);
+    expectRejected(() => validateKontrolReceipt(changed, kontrolBase.expected, kontrolBase.root, expectedRuntime), label);
   }
   const foundryChecks = json(receiptPaths.foundry).checks;
   check(foundryChecksPass(foundryChecks), "committed Foundry check aggregate is not PASS");
@@ -310,7 +377,13 @@ if (selfTest) {
     mutate(changed);
     expectRejected(() => validateCertoraReceipt(changed, certoraExpected, certoraExpected.expectedInputsRootSha256, expectedRuntime), label);
   }
-  console.log("successor evidence verifier self-test PASS: Foundry, full Kontrol, and Certora receipt mutations rejected");
+  expectRejected(() => bindingDecision("foundry", { origin: "successor", path: `${successorDirectory}/foundry-results-v3.json` }, false, "self-test"),
+    "successor receipt that binds another identity");
+  check(bindingDecision("foundry", { origin: "anchor", path: receiptPaths.foundry }, false, "self-test") === "pending",
+    "self-test did not leave a stale anchor receipt pending");
+  check(bindingDecision("foundry", { origin: "anchor", path: receiptPaths.foundry }, true, "self-test") === "validate",
+    "self-test did not validate a current anchor receipt");
+  console.log("successor evidence verifier self-test PASS: Foundry, full Kontrol, and Certora receipt mutations and stale successor receipts rejected");
   process.exit(0);
 }
 
@@ -325,10 +398,15 @@ const pending = (lane, owner) => ({ status: "PENDING", receipt: receiptPaths[lan
 let runtimeTemplateSha256 = null;
 let certoraRuntimeTemplateSha256 = null;
 let deterministicReceipt = null;
-if (!exists(receiptPaths.runtime)) {
-  lanes.runtime = pending("runtime", "this change: deterministic build receipt for the successor source");
+const runtimeReceipt = laneReceipt("runtime");
+const runtimeDecision = runtimeReceipt && bindingDecision("runtime", runtimeReceipt,
+  runtimeReceipt.data.candidateInput?.sourceRootSha256 === identity.sourceRootSha256, "deterministic build");
+if (!runtimeReceipt) {
+  lanes.runtime = pending("runtime", freezeOwner);
+} else if (runtimeDecision === "pending") {
+  lanes.runtime = anchorPending("runtime", runtimeReceipt, freezeOwner);
 } else {
-  const deterministic = json(receiptPaths.runtime);
+  const deterministic = runtimeReceipt.data;
   check(deterministic.schema === "erc-trust-deterministic-build-v3", "deterministic build receipt schema");
   for (const key of ["native", "erc3643Adapter", "profileGovernor"]) {
     check(deterministic.buildA.subjects?.[key]?.runtimeSha256 && deterministic.buildA.subjects[key].runtimeBytes <= EIP170_LIMIT, `deterministic build receipt lacks subject ${key}`);
@@ -356,35 +434,54 @@ if (!exists(receiptPaths.runtime)) {
   deterministicReceipt = deterministic;
   lanes.runtime = {
     status: "PASS",
-    receipt: fileRef(receiptPaths.runtime),
+    receipt: fileRef(runtimeReceipt.path),
+    ...receiptSource(runtimeReceipt),
     runtimeTemplateSha256,
     runtimeBytes: deterministic.buildA.runtimeBytes,
     eip170MarginBytes: EIP170_LIMIT - deterministic.buildA.runtimeBytes,
   };
 }
 
-// foundry: pinned build, size, format, tests, and lint on the exact source root
-if (!exists(receiptPaths.foundry)) {
-  lanes.foundry = pending("foundry", "this change: continuous-integration Foundry receipt for the successor source");
+// foundry: pinned build, size, format, tests, and lint on the exact source root. The CI
+// implementation job reruns these checks on every change; this lane records a committed receipt.
+const foundryReceipt = laneReceipt("foundry");
+const foundryDecision = foundryReceipt && bindingDecision("foundry", foundryReceipt,
+  foundryReceipt.data.sourceRootSha256 === identity.sourceRootSha256, "Foundry");
+const foundryOwner = "continuous: the CI implementation job runs format, build and size, tests, and lint on every change; a committed receipt for the frozen source is recorded at the Last Call freeze";
+if (!foundryReceipt) {
+  lanes.foundry = pending("foundry", foundryOwner);
+} else if (foundryDecision === "pending") {
+  lanes.foundry = anchorPending("foundry", foundryReceipt, foundryOwner);
 } else {
-  const foundry = json(receiptPaths.foundry);
+  const foundry = foundryReceipt.data;
   check(foundry.schema === "erc-trust-foundry-results-v3" && foundry.candidate === candidate, "Foundry receipt identity");
   check(foundry.status === "PASS" && foundryChecksPass(foundry.checks), "Foundry receipt status");
   check(foundry.sourceRootSha256 === identity.sourceRootSha256, "Foundry receipt binds a different source root");
   check(runtimeTemplateSha256 !== null, "Foundry receipt without a deterministic build receipt");
   check(foundry.runtimeTemplate.sha256 === runtimeTemplateSha256, "Foundry receipt binds a different runtime");
   check(fullSha(foundry.sourceCommit), "Foundry receipt names no commit");
-  lanes.foundry = { status: "PASS", receipt: fileRef(receiptPaths.foundry), tests: foundry.checks.tests.passed };
+  lanes.foundry = { status: "PASS", receipt: fileRef(foundryReceipt.path), ...receiptSource(foundryReceipt), tests: foundry.checks.tests.passed };
 }
 
-// mutation: consumer-removal campaign on the exact source root
-if (!exists(receiptPaths.mutation)) {
-  lanes.mutation = pending("mutation", "this change: mutation campaign on the successor source");
+// mutation: consumer-removal campaign on the exact source root. The anchor receipt is the
+// historical campaign that the TRUST 1.2 evidence-reuse contract admits while every preserved
+// input is unchanged; a successor receipt must bind the current source root exactly.
+const mutationReceipt = laneReceipt("mutation");
+const mutationBinds = (receipt) => {
+  const receiptRoot = receipt.data.candidateInput?.sourceRootSha256;
+  if (receiptRoot === identity.sourceRootSha256) return true;
+  if (receipt.origin !== "anchor") return false;
+  try { return mutationInputMatches(root, receiptRoot, identity.sourceRootSha256); } catch { return false; }
+};
+const mutationDecision = mutationReceipt && bindingDecision("mutation", mutationReceipt, mutationBinds(mutationReceipt), "mutation");
+if (!mutationReceipt) {
+  lanes.mutation = pending("mutation", freezeOwner);
+} else if (mutationDecision === "pending") {
+  lanes.mutation = anchorPending("mutation", mutationReceipt, freezeOwner);
 } else {
-  const mutation = json(receiptPaths.mutation);
+  const mutation = mutationReceipt.data;
   check(mutation.schema === "erc-trust-mutation-result-v2", "mutation receipt schema");
   check(mutation.candidateInput.sourceRootAlgorithm === identity.sourceRootAlgorithm, "mutation source root algorithm");
-  check(mutationInputMatches(root, mutation.candidateInput.sourceRootSha256, identity.sourceRootSha256), "mutation receipt binds a different source root");
   check(mutation.total === mutation.results.length && mutation.killed === mutation.total && mutation.survived === 0,
     "mutation counts");
   validateMutationDefinitionBinding(
@@ -397,7 +494,7 @@ if (!exists(receiptPaths.mutation)) {
   const declared = declaredMutationIds();
   check(declared.length > 0 && JSON.stringify(mutation.results.map((result) => result.id)) === JSON.stringify(declared),
     "mutation receipt does not list exactly the declared campaign in scripts/run-mutations.ps1");
-  check(fullSha(mutation.candidateInput.gitHead) && mutationInputMatches(root, mutation.candidateInput.sourceRootSha256, identity.sourceRootSha256),
+  check(fullSha(mutation.candidateInput.gitHead) && mutationBinds(mutationReceipt),
     "mutation commit does not produce the declared source root");
   for (const result of mutation.results) {
     check(result.result === "KILLED" && result.anchorOccurrences >= 1 && result.detectorDiscovered === 1
@@ -405,7 +502,8 @@ if (!exists(receiptPaths.mutation)) {
   }
   lanes.mutation = {
     status: "PASS",
-    receipt: fileRef(receiptPaths.mutation),
+    receipt: fileRef(mutationReceipt.path),
+    ...receiptSource(mutationReceipt),
     total: mutation.total,
     killed: mutation.killed,
     ids: mutation.results.map((result) => result.id),
@@ -413,21 +511,31 @@ if (!exists(receiptPaths.mutation)) {
   };
 }
 
-// isabelleBuild: clean build and audit of the exact formal source tree
-if (!exists(receiptPaths.isabelleBuild)) {
-  lanes.isabelleBuild = pending("isabelleBuild", "this change: continuous-integration Isabelle receipt for the current formal root");
+// isabelleBuild: clean build and audit of the exact formal source tree. The Proofs workflow
+// builds every session on every change; this lane records a committed clean-build receipt.
+const isabelleReceipt = laneReceipt("isabelleBuild");
+const isabelleDecision = isabelleReceipt && bindingDecision("isabelleBuild", isabelleReceipt,
+  isabelleReceipt.data.formalSource?.theoryFiles === identity.formalRoot.theoryFiles
+    && isabelleReceipt.data.formalSource?.rootSha256 === identity.formalRoot.rootSha256, "Isabelle");
+const isabelleOwner = "continuous: the Proofs workflow builds and audits every session on every change; a committed clean-build receipt for the frozen formal root is recorded at the Last Call freeze";
+if (!isabelleReceipt) {
+  lanes.isabelleBuild = pending("isabelleBuild", isabelleOwner);
+} else if (isabelleDecision === "pending") {
+  lanes.isabelleBuild = anchorPending("isabelleBuild", isabelleReceipt, isabelleOwner);
 } else {
-  const isabelle = json(receiptPaths.isabelleBuild);
+  const isabelle = isabelleReceipt.data;
   check(isabelle.schema === "erc-trust-isabelle-results-v3" && isabelle.candidate === candidate, "Isabelle receipt identity");
   check(isabelle.status === "PASS" && isabelle.checks.cleanBuild === "PASS" && isabelle.checks.proofExport === "PASS" && isabelle.checks.bannedSourceForms === 0 && isabelle.checks.oracleDependencyCount === 0,
     "Isabelle receipt status");
   check(isabelle.formalSource.theoryFiles === identity.formalRoot.theoryFiles
     && isabelle.formalSource.rootSha256 === identity.formalRoot.rootSha256, "Isabelle receipt binds a different formal root");
   check(fullSha(isabelle.sourceCommit), "Isabelle receipt names no commit");
-  lanes.isabelleBuild = { status: "PASS", receipt: fileRef(receiptPaths.isabelleBuild) };
+  lanes.isabelleBuild = { status: "PASS", receipt: fileRef(isabelleReceipt.path), ...receiptSource(isabelleReceipt) };
 }
 
-// isabelleRuntimeBinding: the generated bridge theories name the current runtime template
+// isabelleRuntimeBinding: the generated bridge theories name the current runtime template.
+// Between freezes the generated bridge stays as the historical description of the anchor
+// runtime; it is regenerated for the frozen runtime at the Last Call freeze.
 {
   const theories = walk("formal/isabelle/ERC_TRUST").filter((path) => path.endsWith(".thy"));
   const bound = runtimeTemplateSha256 === null
@@ -435,7 +543,7 @@ if (!exists(receiptPaths.isabelleBuild)) {
     : theories.filter((path) => bytes(path).toString("utf8").includes(runtimeTemplateSha256));
   lanes.isabelleRuntimeBinding = bound.length > 0
     ? { status: "PASS", boundTheories: bound, runtimeTemplateSha256 }
-    : pending("isabelleRuntimeBinding", "formal refinement change: regenerate the runtime bridge theories for the successor runtime");
+    : pending("isabelleRuntimeBinding", `${freezeOwner}: regenerate the runtime bridge theories for the frozen runtime`);
 }
 
 // obligationLedger: the central obligation ledger of the successor endpoints is verified
@@ -467,37 +575,50 @@ if (!exists(receiptPaths.isabelleBuild)) {
     const detail = { closure: summary.closure, claim: summary.claim, rows: summary.counts };
     lanes.obligationLedger = bound
       ? { status: "PASS", summary: fileRef(summaryPath), ...detail }
-      : { ...pending("obligationLedger", "runtime assurance change: deterministic build receipt binding the bridge runtime"), ...detail };
+      : { ...pending("obligationLedger", `${freezeOwner}: deterministic build receipt binding the bridge runtime`), ...detail };
   }
 }
 
-// kontrol and its inputs
-if (!exists(receiptPaths.kontrol)) {
-  lanes.kontrol = pending("kontrol", "formal refinement change: symbolic cross-checks on the successor runtime");
+// kontrol and its inputs. The frozen expectations name the anchor inputs; a receipt binds the
+// current tree only while those inputs and the deterministic runtime are current.
+const kontrolReceipt = laneReceipt("kontrol");
+const kontrolDecision = kontrolReceipt && bindingDecision("kontrol", kontrolReceipt,
+  kontrolInputsFrozen && kontrolReceipt.data.inputsRootSha256 === identity.kontrolInputsSha256
+    && runtimeTemplateSha256 !== null && kontrolReceipt.data.runtimeBinding?.runtimeSha256 === runtimeTemplateSha256, "Kontrol");
+if (!kontrolReceipt || kontrolDecision === "pending") {
+  lanes.kontrol = kontrolReceipt
+    ? anchorPending("kontrol", kontrolReceipt, `${freezeOwner}: symbolic proofs on the frozen runtime`)
+    : pending("kontrol", `${freezeOwner}: symbolic proofs on the frozen runtime`);
   lanes.kontrolInputs = { ...pending("kontrolInputs", "bound together with the Kontrol receipt"), inputsRootSha256: identity.kontrolInputsSha256 };
 } else {
-  const kontrol = json(receiptPaths.kontrol);
+  const kontrol = kontrolReceipt.data;
   check(kontrol.candidate === candidate, "Kontrol receipt candidate");
   check(runtimeTemplateSha256 !== null, "Kontrol receipt without a deterministic runtime");
   validateKontrolReceipt(kontrol, expectations.kontrol, identity.kontrolInputsSha256, runtimeTemplateSha256);
-  lanes.kontrol = { status: "PASS", receipt: fileRef(receiptPaths.kontrol), proofs: kontrol.summary.passed };
+  lanes.kontrol = { status: "PASS", receipt: fileRef(kontrolReceipt.path), ...receiptSource(kontrolReceipt), proofs: kontrol.summary.passed };
   lanes.kontrolInputs = { status: "PASS", inputsRootSha256: identity.kontrolInputsSha256 };
 }
 
-// certora and its inputs
-if (!exists(receiptPaths.certora)) {
-  lanes.certora = pending("certora", "formal refinement change: parametric rules on the successor bytecode");
+// certora and its inputs: the adapter runtime comes from the deterministic build receipt.
+const certoraReceipt = laneReceipt("certora");
+const certoraDecision = certoraReceipt && bindingDecision("certora", certoraReceipt,
+  certoraInputsFrozen && certoraReceipt.data.inputsRootSha256 === identity.certoraInputsSha256
+    && certoraRuntimeTemplateSha256 !== null && certoraReceipt.data.runtimeTemplateSha256 === certoraRuntimeTemplateSha256, "Certora");
+if (!certoraReceipt || certoraDecision === "pending") {
+  const owner = `${freezeOwner}: parametric rules on the frozen adapter runtime`;
+  lanes.certora = certoraReceipt ? anchorPending("certora", certoraReceipt, owner) : pending("certora", owner);
   lanes.certoraInputs = {
     ...pending("certoraInputs", "bound together with the Certora receipt"),
     inputsRootSha256: identity.certoraInputsSha256,
+    frozenInputsUnchanged: certoraInputsFrozen,
     runtimeSubject: expectations.certora.runtimeSubject,
   };
 } else {
-  const certora = json(receiptPaths.certora);
+  const certora = certoraReceipt.data;
   check(certora.candidate === candidate, "Certora receipt candidate");
   check(certoraRuntimeTemplateSha256 !== null, "Certora receipt without a deterministic adapter runtime");
   validateCertoraReceipt(certora, expectations.certora, identity.certoraInputsSha256, certoraRuntimeTemplateSha256);
-  lanes.certora = { status: "PASS", receipt: fileRef(receiptPaths.certora), rules: certora.rules.success };
+  lanes.certora = { status: "PASS", receipt: fileRef(certoraReceipt.path), ...receiptSource(certoraReceipt), rules: certora.rules.success };
   lanes.certoraInputs = {
     status: "PASS",
     inputsRootSha256: identity.certoraInputsSha256,
@@ -534,10 +655,16 @@ if (!exists(receiptPaths.certora)) {
 }
 
 // runtimeBinding: pinned-compiler replay and semantic projections of the deployed subjects
-if (!exists(receiptPaths.runtimeBinding)) {
-  lanes.runtimeBinding = pending("runtimeBinding", "runtime assurance change: two-layer runtime binding for the successor subjects");
+const bindingReceipt = laneReceipt("runtimeBinding");
+const bindingDecisionResult = bindingReceipt && bindingDecision("runtimeBinding", bindingReceipt,
+  bindingReceipt.data.sourceRootSha256 === identity.sourceRootSha256 && runtimeTemplateSha256 !== null
+    && bindingReceipt.data.runtimeTemplateSha256 === runtimeTemplateSha256, "runtime binding");
+if (!bindingReceipt) {
+  lanes.runtimeBinding = pending("runtimeBinding", `${freezeOwner}: two-layer runtime binding for the frozen subjects`);
+} else if (bindingDecisionResult === "pending") {
+  lanes.runtimeBinding = anchorPending("runtimeBinding", bindingReceipt, `${freezeOwner}: two-layer runtime binding for the frozen subjects`);
 } else {
-  const binding = json(receiptPaths.runtimeBinding);
+  const binding = bindingReceipt.data;
   check(binding.schema === "erc-trust-runtime-binding-v3" && binding.candidate === candidate, "runtime binding identity");
   check(binding.status === "PASS_RUNTIME_SEMANTIC_IDENTITY", "runtime binding status");
   check(runtimeTemplateSha256 !== null && binding.runtimeTemplateSha256 === runtimeTemplateSha256,
@@ -552,9 +679,10 @@ if (!exists(receiptPaths.runtimeBinding)) {
   }
   lanes.runtimeBinding = {
     status: "PASS",
-    receipt: fileRef(receiptPaths.runtimeBinding),
+    receipt: fileRef(bindingReceipt.path),
+    ...receiptSource(bindingReceipt),
     subjects: Object.keys(bindingSubjects),
-    basis: "this index checks the receipt against the deterministic build; layer 2 (pinned-compiler replay and the six semantic projections) is re-executed by scripts/generate-runtime-binding-v3.mjs --check and scripts/verify-runtime-binding-v3.mjs --replay in the sdk-and-package job",
+    basis: "this index checks the receipt against the deterministic build; layer 2 (pinned-compiler replay and the six semantic projections) is re-executed by scripts/generate-runtime-binding-v3.mjs --check and scripts/verify-runtime-binding-v3.mjs --replay, on the anchor commit by the anchor replay and on the frozen source by the candidate release workflow",
   };
 }
 
@@ -562,11 +690,12 @@ if (!exists(receiptPaths.runtimeBinding)) {
 // Aggregate
 // ---------------------------------------------------------------------------
 
-lanes.trust12Required = { status: "PASS", ...trust12Required, status: "PASS",
-  scope: trust12Required.fullRefinementComplete ?
-    "Declared-profile refinement with independent assurance; no deployment approval" :
-    "Development evidence consistency; refinement remains incomplete" };
-const requiredLanes = ["trust12Required", "runtime", "foundry", "mutation", "isabelleBuild", "isabelleRuntimeBinding", "obligationLedger", "kontrol", "kontrolInputs", "certora", "certoraInputs", "independentReproduction", "runtimeBinding"];
+lanes.trust12Anchor = {
+  status: "PASS",
+  ...trust12Anchor,
+  scope: "TRUST 1.2 completion evidence is limited to the anchor commit. This tree keeps the TRUST 1.2 records and the anchor receipts byte for byte; the TRUST 1.2 gate runs on the anchor commit with the anchor's own scripts (scripts/replay-trust12-anchor.sh), not on this tree.",
+};
+const requiredLanes = ["trust12Anchor", "runtime", "foundry", "mutation", "isabelleBuild", "isabelleRuntimeBinding", "obligationLedger", "kontrol", "kontrolInputs", "certora", "certoraInputs", "independentReproduction", "runtimeBinding"];
 for (const name of requiredLanes) check(lanes[name] !== undefined, `lane ${name} was not evaluated`);
 check(Object.keys(lanes).every((name) => requiredLanes.includes(name)), "an unlisted lane was evaluated");
 const pendingLanes = Object.entries(lanes).filter(([, lane]) => lane.status === "PENDING").map(([name]) => name);
@@ -582,13 +711,13 @@ const index = {
   identity,
   lanes,
   pendingLanes,
-  trust12EvidenceReuse: trust12Reuse,
-  trust12Required,
+  trust12Anchor,
   historicalBaseline: fileRef(historicalIndexPath),
-  replay: { release: "node scripts/verify-current-profile-release-v3.mjs" },
+  replay: { release: "node scripts/verify-current-profile-release-v3.mjs", trust12Anchor: "bash scripts/replay-trust12-anchor.sh" },
   nonclaims: [
     "A PASS lane is a receipt bound to the exact current identity of its inputs; it is not an audit, a compiler-correctness result, or a deployment claim.",
-    "A PENDING lane has no receipt for the current identity; the owning change must produce one. Historical candidate 2 receipts under evidence/candidate-2 never satisfy a lane.",
+    "A lane marked inheritedFromAnchor passes only because its inputs are byte-identical to the inputs of the TRUST 1.2 anchor commit; it makes no claim about source that differs from the anchor.",
+    "A PENDING lane has no receipt for the current identity; bytecode-level evidence is recorded once, for the frozen source, at the Last Call freeze. Historical candidate 2 receipts under evidence/candidate-2 never satisfy a lane.",
     "Only release mode with zero pending lanes describes a release candidate; successor-development mode describes a successor tree under active evidence closure, including when that tree is on public main.",
     "No compiler correctness, audit, deployment identity, production readiness, or external legal truth is claimed.",
   ],

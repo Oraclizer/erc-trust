@@ -6,7 +6,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateMutationDefinitionBinding } from "./lib/mutation-campaign.mjs";
-import { mutationInputMatches } from "./verify-trust12-evidence-reuse.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = resolve(root, "evidence", "release-manifest.json");
@@ -82,11 +81,36 @@ for (const [key, expected] of Object.entries(manifest.profileRuntimes ?? {})) {
   if (profileRuntime.length > 24576) failures.push(`EIP-170 overflow: ${key} ${profileRuntime.length}`);
 }
 
-const deterministicPath = resolve(root, "evidence", "deterministic-build.json");
-if (!existsSync(deterministicPath)) {
+// Receipts bind the source root of implementation/src, implementation/test, and foundry.toml.
+// A successor receipt under evidence/successor/ takes precedence over the TRUST 1.2 anchor
+// receipt at the original path. A receipt is compared with this build only when it binds the
+// current source root; otherwise the lane is pending and the lane index decides whether that
+// is acceptable (never in release mode).
+const mutationInputs = execFileSync(
+  "git",
+  ["ls-files", "-z", "implementation/src", "implementation/test", "foundry.toml"],
+  { cwd: root, encoding: "utf8" },
+).split("\0").filter(Boolean).sort();
+const currentSourceRoot = sha256(Buffer.from(
+  mutationInputs.map((path) => `${sha256(readFileSync(resolve(root, path)))}  ${path}\n`).join(""),
+  "utf8",
+));
+const receiptPath = (name) => {
+  const successor = resolve(root, "evidence", "successor", name);
+  return existsSync(successor) ? successor : resolve(root, "evidence", name);
+};
+const deterministicPath = receiptPath("deterministic-build.json");
+const deterministicReceipt = existsSync(deterministicPath) ? JSON.parse(readFileSync(deterministicPath, "utf8")) : null;
+if (deterministicReceipt === null) {
   console.log("deterministic build receipt absent: lane pending, governed by evidence/current-profile-release-index-v3.json");
+} else if (deterministicReceipt.candidateInput?.sourceRootSha256 !== currentSourceRoot) {
+  if (evidenceMode?.mode === "release") {
+    failures.push("release mode: the deterministic build receipt binds a different source root");
+  } else {
+    console.log("deterministic build receipt binds a different source root: lane pending until the Last Call freeze, governed by evidence/current-profile-release-index-v3.json");
+  }
 } else {
-  const deterministic = JSON.parse(readFileSync(deterministicPath, "utf8"));
+  const deterministic = deterministicReceipt;
   for (const [key, expected] of Object.entries(manifest.profileRuntimes ?? {})) {
     for (const [name, build] of [["buildA", deterministic.buildA], ["buildB", deterministic.buildB]]) {
       const subject = build.subjects?.[key];
@@ -109,19 +133,11 @@ if (!existsSync(deterministicPath)) {
   ) failures.push("deterministic build pair mismatch");
 }
 
-const mutationPath = resolve(root, "evidence", "mutation-results.json");
+const mutationPath = receiptPath("mutation-results.json");
 const declaredMutationIds = JSON.parse(readFileSync(resolve(root, "scripts", "mutation-campaign-v1.json"), "utf8"))
   .definitions.map((definition) => definition.id);
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, "utf8")) : null;
-const mutationInputs = execFileSync(
-  "git",
-  ["ls-files", "-z", "implementation/src", "implementation/test", "foundry.toml"],
-  { cwd: root, encoding: "utf8" },
-).split("\0").filter(Boolean).sort();
-const mutationSourceRoot = sha256(Buffer.from(
-  mutationInputs.map((path) => `${sha256(readFileSync(resolve(root, path)))}  ${path}\n`).join(""),
-  "utf8",
-));
+const mutationSourceRoot = currentSourceRoot;
 if (mutation === null) {
   // A missing receipt is a pending lane in successor-development mode; the lane index decides
   // whether that is acceptable. Release mode is enforced by the lane verifier.
@@ -137,24 +153,14 @@ if (mutation === null) {
   const receiptRoot = mutation.candidateInput?.sourceRootSha256;
   if (receiptRoot !== mutationSourceRoot) {
     const mismatch = `mutation source root mismatch: ${receiptRoot} != ${mutationSourceRoot}`;
-    if (mode === "pr") {
-      console.log("historical mutation source differs: successor mutation eligibility is checked by the lane index");
-    } else if (evidenceMode?.mode !== "successor-development") {
+    if (evidenceMode?.mode === "release") {
+      // A release candidate needs a campaign that ran on the exact frozen source.
       failures.push(mismatch);
     } else {
-      // Successor development keeps the historical campaign receipt without rerunning it. The
-      // receipt is admitted only when the evidence-reuse contract reconstructs its source root from
-      // the preserved inputs and binds the current tree, the rule the lane and ledger verifiers
-      // apply. Any other evidence mode requires the exact comparison.
-      try {
-        if (mutationInputMatches(root, receiptRoot, mutationSourceRoot)) {
-          console.log("historical mutation receipt admitted by the successor evidence-reuse contract");
-        } else {
-          failures.push(mismatch);
-        }
-      } catch (error) {
-        failures.push(`${mismatch}; evidence reuse rejected: ${error.message}`);
-      }
+      // Successor development keeps the historical campaign receipt without rerunning it. Whether
+      // the lane passes (the TRUST 1.2 evidence-reuse contract still admits it because every
+      // preserved input is unchanged) or is pending is decided by the lane index.
+      console.log("historical mutation source differs: mutation lane eligibility is decided by evidence/current-profile-release-index-v3.json");
     }
   }
   const receiptIds = (mutation.results ?? []).map((result) => result.id);

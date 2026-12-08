@@ -18,10 +18,10 @@
 //   node scripts/verify-runtime-binding-v3.mjs            structural verification
 //   node scripts/verify-runtime-binding-v3.mjs --replay   plus pinned-compiler replay
 
-import { verifyTrust12Required } from "./verify-trust12-required.mjs";
 import { verifyRuntimeBundles } from "./lib/runtime-bundles.mjs";
 import { createHash } from "node:crypto";
-import { verifyTrust12EvidenceReuse, mutationInputMatches } from "./verify-trust12-evidence-reuse.mjs";
+import { mutationInputMatches } from "./verify-trust12-evidence-reuse.mjs";
+import { verifyTrust12Anchor } from "./lib/trust12-anchor.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
@@ -30,8 +30,9 @@ import { resolvePinnedSolc } from "./lib/resolve-pinned-solc.mjs";
 import { artifactAsCompilerContract, immutablePositions, normalizedAbi, pinnedCompilerSettings, semanticCheckNames, semanticChecks, semanticMutant, semanticStorageLayout, stable } from "./lib/runtime-binding-semantics.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-verifyTrust12EvidenceReuse(root); // Always check the complete inventory, even without a mutation receipt.
-const trust12Required = verifyTrust12Required(root);
+// The TRUST 1.2 gate runs on the anchor commit (scripts/replay-trust12-anchor.sh); this tree only
+// keeps the anchor records and receipts byte for byte.
+const trust12Anchor = verifyTrust12Anchor(root);
 const replay = process.argv.includes("--replay");
 const receiptPath = "evidence/runtime-binding-v3.json";
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
@@ -128,7 +129,7 @@ for (const [id, key] of [["profileAdapter", "erc3643Adapter"], ["profileGovernor
 const staleChecks = [
   ["evidence/deterministic-build.json", (data) => data.candidateInput?.sourceRootSha256 === sourceRootSha256],
   ["evidence/foundry-results-v3.json", (data) => data.sourceRootSha256 === sourceRootSha256 && data.runtimeTemplate?.sha256 === receipt.runtimeTemplateSha256],
-  ["evidence/mutation-results.json", (data) => mutationInputMatches(root, data.candidateInput?.sourceRootSha256, sourceRootSha256)],
+  ["evidence/mutation-results.json", (data) => { try { return mutationInputMatches(root, data.candidateInput?.sourceRootSha256, sourceRootSha256); } catch { return false; } }],
   ["evidence/kontrol-results-v3.json", (data) => data.runtimeBinding?.runtimeSha256 === receipt.runtimeTemplateSha256],
   ["evidence/certora-results-v3.json", (data) =>
     data.runtimeTemplateSha256 === subjectsById.get("profileAdapter")?.runtimeTemplate.sha256],
@@ -211,7 +212,7 @@ if (failures.length) { for (const failure of failures) console.error(failure); p
 console.log(JSON.stringify({
   status: "PASS",
   replay,
-  trust12Required,
+  trust12Anchor,
   subjects: receipt.subjects.map((subject) => ({ id: subject.id, runtime: subject.runtimeTemplate.sha256, bytes: subject.runtimeTemplate.bytes })),
   staleEvidence,
   skippedReceipts,

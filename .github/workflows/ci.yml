@@ -11,6 +11,16 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# Every pull request and main push runs the continuous checks below: format, build and size,
+# tests, lint, mutation anchors, SDK and generated-artifact determinism, the evidence lane index,
+# and the public surface. Isabelle proofs run in proofs.yml. TRUST 1.2 completion evidence is
+# bound to its anchor commit (evidence/trust12-anchor-v1.json): every change only checks that the
+# anchor is an ancestor and that the anchored files keep their bytes, and the TRUST 1.2 gate is
+# replayed on the anchor by trust12-anchor.yml (manual dispatch and candidate tags). Bytecode-level
+# evidence (runtime bridge, runtime binding, obligation ledger, deterministic build, Kontrol,
+# Certora) is regenerated once, for the frozen source, at the Last Call freeze; release.yml checks
+# it on the candidate tag.
+
 permissions:
   contents: read
 
@@ -37,7 +47,7 @@ jobs:
         run: forge build --sizes
       - name: Prepare pinned T-REX integration and initial-state negative
         run: python3 scripts/prepare-trex-integration.py
-      - name: Check preserved runtimes and fresh-unit creation pin
+      - name: Check the preserved Partial profile runtimes, Hook kernel surface, and factory pin
         run: python3 scripts/check-trust12-runtime-identity.py
       - name: Run unit, fuzz, and invariant tests
         run: forge test -vv
@@ -45,15 +55,13 @@ jobs:
           FOUNDRY_FUZZ_RUNS: "256"
           FOUNDRY_INVARIANT_RUNS: "256"
           FOUNDRY_INVARIANT_DEPTH: "500"
-      - name: Exercise TRUST 1.2 semantic consumer removals
+      - name: Exercise the Hook semantic consumer removals
         shell: bash
         run: |
           set -euo pipefail
           for kind in inbound initial receipt callback-auth hidden-agent factory-pin; do
             python3 scripts/check-hook-consumer-removal.py "$kind" > /dev/null
           done
-      - name: Verify the TRUST 1.2 conditional evidence ledger
-        run: python3 scripts/verify-trust12-evidence.py
       - name: Lint Solidity
         run: forge lint
       - name: Check mutation anchors and detectors
@@ -107,12 +115,6 @@ jobs:
           diff -q "$RUNNER_TEMP/independent-reproduction-v3.json" evidence/independent-reproduction-v3.json
       - name: Build release artifacts
         run: forge build
-      - name: Check runtime bridge generation determinism
-        run: node scripts/generate-runtime-bridge-v2.mjs --check
-      - name: Check the two-layer runtime binding (pinned-compiler replay)
-        run: node scripts/generate-runtime-binding-v3.mjs --check
-      - name: Verify the runtime binding receipt
-        run: node scripts/verify-runtime-binding-v3.mjs --replay
       - name: Compile the generated kernel interface with the pinned compiler
         run: node scripts/verify-normative-kernel-solidity.mjs
       - name: Regenerate release manifest
@@ -125,10 +127,6 @@ jobs:
         run: node scripts/verify-current-profile-release-v3.mjs
       - name: Exercise evidence-verifier negative controls
         run: node scripts/verify-current-profile-release-v3.mjs --self-test
-      - name: Exercise TRUST 1.2 required evidence controls
-        run: node scripts/test-trust12-required.mjs
-      - name: Verify the obligation ledger
-        run: node scripts/verify-obligation-ledger-v3.mjs
       - name: Verify local links
         run: node scripts/verify-links.mjs
       - name: Verify public surface
@@ -154,15 +152,32 @@ jobs:
           node-version: 24.14.0
       - name: Verify successor evidence lanes
         run: node scripts/verify-current-profile-release-v3.mjs
-      - name: Verify the obligation ledger
-        run: node scripts/verify-obligation-ledger-v3.mjs
       - name: Verify public release tree
         run: node scripts/verify-public-release-tree.mjs
+
+  trust12-anchor:
+    name: TRUST 1.2 anchor pins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.14.0
+      - name: Require the anchor as an ancestor and the anchored files byte for byte
+        run: node scripts/verify-trust12-anchor.mjs
+      - name: Exercise the anchor comparison negatives
+        run: node scripts/verify-trust12-anchor.mjs --self-test
 
   required:
     name: required
     if: ${{ always() }}
-    needs: [implementation, sdk-and-package, release-identity]
+    needs: [implementation, sdk-and-package, release-identity, trust12-anchor]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -171,7 +186,9 @@ jobs:
           IMPLEMENTATION_RESULT: ${{ needs.implementation.result }}
           SDK_RESULT: ${{ needs.sdk-and-package.result }}
           IDENTITY_RESULT: ${{ needs.release-identity.result }}
+          ANCHOR_RESULT: ${{ needs.trust12-anchor.result }}
         run: |
           test "$IMPLEMENTATION_RESULT" = success
           test "$SDK_RESULT" = success
           test "$IDENTITY_RESULT" = success
+          test "$ANCHOR_RESULT" = success
