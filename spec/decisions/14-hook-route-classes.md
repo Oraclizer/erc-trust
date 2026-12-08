@@ -5,11 +5,13 @@ Status: retired on `main`. It was accepted at the TRUST 1.2 anchor commit
 commit and changes no source or runtime. The Hook runtimes were removed from `main` after that
 commit; the record below describes the anchor commit.
 
-The route inventory (`scripts/trust12/tail-preparation/route_inventory_v2.py`) reads this record as
-the normative class source of the Hook runtimes while the status line above starts with an
-accepted status. The machine table is generated from this record into
-`spec/generated/hook-route-classes-v1.json` by `route_inventory_v2.py render-classes`, and the
-route inventory fails when the table and this record disagree.
+At the anchor commit, the route inventory (`scripts/trust12/tail-preparation/route_inventory_v2.py`)
+reads this record as the normative class source of the Hook runtimes while the status line starts
+with an accepted status, `route_inventory_v2.py render-classes` generates the machine table from
+this record, and the route inventory fails when the table and this record disagree. The machine
+table is kept at the anchor commit
+([hook-route-classes-v1.json at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/spec/generated/hook-route-classes-v1.json))
+and is not in later trees.
 
 ## Decision
 

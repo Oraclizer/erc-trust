@@ -145,8 +145,10 @@ as a workflow artifact and never writes the anchor receipt. One mutant build
 takes about a minute on a current workstation, so a full run takes about an
 hour. The committed receipt `evidence/mutation-results.json` is the receipt
 of the TRUST 1.2 anchor commit, so the binding test compares it with the
-campaign of that commit, and every anchor fault that the current campaign no
-longer declares must target a file that is no longer tracked. To run it locally on Windows with Foundry in WSL, use
+campaign of that commit. Every fault that the current campaign keeps from
+that campaign must equal its anchor definition, new faults take new
+identifiers, and every anchor fault that the current campaign no longer
+declares must target a file that is no longer tracked. To run it locally on Windows with Foundry in WSL, use
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mutations.ps1 -UseWslForge -OutputPath <path outside the repository>`;
 on Linux with PowerShell 7, run
 `pwsh -NoProfile -File scripts/run-mutations.ps1 -OutputPath <path outside the repository>`,
@@ -160,7 +162,10 @@ checks them on every change. The ledger of this tree is
 `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`. The
 ledger of the anchor commit keeps its bytes, and the verifier requires the
 rows of this ledger to be its rows without the retired rows of the ERC-3643
-Partial adapter and profile governor.
+Partial adapter and profile governor. Each kept row must equal its anchor row
+except for citations of targets that are no longer in this tree; any other
+change to a kept row is listed in that row's `amended` field with the field
+path and the reason.
 
 ### Bytecode-level evidence
 
@@ -247,9 +252,9 @@ The candidate 2 Certora entrypoints are preserved as history under
 anchor commit is
 [ERC3643Partial.conf at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/certora/ERC3643Partial.conf),
 and this tree has no Certora configuration. The KEVM harness is
-`implementation/kontrol/TrustTokenKontrolTest.t.sol`. Certora rules for the
-frozen source and the KEVM harness run at the Last Call freeze, not on each
-pull request.
+`implementation/kontrol/TrustTokenKontrolTest.t.sol`. No workflow runs
+Certora or the KEVM harness, and the Certora and Kontrol receipts in this
+tree are those of the anchor commit.
 
 ## Pull Request requirements
 

@@ -5,23 +5,30 @@
 - Remove the ERC-3643 references from `main`: the Partial adapter with its
   governor, the TRUST 1.2 hook development reference, their tests and
   fixtures, the Certora harness, the onboarding theory, the T-REX 4.1.3
-  preparation and checks, and the ERC-3643 profile architecture figure. They
-  remain at the TRUST 1.2 anchor commit
-  af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8, whose records and receipts keep
-  their bytes and whose replay still rebuilds and checks them. The mutation
-  campaign keeps its 60 native faults; the binding test and the release
-  verifier compare the anchor receipt with the campaign of the anchor commit,
-  and every anchor fault the campaign no longer declares must target a file
-  that is no longer tracked. The obligation ledger of the current tree,
+  preparation and checks, the ERC-3643 profile architecture figure, and the
+  machine table of the retired Hook route class record. They remain at the
+  TRUST 1.2 anchor commit af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8, whose
+  records and receipts keep their bytes; the anchor replay rebuilds them
+  there, reproduces their runtimes, and re-verifies their recorded receipts.
+  The mutation campaign keeps its 60 native faults. The binding test and the
+  release verifier compare the anchor receipt with the campaign of the anchor
+  commit, require every fault the campaign keeps to equal its definition in
+  that campaign (only new identifiers may be added), and require every anchor
+  fault the campaign no longer declares to target a file that is no longer
+  tracked; the release verifier compares a successor receipt with the current
+  campaign. The obligation ledger of the current tree,
   `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`,
   keeps the 53 native and shared rows of the anchor ledger, which stays
-  unchanged as the anchor record, and the ledger verifier requires every
-  other anchor row to be a retired adapter or governor row. The link check
-  reads the path names in the anchor records against the tree of the anchor
-  commit, and the public-surface check requires that no source outside the
-  generated kernel copy uses an ERC-3643 profile identifier. The kernel still
-  defines the ERC-3643 profile identifiers; no endpoint in this tree reports
-  them, and its status text now names only the native endpoint.
+  unchanged as the anchor record. The ledger verifier requires every other
+  anchor row to be a retired adapter or governor row, and every kept row to
+  equal its anchor row except for citations of removed targets and the fields
+  that the row declares as amended, each with its reason. The link check reads
+  the path names in the anchor records against the tree of the anchor commit,
+  and the public-surface check requires that no source outside the generated
+  kernel copy uses an ERC-3643 profile identifier by its name, its value, or
+  the string it hashes. The kernel still defines the ERC-3643 profile
+  identifiers; no endpoint in this tree reports them, and its status text now
+  names only the native endpoint.
 
 - Tighten the consultation gas floor of the native token. Binding a
   dependency now reads its code identifier before its configuration, as every

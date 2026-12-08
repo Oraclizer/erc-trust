@@ -7,6 +7,10 @@
 > `obligation-ledger-summary-v3.json`), and its lane-by-lane status is
 > `evidence/current-profile-release-index-v3.json`; see
 > `verification-summary.md` for the successor results.
+>
+> Scope: the ledger of the current tree is
+> `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`, and
+> the ledger named above is the unchanged ledger of the TRUST 1.2 anchor commit.
 
 Candidate: `0.1.0-candidate.2`
 

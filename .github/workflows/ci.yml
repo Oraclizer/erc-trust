@@ -18,10 +18,11 @@ concurrency:
 # evidence is bound to its anchor commit (evidence/trust12-anchor-v1.json): every change only
 # checks that the anchor is an ancestor and that the anchored files keep their bytes, and the
 # TRUST 1.2 gate is replayed on the anchor by trust12-anchor.yml (manual dispatch and candidate
-# tags). Bytecode-level evidence (runtime bridge, runtime binding, deterministic build, Kontrol,
-# Certora) is regenerated once, for the frozen source, at the Last Call freeze. Before that, the
-# recorders and verifiers are extended to write and read successor receipts under
-# evidence/successor/; release.yml then checks the frozen source on the candidate tag.
+# tags). Bytecode-level evidence (runtime bridge, runtime binding, deterministic build, Kontrol)
+# is regenerated once, for the frozen source, at the Last Call freeze. Before that, the recorders
+# and verifiers are extended to write and read successor receipts under evidence/successor/;
+# release.yml then checks the frozen source on the candidate tag. This tree has no Certora
+# configuration, and the committed Certora receipt is the receipt of the TRUST 1.2 anchor commit.
 
 permissions:
   contents: read

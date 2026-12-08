@@ -12,10 +12,10 @@
   "summary": {
     "removedFiles": 613,
     "removedBytes": 27687711,
-    "retainedFiles": 1169,
-    "retainedBytesExcludingManifest": 28009178,
-    "successorFilesAdded": 359,
-    "successorBytesAdded": 12734182
+    "retainedFiles": 1168,
+    "retainedBytesExcludingManifest": 28017479,
+    "successorFilesAdded": 358,
+    "successorBytesAdded": 12742483
   },
   "claimBoundary": "This successor accounts for the repaired candidate's retained public tree while preserving the version-1 archive removal set byte-for-byte. It does not rewrite historical removal dispositions or imply a GitHub Release, deployment, audit, or production claim."
 }

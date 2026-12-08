@@ -54,7 +54,7 @@ and operations require separate evidence.
 | TRUST 1.2 anchor receipts (Foundry, mutation, Isabelle, Kontrol) | `evidence/foundry-results-v3.json`, `evidence/mutation-results.json`, `evidence/isabelle-results-v3.json`, `evidence/kontrol-results-v3.json`, recorded at the anchor commit by the tracked recorder scripts and kept byte for byte; receipts for later source go into a `successor/` folder under `evidence/` |
 | Superseded candidate 2 formal artifacts | `evidence/candidate-2/formal/` |
 | Successor runtime binding (two layers) | `evidence/runtime-binding-v3.json`; `evidence/runtime-binding-v3/`; `scripts/generate-runtime-binding-v3.mjs`; `scripts/verify-runtime-binding-v3.mjs` |
-| Successor deterministic build (three runtimes) | `evidence/deterministic-build.json` (schema v3) |
+| Deterministic build of the TRUST 1.2 anchor commit (three runtimes) | `evidence/deterministic-build.json` (schema v3), kept byte for byte; a receipt for later source goes into a `successor/` folder under `evidence/` |
 | Independent specification-only reproduction | `evidence/independent-reproduction-v3.json`; `scripts/independent-reproduction-v3.mjs` |
 | Historical candidate 2 end-to-end evidence map | `evidence/candidate-2/end-to-end-refinement/README.md` |
 | Historical candidate 2 semantic decision | `evidence/candidate-2/end-to-end-refinement/semantic-alignment-decision.md` |
@@ -213,11 +213,13 @@ Kontrol run. The ledger verifier requires the applicable receipts once they
 exist and reports pending rows until then.
 
 The runtime identity of the successor is bound by three receipts
-(`spec/decisions/11-runtime-assurance.md`): the deterministic build of all three
-runtimes, the release manifest, and the two-layer runtime binding
+(`spec/decisions/11-runtime-assurance.md`): the deterministic build, the
+release manifest, and the two-layer runtime binding
 `evidence/runtime-binding-v3.json`, whose second layer recompiles the exact
 sources under the pinned compiler and requires the six semantic projections to
-match the artifacts. An independent, specification-only implementation
+match the artifacts. The committed deterministic build and runtime binding are
+the receipts of the TRUST 1.2 anchor commit and cover its three runtimes; the
+release manifest binds the native runtime of this tree. An independent, specification-only implementation
 reproduces the conformance vectors (`evidence/independent-reproduction-v3.json`).
 None of this discharges the runtime link; it fixes which bytes the open
 obligation is about.
@@ -243,9 +245,14 @@ freeze:
 Replay:
 
 ```bash
-node scripts/verify-runtime-binding-v3.mjs --replay
 node scripts/independent-reproduction-v3.mjs --vectors vectors/conformance-v2.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v2.json --abi spec/generated/kernel-v2-abi.json --out independent.json
 ```
+
+The runtime binding replay (`node scripts/verify-runtime-binding-v3.mjs --replay`)
+also reads the compiled ERC-3643 profile contracts of the anchor commit, which
+are not in this tree; it runs on the anchor commit through
+`bash scripts/replay-trust12-anchor.sh` and, for the frozen source, at the Last
+Call freeze.
 
 The full replay of the successor from a clean checkout is:
 
@@ -261,12 +268,20 @@ FOUNDRY_PROFILE=kontrol kontrol prove --foundry-project-root . --schedule CANCUN
   --match-test <exact-proof-name>
 
 node scripts/generate-normative-kernel.mjs --check
-node scripts/generate-runtime-bridge-v2.mjs --check
 node scripts/verify-obligation-ledger-v3.mjs
-node scripts/generate-runtime-binding-v3.mjs --check
-node scripts/verify-runtime-binding-v3.mjs --replay
 node scripts/verify-current-profile-release-v3.mjs
 node scripts/verify-release.mjs
+```
+
+The bytecode-level commands below also read the ERC-3643 profile contracts of
+the anchor commit, which are not in this tree. They are Last Call freeze
+commands: they run on the anchor commit through the anchor replay and, for the
+frozen source, at the freeze.
+
+```text
+node scripts/generate-runtime-bridge-v2.mjs --check
+node scripts/generate-runtime-binding-v3.mjs --check
+node scripts/verify-runtime-binding-v3.mjs --replay
 ```
 
 The deterministic build (`scripts/check-deterministic-build.ps1`) and the

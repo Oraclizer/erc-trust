@@ -100,6 +100,9 @@ stronger.
 - Any change to the kernel schema, the compiled artifacts, the storage layout, or a cited
   theorem reopens the ledger: the generator check, the ledger verifier, and the Isabelle
   build fail until the ledger is regenerated and every row is re-examined.
-- The runtime assurance change binds the deterministic build of all three runtimes to the
-  bridge and the ledger summary; until then the lane `obligationLedger` of the successor
-  index is pending on that binding, not on the ledger itself.
+- At the TRUST 1.2 anchor commit, the runtime assurance change binds the deterministic build
+  of all three runtimes (the native token, the ERC-3643 profile adapter, and the profile
+  governor) to the bridge and the ledger summary. In this tree, which has the native token
+  only, the lane `obligationLedger` of the successor index is pending on a deterministic build
+  receipt that binds the current source to the runtime the bridge records, not on the ledger
+  itself.
