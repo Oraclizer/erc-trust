@@ -48,12 +48,12 @@ and operations require separate evidence.
 | Isabelle/Solidity applicability | `evidence/isabelle-solidity-applicability.md` |
 | Successor obligation ledger (kernel version 2) | `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for this tree; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
 | Obligation ledger of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for byte; it also has the rows of the ERC-3643 Partial adapter and governor of that commit |
-| Successor runtime bridge | `evidence/end-to-end-refinement/runtime-bridge-v2/`; `formal/isabelle/ERC_TRUST/TRUST_Runtime_Bridge_Generated.thy`; `formal/kevm/generated/trust-runtime-bridge.k` |
+| Runtime bridge generated from the three runtimes of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/runtime-bridge-v2/`; `formal/isabelle/ERC_TRUST/TRUST_Runtime_Bridge_Generated.thy`; `formal/kevm/generated/trust-runtime-bridge.k`; regenerated for the frozen source at the Last Call freeze |
 | Successor lane index | `evidence/current-profile-release-index-v3.json` under `evidence/evidence-mode.json`, written and checked by `scripts/verify-current-profile-release-v3.mjs` |
 | TRUST 1.2 anchor | `evidence/trust12-anchor-v1.json`; every change runs `scripts/verify-trust12-anchor.mjs`; the TRUST 1.2 gate is replayed on the anchor commit by `scripts/replay-trust12-anchor.sh` |
 | TRUST 1.2 anchor receipts (Foundry, mutation, Isabelle, Kontrol) | `evidence/foundry-results-v3.json`, `evidence/mutation-results.json`, `evidence/isabelle-results-v3.json`, `evidence/kontrol-results-v3.json`, recorded at the anchor commit by the tracked recorder scripts and kept byte for byte; receipts for later source go into a `successor/` folder under `evidence/` |
 | Superseded candidate 2 formal artifacts | `evidence/candidate-2/formal/` |
-| Successor runtime binding (two layers) | `evidence/runtime-binding-v3.json`; `evidence/runtime-binding-v3/`; `scripts/generate-runtime-binding-v3.mjs`; `scripts/verify-runtime-binding-v3.mjs` |
+| Runtime binding of the TRUST 1.2 anchor commit (two layers, three runtimes) | `evidence/runtime-binding-v3.json` and `evidence/runtime-binding-v3/`, kept byte for byte; written and checked by `scripts/generate-runtime-binding-v3.mjs` and `scripts/verify-runtime-binding-v3.mjs`, which run on the anchor commit through the anchor replay and, for the frozen source, at the Last Call freeze |
 | Deterministic build of the TRUST 1.2 anchor commit (three runtimes) | `evidence/deterministic-build.json` (schema v3), kept byte for byte; a receipt for later source goes into a `successor/` folder under `evidence/` |
 | Independent specification-only reproduction | `evidence/independent-reproduction-v3.json`; `scripts/independent-reproduction-v3.mjs` |
 | Historical candidate 2 end-to-end evidence map | `evidence/candidate-2/end-to-end-refinement/README.md` |
@@ -131,7 +131,7 @@ therefore kept at three levels:
 | --- | --- | --- |
 | Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors and definition binding, the full mutation campaign when a change touches its inputs, SDK, vector, kernel, and receipt-schema determinism, the specification-only reproduction, the obligation ledger and its rendered summary, the Isabelle session catalog (this workflow), the lane index, and the public surface, link, and hygiene checks | Every pull request and main push; `required` and `Proofs` are the merge-blocking checks, and the license and release identity checks run in the separate Release identity workflow |
 | TRUST 1.2 anchor | `scripts/replay-trust12-anchor.sh` checks out commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` into a detached worktree and runs that commit's own scripts: the build must reproduce the anchor runtimes (native runtime SHA-256 `b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1`, 20,043 bytes), and the TRUST 1.2 ledger, policy, runtime binding replay, obligation ledger, lane index, and required evidence controls must pass unchanged | Manual dispatch of `.github/workflows/trust12-anchor.yml` and every candidate release tag |
-| Last Call freeze | Deterministic build receipt, runtime bridge and its generated theory, two-layer runtime binding, Kontrol, Certora, and a committed mutation campaign receipt for the frozen source, written as successor receipts into a `successor/` folder under `evidence/` | Once per freeze. Only the lane index and the release verifier read that folder today; the receipt recorders, the runtime binding generator and verifier, the obligation ledger verifier, and the frozen expectations are first extended to write and read it. The candidate release workflow then requires every lane to pass |
+| Last Call freeze | Deterministic build receipt, runtime bridge and its generated theory, two-layer runtime binding, Kontrol, and a committed mutation campaign receipt for the frozen source, written as successor receipts into a `successor/` folder under `evidence/`; this tree has no Certora configuration, and the committed Certora receipt is that of the anchor commit | Once per freeze. Only the lane index and the release verifier read that folder today; the receipt recorders, the runtime binding generator and verifier, the obligation ledger verifier, and the frozen expectations are first extended to write and read it. The candidate release workflow then requires every lane to pass |
 
 Every change also runs `scripts/verify-trust12-anchor.mjs`: the anchor commit
 must be an ancestor of `HEAD`, and every file under `evidence/trust12/` and
@@ -190,18 +190,18 @@ refinement-complete wording applies to the successor. Replay from the
 repository root:
 
 ```bash
-forge build
-node scripts/generate-runtime-bridge-v2.mjs --check
 node scripts/verify-obligation-ledger-v3.mjs
 ```
 
-These commands verify the anchors and the rendered artifacts. The ledger
+This command verifies the anchors and the rendered artifacts. The ledger
 verifier runs on every change: it requires every anchor the ledger cites to
 resolve in the current tree and the rendered summary and closure record to
 match the current receipts, so a change to implementation sources re-renders
 them with `node scripts/verify-obligation-ledger-v3.mjs --write` in the same
-change. The runtime bridge check belongs to the bytecode-level layer: the anchor
-replay (`scripts/replay-trust12-anchor.sh`) runs it on the TRUST 1.2 anchor
+change. The runtime bridge check (`node scripts/generate-runtime-bridge-v2.mjs --check`
+after `forge build`) belongs to the bytecode-level layer and also reads the
+ERC-3643 profile contracts of the anchor commit, which are not in this tree: the
+anchor replay (`scripts/replay-trust12-anchor.sh`) runs it on the TRUST 1.2 anchor
 commit, and the candidate release workflow runs it on the source frozen for
 Last Call. Between freezes the generated bridge theory describes the anchor
 runtime and is not regenerated; the Proofs workflow builds it, and the
@@ -284,11 +284,14 @@ node scripts/generate-runtime-binding-v3.mjs --check
 node scripts/verify-runtime-binding-v3.mjs --replay
 ```
 
-The deterministic build (`scripts/check-deterministic-build.ps1`) and the
-mutation campaign (`scripts/run-mutations.ps1`) run on Windows with a WSL
-Foundry and write their receipts from the committed tree; the Isabelle
-receipt is written from the Proofs workflow run by
-`scripts/record-isabelle-results-v3.mjs`.
+The mutation campaign (`scripts/run-mutations.ps1`) runs on Windows with a WSL
+Foundry or on Linux with PowerShell 7 and writes its receipt from the committed
+tree; the Isabelle receipt is written from the Proofs workflow run by
+`scripts/record-isabelle-results-v3.mjs`. The deterministic build recorder
+(`scripts/check-deterministic-build.ps1`) also reads the compiled ERC-3643
+profile contracts of the anchor commit, which are not in this tree, so it is a
+Last Call freeze command, run after the freeze procedure in `CONTRIBUTING.md`
+replaces the subjects it names.
 
 The sections that follow describe the shipped `0.1.0-candidate.2` package and
 its historical evidence; their numbers are candidate 2 measurements, not

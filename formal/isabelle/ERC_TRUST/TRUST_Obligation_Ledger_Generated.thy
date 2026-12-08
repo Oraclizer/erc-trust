@@ -8,7 +8,7 @@ theory TRUST_Obligation_Ledger_Generated
 begin
 
 definition obligation_ledger_sha256 :: string where
-  "obligation_ledger_sha256 = ''c74b2c9a92df8203cc769684866c4211688fe7f2375d92af783cfe9b843adf6b''"
+  "obligation_ledger_sha256 = ''d3adecce396acb3f2910dceb61f16557fac7c1e6731e3f4cb72cbbb39aca0ca9''"
 
 definition obligation_ledger_bridge_schema_sha256 :: string where
   "obligation_ledger_bridge_schema_sha256 = ''8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6''"

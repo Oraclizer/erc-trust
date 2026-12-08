@@ -30,14 +30,16 @@ stronger.
    reason-401 stutter; receipt observations consume actual restriction values;
    and resynchronisation only raises the upstream frozen amount toward the owned
    target.
-3. The generated bridge is regenerated for the three successor runtimes by
+3. At the TRUST 1.2 anchor commit the generated bridge was regenerated for the three runtimes
+   of that commit (the native token, the ERC-3643 profile adapter, and the profile governor) by
    `scripts/generate-runtime-bridge-v2.mjs` from the compiled artifacts and the kernel
    schema. It binds the runtime template hashes, every selector with its route class, the
    storage layouts, the typed error selectors, the event topics, and the fixed-width guard
    positions of the typed commands. It classifies every selector or fails; a selector outside
    the classification falls through the compiler dispatcher and is the unclassified generic
-   input of the model. Continuous integration runs the generator in check mode after the
-   build, so the bridge cannot drift from the artifacts.
+   input of the model. The anchor replay runs the generator in check mode on that commit, and
+   the candidate release workflow runs it on the frozen source; between freezes the bridge
+   describes the anchor runtimes and is not regenerated.
 4. The central obligation ledger carries one row per load-bearing abstract condition of each
    endpoint: `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for the
    current tree, and `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for

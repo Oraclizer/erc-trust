@@ -88,7 +88,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-          "sha256": "c04785eb0021b095a59b2cd13bc62d6df2108b94a2db15dae974f26431e96a51"
+          "sha256": "6a7a9a0ff0b9f1067df647a06bc3c7f36f980258709fca6cb93a53420238ed12"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Out_Of_Spec_Refinement.thy",
@@ -200,7 +200,7 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "e2ce988518903f5168cab4e5b992869e4aa1b5de381b934914dc1532f9676faa",
+      "rootSha256": "2e30df69b24d441e74ce3c7cd70af79ac5017a0aaa3e279eb9c5e9b09e38c3ed",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"

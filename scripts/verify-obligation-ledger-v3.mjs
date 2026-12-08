@@ -10,7 +10,9 @@
 // native and shared rows: this script requires the two ledgers to have the
 // same rows except retired rows of those two endpoints, and every kept row to
 // equal its anchor row except for citations of targets that are no longer in
-// this tree and the fields the row declares as amended.
+// this tree and the fields the row declares as amended. The assumptions of the
+// two ledgers are the same, each equal to its anchor assumption except for the
+// fields it declares as amended.
 //
 // Every ledger row names one load-bearing abstract condition and the four
 // pieces of evidence that connect it to the final code: the exact source
@@ -264,17 +266,18 @@ function fieldParent(object, segments) {
   return isObject(current) ? current : undefined;
 }
 
-// Applies one declared amendment to the expected row; returns the reason it is invalid, or null.
-function applyAmendment(expected, actual, field) {
+// Applies one declared amendment to the expected entry (a row or an assumption); returns the
+// reason it is invalid, or null.
+function applyAmendment(kind, expected, actual, field) {
   const segments = fieldSegments(field);
   const key = segments.at(-1);
   const expectedParent = fieldParent(expected, segments.slice(0, -1));
   const actualParent = fieldParent(actual, segments.slice(0, -1));
-  if (expectedParent === undefined || actualParent === undefined) return "is not a field of both rows";
+  if (expectedParent === undefined || actualParent === undefined) return `is not a field of both ${kind}s`;
   const before = Object.hasOwn(expectedParent, key) ? expectedParent[key] : undefined;
   const after = Object.hasOwn(actualParent, key) ? actualParent[key] : undefined;
-  if (before === undefined && after === undefined) return "names no field of either row";
-  if (sameValue(before, after)) return "is equal to the anchor row";
+  if (before === undefined && after === undefined) return `names no field of either ${kind}`;
+  if (sameValue(before, after)) return `is equal to the anchor ${kind}`;
   if (Array.isArray(expectedParent) && (before === undefined || after === undefined)) {
     return "adds or removes an array entry; declare the whole list instead";
   }
@@ -299,17 +302,16 @@ function firstDifference(left, right, path) {
   return path;
 }
 
-function keptRowFailures(anchorRow, row) {
+// Compares a kept entry with its anchor entry. `expected` is the anchor entry after the
+// differences the rule allows without a declaration (for a row, the retired citations dropped);
+// the entry's own `amended` list declares every other difference.
+function declaredAmendmentFailures(kind, expected, entry) {
   const problems = [];
-  const expected = structuredClone(anchorRow);
-  for (const list of citationLists) {
-    if (Array.isArray(expected[list])) expected[list] = expected[list].filter((entry) => !retiredCitation(list, entry));
-  }
-  const actual = structuredClone(row);
+  const actual = structuredClone(entry);
   delete actual.amended;
-  const amended = row.amended ?? [];
-  if (!Array.isArray(amended) || (row.amended !== undefined && amended.length === 0)) {
-    problems.push(`row ${row.id}: amended must be a nonempty list of declared amendments`);
+  const amended = entry.amended ?? [];
+  if (!Array.isArray(amended) || (entry.amended !== undefined && amended.length === 0)) {
+    problems.push(`${kind} ${entry.id}: amended must be a nonempty list of declared amendments`);
   }
   const fields = new Set();
   for (const amendment of Array.isArray(amended) ? amended : []) {
@@ -317,19 +319,46 @@ function keptRowFailures(anchorRow, row) {
     if (!isObject(amendment) || Object.keys(amendment).sort().join(",") !== "field,reason"
       || typeof field !== "string" || !/^[A-Za-z][A-Za-z0-9]*(?:\.(?:\d+|[A-Za-z][A-Za-z0-9]*))*$/.test(field)
       || typeof amendment.reason !== "string" || amendment.reason.trim().length === 0) {
-      problems.push(`row ${row.id}: a declared amendment needs exactly a dotted field path and a reason`);
+      problems.push(`${kind} ${entry.id}: a declared amendment needs exactly a dotted field path and a reason`);
       continue;
     }
     if (["id", "amended"].includes(field.split(".")[0]) || fields.has(field)) {
-      problems.push(`row ${row.id}: field ${field} cannot be declared as amended here`);
+      problems.push(`${kind} ${entry.id}: field ${field} cannot be declared as amended here`);
       continue;
     }
     fields.add(field);
-    const invalid = applyAmendment(expected, actual, field);
-    if (invalid !== null) problems.push(`row ${row.id}: declared amendment of ${field} ${invalid}`);
+    const invalid = applyAmendment(kind, expected, actual, field);
+    if (invalid !== null) problems.push(`${kind} ${entry.id}: declared amendment of ${field} ${invalid}`);
   }
   if (!sameValue(expected, actual)) {
-    problems.push(`row ${row.id} differs from its anchor row at ${firstDifference(expected, actual, row.id)} without a declared amendment`);
+    problems.push(`${kind} ${entry.id} differs from its anchor ${kind} at ${firstDifference(expected, actual, entry.id)} without a declared amendment`);
+  }
+  return problems;
+}
+
+function keptRowFailures(anchorRow, row) {
+  const expected = structuredClone(anchorRow);
+  for (const list of citationLists) {
+    if (Array.isArray(expected[list])) expected[list] = expected[list].filter((entry) => !retiredCitation(list, entry));
+  }
+  return declaredAmendmentFailures("row", expected, row);
+}
+
+// The assumptions of this ledger are the assumptions of the anchor ledger, with the same
+// identifiers, each equal to its anchor assumption except for the fields it declares in its own
+// `amended` list. The narrative fields of the ledger (purpose, closure, state identity) are not
+// compared.
+function assumptionSuccessionFailures(anchorAssumptions, assumptions) {
+  const problems = [];
+  const anchorById = new Map(anchorAssumptions.map((assumption) => [assumption.id, assumption]));
+  const keptIds = new Set(assumptions.map((assumption) => assumption.id));
+  for (const assumption of assumptions) {
+    const anchorAssumption = anchorById.get(assumption.id);
+    if (anchorAssumption === undefined) problems.push(`assumption ${assumption.id} is not an assumption of the anchor ledger`);
+    else problems.push(...declaredAmendmentFailures("assumption", structuredClone(anchorAssumption), assumption));
+  }
+  for (const assumption of anchorAssumptions) {
+    if (!keptIds.has(assumption.id)) problems.push(`anchor assumption ${assumption.id} is missing`);
   }
   return problems;
 }
@@ -353,9 +382,25 @@ function successionFailures(anchorRows, rows) {
 
 const retiredRows = anchorLedger.rows.filter((row) => !ledger.rows.some((kept) => kept.id === row.id));
 for (const problem of successionFailures(anchorLedger.rows, ledger.rows)) fail(`anchor ledger succession: ${problem}`);
+const anchorAssumptions = Array.isArray(anchorLedger.assumptions) ? anchorLedger.assumptions : [];
+const ledgerAssumptions = Array.isArray(ledger.assumptions) ? ledger.assumptions : [];
+for (const problem of assumptionSuccessionFailures(anchorAssumptions, ledgerAssumptions)) {
+  fail(`anchor ledger succession: ${problem}`);
+}
 // Negative controls of the comparison, on copies of this ledger: a dropped kept row, an added row,
-// a positive test removed without a declared amendment, and a narrative field changed without a
-// declared amendment are each reported for the row they touch.
+// a positive test removed without a declared amendment, a narrative field of a row changed without
+// a declared amendment, and an assumption statement changed without a declared amendment are each
+// reported for the entry they touch.
+{
+  const plain = ledgerAssumptions.find((assumption) => assumption.amended === undefined);
+  const restated = ledgerAssumptions.map((assumption) => (assumption === plain
+    ? { ...structuredClone(assumption), statement: `${assumption.statement} (changed)` }
+    : assumption));
+  if (plain === undefined
+    || !assumptionSuccessionFailures(anchorAssumptions, restated).some((problem) => problem.includes(`${plain.id} `))) {
+    fail("anchor ledger succession control: an assumption statement changed without a declared amendment was not reported");
+  }
+}
 {
   const reports = (rows, id) => successionFailures(anchorLedger.rows, rows).some((problem) => problem.includes(`${id} `));
   const replaced = (target, change) => ledger.rows.map((row) => (row === target ? change(structuredClone(row)) : row));
@@ -669,6 +714,8 @@ const summary = {
     retiredRows: retiredRows.map((row) => row.id),
     amendedFields: ledger.rows.filter((row) => row.amended !== undefined)
       .map((row) => ({ id: row.id, fields: row.amended.map((amendment) => amendment.field) })),
+    amendedAssumptions: ledgerAssumptions.filter((assumption) => assumption.amended !== undefined)
+      .map((assumption) => ({ id: assumption.id, fields: assumption.amended.map((amendment) => amendment.field) })),
   },
   bridgeSchema: { path: paths.bridgeSchema, sha256: bridgeSchemaSha256 },
   runtimeTemplateSha256: runtimeSha256,

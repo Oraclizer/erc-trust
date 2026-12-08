@@ -26,17 +26,21 @@ What exists today for the successor runtimes is the first arrow (the Isabelle se
 decision 10). The second arrow is
 the locale assumption `pinned_runtime_refinement.runtime_link` in
 `TRUST_End_To_End_Composition.thy`; it is not discharged. The four bounded Kontrol proofs
-under `implementation/kontrol/` are instances of it on the native runtime; their receipt is
-`evidence/kontrol-results-v3.json`, written by `scripts/record-kontrol-results-v3.mjs` from
-the committed tree and absent while the kontrol lane is pending in the successor index. They
-are not the KEVM program.
+under `implementation/kontrol/` are instances of it on the native runtime; their receipt,
+`evidence/kontrol-results-v3.json`, was written by `scripts/record-kontrol-results-v3.mjs` on
+the native runtime of the TRUST 1.2 anchor commit and keeps its bytes, and the kontrol lane of
+the successor index is pending for source that differs from that commit. They are not the
+KEVM program.
 
 The candidate 2 KEVM claim specifications, row bundles, reusable claims, runner scripts, and
 generated bridges were bound to the candidate 2 runtime template and the version 1 kernel.
 They are preserved byte for byte under `evidence/candidate-2/formal/kevm/` and are not inputs
 for the successor.
 
-Regenerate and check the bridge from the repository root after `forge build`:
+The bridge generator also reads the compiled ERC-3643 profile contracts of the TRUST 1.2
+anchor commit, which are not in this tree, so the commands below are Last Call freeze
+commands. The check runs on the anchor commit through `bash scripts/replay-trust12-anchor.sh`;
+for the frozen source, both run from the repository root after `forge build` at the freeze.
 
 ```bash
 node scripts/generate-runtime-bridge-v2.mjs

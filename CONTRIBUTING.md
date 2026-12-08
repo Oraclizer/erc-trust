@@ -165,13 +165,16 @@ rows of this ledger to be its rows without the retired rows of the ERC-3643
 Partial adapter and profile governor. Each kept row must equal its anchor row
 except for citations of targets that are no longer in this tree; any other
 change to a kept row is listed in that row's `amended` field with the field
-path and the reason.
+path and the reason. The assumptions of this ledger are those of the anchor
+ledger under the same rule: each keeps its anchor content unless its own
+`amended` field lists the change.
 
 ### Bytecode-level evidence
 
 The deterministic build receipt, the runtime bridge and its generated theory,
-the two-layer runtime binding, Kontrol, and Certora bind exact compiled bytes.
-A pull request does not regenerate them. While a change leaves a lane's inputs
+the two-layer runtime binding, and Kontrol bind exact compiled bytes, and so
+does the Certora receipt of the anchor commit; this tree has no Certora
+configuration. A pull request does not regenerate them. While a change leaves a lane's inputs
 identical to the anchor inputs, the lane inherits the anchor receipt;
 otherwise the lane index `evidence/current-profile-release-index-v3.json`
 reports it as PENDING. When your change moves a lane, rewrite the index with
