@@ -46,10 +46,13 @@ value, or cannot be verified within the project boundary.
 Use the versions pinned in
 [`evidence/release-manifest.json`](evidence/release-manifest.json): Foundry
 `1.7.1` (Solidity `0.8.36` through `foundry.toml`), Node.js `24.14.0` with pnpm
-`11.9.0`, Python 3.12 or later, and PowerShell 7 for the mutation preflight.
+`11.9.0`, Python 3.12 or later, and PowerShell for the mutation runner.
 Isabelle2025-2 is needed only to rebuild the proofs locally; the `Proofs`
 workflow builds them on every pull request. Clone with the full Git history:
-one check compares files with an earlier commit. No other tool, account, or
+two checks read earlier commits (the TRUST 1.2 anchor check reads commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, and the runtime identity check reads
+the Partial adapter and governor sources at commit
+`43354ca55ba417a50f971bc346c91716a3546dea`). No other tool, account, or
 private service is needed to reproduce the required checks.
 
 ### Checks every pull request runs
@@ -93,6 +96,7 @@ node scripts/verify-release.mjs --mode=pr
 git diff --exit-code -- evidence/release-manifest.json
 node scripts/verify-current-profile-release-v3.mjs
 node scripts/verify-current-profile-release-v3.mjs --self-test
+node scripts/verify-obligation-ledger-v3.mjs
 node scripts/verify-links.mjs
 node scripts/verify-public-surface.mjs
 node scripts/verify-repository-health.mjs
@@ -124,7 +128,7 @@ TRUST 1.2 completion evidence binds commit
 `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, recorded in
 [`evidence/trust12-anchor-v1.json`](evidence/trust12-anchor-v1.json). Do not
 edit, add, or remove anything under `evidence/trust12/` or
-`evidence/runtime-binding-v3/`, or the anchor lane receipts that record lists;
+`evidence/runtime-binding-v3/`, or the anchor lane receipts listed in that record;
 `node scripts/verify-trust12-anchor.mjs` fails on any such change, on a
 history in which the anchor is not an ancestor, and when a public claim
 document stops naming the anchor commit or its claim boundary. The TRUST 1.2 scripts
@@ -136,19 +140,47 @@ temporary worktree and requires its runtimes and TRUST 1.2 checks to be
 reproduced. Maintainers run the same replay with the `TRUST 1.2 anchor replay`
 workflow, and every candidate release tag runs it.
 
+### The mutation campaign and the obligation ledger
+
+Every pull request checks the mutation anchors. When a change touches the
+mutation inputs (`implementation/src`, `implementation/test`, `foundry.toml`,
+`vectors/`, `scripts/run-mutations.ps1`, `scripts/mutation-campaign-v1.json`, or
+`scripts/lib/mutation-campaign.mjs`), the Mutation campaign job also runs all
+121 declared mutations and fails if any of them survives. It keeps its receipt
+as a workflow artifact and never writes the anchor receipt. One mutant build
+takes about a minute on a current workstation, so a full run takes roughly two
+to three hours. To run it locally on Windows with Foundry in WSL, use
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-mutations.ps1 -UseWslForge -OutputPath <path outside the repository>`.
+The tracked runner joins its repository prefix with a Windows separator, so on
+Linux the job runs a copy in which only those path joins are normalized.
+
+When a change touches implementation sources, tests, or anything the
+obligation ledger cites, re-render the ledger summary and the central closure
+record with `node scripts/verify-obligation-ledger-v3.mjs --write` and commit
+them in the same pull request; `node scripts/verify-obligation-ledger-v3.mjs`
+checks them on every change.
+
 ### Bytecode-level evidence
 
-The deterministic build receipt, the runtime bridge and its generated
-theories, the two-layer runtime binding, the obligation ledger renderings,
-Kontrol, and Certora bind exact compiled bytes. A pull request does not
-regenerate them. While a change leaves a lane's inputs identical to the anchor
-inputs, the lane inherits the anchor receipt; otherwise the lane index
-`evidence/current-profile-release-index-v3.json` reports it as PENDING. When
-your change moves a lane, rewrite the index with
-`node scripts/verify-current-profile-release-v3.mjs --write`. Maintainers
-regenerate this layer once, for the source frozen before Last Call, as
-successor receipts in a `successor/` folder under `evidence/`; the candidate
-release workflow then requires every lane to pass. Describe the evidence for a
+The deterministic build receipt, the runtime bridge and its generated theory,
+the two-layer runtime binding, Kontrol, and Certora bind exact compiled bytes.
+A pull request does not regenerate them. While a change leaves a lane's inputs
+identical to the anchor inputs, the lane inherits the anchor receipt;
+otherwise the lane index `evidence/current-profile-release-index-v3.json`
+reports it as PENDING. When your change moves a lane, rewrite the index with
+`node scripts/verify-current-profile-release-v3.mjs --write`. The ERC-3643
+Partial adapter and profile governor sources and runtimes stay pinned by
+`scripts/check-trust12-runtime-identity.py`; changing them belongs to the Last
+Call freeze.
+
+This layer is recorded once, for the source frozen before Last Call. The
+recorders and verifiers do not write or read successor receipts yet: only the
+lane index and the release verifier look in a `successor/` folder under
+`evidence/`. At the freeze the maintainers first extend the receipt recorders,
+the runtime binding generator and verifier, the obligation ledger verifier,
+and the frozen expectations to that folder, then record the receipts,
+including a committed mutation campaign receipt. Only then does the candidate
+release workflow require every lane to pass. Describe the evidence for a
 change whose source differs from the anchor as an abstract model verified and
 bounded implementation evidence.
 

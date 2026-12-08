@@ -35,22 +35,26 @@ surface:
 
 ```bash
 node scripts/generate-normative-kernel.mjs --check
-node scripts/generate-runtime-bridge-v2.mjs --check
-node scripts/verify-obligation-ledger-v3.mjs
-node scripts/generate-runtime-binding-v3.mjs --check
-node scripts/verify-runtime-binding-v3.mjs --replay
-node scripts/verify-current-profile-release-v3.mjs
+forge build
 node scripts/generate-release-manifest.mjs
-node scripts/verify-release.mjs
+node scripts/verify-release.mjs --mode=pr
+node scripts/verify-trust12-anchor.mjs
+node scripts/verify-current-profile-release-v3.mjs
+node scripts/verify-obligation-ledger-v3.mjs
 node scripts/verify-links.mjs
 node scripts/verify-public-surface.mjs
 node scripts/verify-repository-health.mjs
 ```
 
-`forge build --sizes` is a release gate. The three runtimes and their
-EIP-170 margins are bound by the release manifest and the deterministic build
-receipt (`evidence/deterministic-build.json`); any native source change
-requires the full size, test, proof, mutation, and manifest replay.
+`forge build --sizes` is a release gate. The release manifest records the
+runtimes and EIP-170 margins of the current tree; the deterministic build
+receipt (`evidence/deterministic-build.json`) binds those of the TRUST 1.2
+anchor commit. Every change reruns the size gate, the tests, the
+abstract-model proofs, the mutation anchors, the obligation ledger, and the
+manifest, and a change to the mutation inputs reruns the whole mutation
+campaign. The runtime bridge, the runtime binding, and the other
+bytecode-level evidence for changed source are recorded once, at the Last
+Call freeze; [CONTRIBUTING.md](../CONTRIBUTING.md) lists every check.
 
 ## 2. Select and bind a profile
 

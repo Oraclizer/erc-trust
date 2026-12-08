@@ -474,10 +474,11 @@ const mutationBinds = (receipt) => {
   try { return mutationInputMatches(root, receiptRoot, identity.sourceRootSha256); } catch { return false; }
 };
 const mutationDecision = mutationReceipt && bindingDecision("mutation", mutationReceipt, mutationBinds(mutationReceipt), "mutation");
+const mutationOwner = "CI mutation job on every change that touches mutation inputs; the receipt for the frozen source is recorded at the Last Call freeze";
 if (!mutationReceipt) {
-  lanes.mutation = pending("mutation", freezeOwner);
+  lanes.mutation = pending("mutation", mutationOwner);
 } else if (mutationDecision === "pending") {
-  lanes.mutation = anchorPending("mutation", mutationReceipt, freezeOwner);
+  lanes.mutation = anchorPending("mutation", mutationReceipt, mutationOwner);
 } else {
   const mutation = mutationReceipt.data;
   check(mutation.schema === "erc-trust-mutation-result-v2", "mutation receipt schema");

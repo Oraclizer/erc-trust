@@ -145,8 +145,13 @@ not `ERC3643HookFactory`.
   tables for the Native and Partial runtimes, and fails on any selector without a class, any class
   outside the vocabulary, any class whose mutability disagrees with the ABI, and any Hook class
   that differs from its counterpart class.
-- Every change to a Hook runtime ABI reopens this record: the generated table and the route
-  inventory fail until the table is updated.
+- At the TRUST 1.2 anchor commit, every change to a Hook runtime ABI reopens this record: the
+  generated table and the route inventory fail until the table is updated. That check belongs to
+  the TRUST 1.2 evidence and runs on the anchor commit through
+  `scripts/replay-trust12-anchor.sh`. On later trees, the per-change check in
+  `scripts/check-trust12-runtime-identity.py` fails when the Hook adapter's functions drift from
+  the Partial adapter kernel it copies, and the route inventory is rebuilt for the frozen source
+  at the Last Call freeze.
 - The dispositions that rely on construction-only or never-succeeding behavior are executed on a
   factory unit by the tests under `scripts/trust12/tail-preparation/route-dispositions`.
 
