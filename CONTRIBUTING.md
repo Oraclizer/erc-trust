@@ -1,9 +1,10 @@
 # Contributing to ERC-TRUST
 
-ERC-TRUST is a pre-standard research and reference candidate. Contributions
-that improve technical correctness, interoperability, verification,
-reproducibility, and clarity are welcome. Submission does not guarantee
-acceptance or a response within a particular period.
+ERC-TRUST is proposed as ERC-8546, and this repository holds its reference
+implementation and verification evidence. Contributions that improve technical
+correctness, interoperability, verification, reproducibility, and clarity are
+welcome. Submission does not guarantee acceptance or a response within a
+particular period.
 
 Read the [Code of Conduct](CODE_OF_CONDUCT.md), [Security
 policy](SECURITY.md), and [Governance](GOVERNANCE.md) before contributing.
@@ -18,6 +19,7 @@ policy](SECURITY.md), and [Governance](GOVERNANCE.md) before contributing.
 | Potential vulnerability | Private path in `SECURITY.md`, never a public issue |
 | Usage or integration question | `SUPPORT.md` |
 | Large interface or architecture proposal | Issue-first design discussion |
+| Comment on the normative text of the proposal | The [ERC-8546 discussion thread](https://ethereum-magicians.org/t/erc-8546-typed-regulatory-uniformity-for-security-tokens/30634) |
 
 Search open and closed issues before creating a new one. Keep reports narrowly
 scoped and include the exact commit and reproduction.
@@ -42,37 +44,62 @@ value, or cannot be verified within the project boundary.
 ## Development setup
 
 Use the versions pinned in
-[`evidence/release-manifest.json`](evidence/release-manifest.json).
+[`evidence/release-manifest.json`](evidence/release-manifest.json): Foundry
+`1.7.1` (Solidity `0.8.36` through `foundry.toml`), Node.js `24.14.0` with pnpm
+`11.9.0`, Python 3.12 or later, and PowerShell 7 for the mutation preflight.
+Isabelle2025-2 is needed only to rebuild the proofs locally; the `Proofs`
+workflow builds them on every pull request. Clone with the full Git history:
+one check compares files with an earlier commit. No other tool, account, or
+private service is needed to reproduce the required checks.
 
-From the repository root:
+### Checks every pull request runs
+
+The `required` check aggregates the jobs below, and `Proofs` builds the
+Isabelle session catalog. From the repository root, the Foundry job is:
 
 ```bash
 forge fmt --check
-forge build --sizes --skip TrustTokenC
+forge build --sizes
+python3 scripts/prepare-trex-integration.py
+python3 scripts/check-trust12-runtime-identity.py
 FOUNDRY_FUZZ_RUNS=256 FOUNDRY_INVARIANT_RUNS=256 FOUNDRY_INVARIANT_DEPTH=500 forge test -vv
+for kind in inbound initial receipt callback-auth hidden-agent factory-pin; do
+  python3 scripts/check-hook-consumer-removal.py "$kind" > /dev/null
+done
 forge lint
+pwsh ./scripts/run-mutations.ps1 -PreflightOnly
+node scripts/test-mutation-definition-binding.mjs
 ```
 
-Run the SDK lane:
+`prepare-trex-integration.py` downloads the digest-pinned upstream T-REX
+sources once. The SDK, generated-artifact, and repository jobs are:
 
 ```bash
 corepack enable
 corepack prepare pnpm@11.9.0 --activate
 pnpm --dir sdk install --frozen-lockfile --ignore-scripts
 pnpm --dir sdk test
-```
-
-Run the generated-artifact and repository checks after a clean Solidity build:
-
-```bash
+pnpm --dir sdk smoke:package
 node scripts/generate-vectors.mjs
+git diff --exit-code -- vectors/conformance-v1.json
+node scripts/generate-normative-kernel.mjs --check
+node scripts/verify-receipt-schema.mjs
+node scripts/independent-reproduction-v3.mjs --vectors vectors/conformance-v2.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v2.json --abi spec/generated/kernel-v2-abi.json --out /tmp/independent-reproduction-v3.json
+diff -q /tmp/independent-reproduction-v3.json evidence/independent-reproduction-v3.json
+forge build
+node scripts/verify-normative-kernel-solidity.mjs
 node scripts/generate-release-manifest.mjs
-node scripts/verify-release.mjs --mode=full
+node scripts/verify-release.mjs --mode=pr
+git diff --exit-code -- evidence/release-manifest.json
+node scripts/verify-current-profile-release-v3.mjs
+node scripts/verify-current-profile-release-v3.mjs --self-test
 node scripts/verify-links.mjs
 node scripts/verify-public-surface.mjs
 node scripts/verify-repository-health.mjs
-node scripts/verify-current-profile-release.mjs
+node scripts/test-proof-ci.mjs
 node scripts/verify-public-release-tree.mjs
+node scripts/verify-trust12-anchor.mjs
+node scripts/verify-trust12-anchor.mjs --self-test
 ```
 
 The complete Windows current-profile replay is:
@@ -81,21 +108,56 @@ The complete Windows current-profile replay is:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/replay-current-profile-release.ps1
 ```
 
-On the GitHub-hosted `ubuntu-24.04` runner, the mandatory Continuous
-Integration implementation and package jobs normally complete in about two
-minutes. The Foundry lane uses 256 fuzz runs and 256 invariant runs at depth
-500. A separate job downloads digest-pinned Isabelle2025-2 and ADS_Functor,
-checks out the public commit-pinned formal foundation, verifies its recorded
-fourteen-file succession, prepares the temporary compatibility session,
-clean-builds `ERC_TRUST`, and audits the exported proof-trust report for zero oracle dependencies. Local
-timing varies with CPU, disk, and solver availability; each replay reports the
-exact gate that fails.
+On the GitHub-hosted `ubuntu-24.04` runner, the implementation and package
+jobs normally complete in a few minutes. The Foundry lane uses 256 fuzz runs
+and 256 invariant runs at depth 500. The `Proofs` job downloads digest-pinned
+Isabelle2025-2 and ADS_Functor, checks out the public commit-pinned formal
+foundation, verifies its recorded fourteen-file succession, prepares the
+temporary compatibility session, builds every declared session, and audits the
+exported proof-trust reports for zero oracle dependencies. Local timing varies
+with CPU, disk, and solver availability; each replay reports the exact gate
+that fails.
 
-Two of these checks compare regenerated files against the committed ones, so
+### The TRUST 1.2 anchor
+
+TRUST 1.2 completion evidence binds commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, recorded in
+[`evidence/trust12-anchor-v1.json`](evidence/trust12-anchor-v1.json). Do not
+edit, add, or remove anything under `evidence/trust12/` or
+`evidence/runtime-binding-v3/`, or the anchor lane receipts that record lists;
+`node scripts/verify-trust12-anchor.mjs` fails on any such change, on a
+history in which the anchor is not an ancestor, and when a public claim
+document stops naming the anchor commit or its claim boundary. The TRUST 1.2 scripts
+(`scripts/verify-trust12-required.mjs`, `scripts/test-trust12-required.mjs`,
+`scripts/verify-trust12-evidence.py`, and `scripts/trust12/`) validate the
+anchor commit and are not expected to pass on a later tree. To replay them,
+run `bash scripts/replay-trust12-anchor.sh`, which checks the anchor out into a
+temporary worktree and requires its runtimes and TRUST 1.2 checks to be
+reproduced. Maintainers run the same replay with the `TRUST 1.2 anchor replay`
+workflow, and every candidate release tag runs it.
+
+### Bytecode-level evidence
+
+The deterministic build receipt, the runtime bridge and its generated
+theories, the two-layer runtime binding, the obligation ledger renderings,
+Kontrol, and Certora bind exact compiled bytes. A pull request does not
+regenerate them. While a change leaves a lane's inputs identical to the anchor
+inputs, the lane inherits the anchor receipt; otherwise the lane index
+`evidence/current-profile-release-index-v3.json` reports it as PENDING. When
+your change moves a lane, rewrite the index with
+`node scripts/verify-current-profile-release-v3.mjs --write`. Maintainers
+regenerate this layer once, for the source frozen before Last Call, as
+successor receipts in a `successor/` folder under `evidence/`; the candidate
+release workflow then requires every lane to pass. Describe the evidence for a
+change whose source differs from the anchor as an abstract model verified and
+bounded implementation evidence.
+
+Several of the every-change checks compare regenerated files against the committed ones, so
 when your change touches a protected release input, commit the regenerated
 outputs of the kernel generator (`spec/generated/`, `sdk/src/kernel-v2.ts`,
-`vectors/conformance-v2.json`, `schemas/receipt.schema.json`), the runtime bridge, the obligation ledger
-renderings, and `evidence/release-manifest.json` in the same pull request; otherwise the determinism checks fail with a diff showing
+`vectors/conformance-v2.json`, `schemas/receipt.schema.json`), the independent
+reproduction receipt, the lane index when a lane moves, and
+`evidence/release-manifest.json` in the same pull request; otherwise the determinism checks fail with a diff showing
 exactly what moved. Protected inputs include implementation and verification
 source, replay evidence, schemas, vectors, toolchain locks, SDK source and
 dependency locks, and release scripts. Ordinary documentation, community
@@ -130,12 +192,11 @@ are easy to trip without knowing them:
   reason; changing the badges means updating the pin in
   `scripts/verify-public-release-tree.mjs` alongside.
 
-The proof lane (`Proofs`) is a required check, but it does not tax ordinary
-changes: a gate job compares the pull request against its base and the long
-Isabelle build runs only when a proof input changed (`formal/`, the
-foundation-supersession checker or its pinned record, or the proof workflow
-itself). Every other pull request gets a fast positive "no proof input
-changed" result in about a minute.
+The proof lane (`Proofs`) is a required check. Every pull request builds the
+complete session catalog with Isabelle's native freshness checks, reusing
+state saved by `main` only when it is valid, and audits the exported proof
+reports. A change that touches no proof input still runs the build, which
+finds the sessions current when valid saved state is available.
 
 Changes to Certora Verification Language rules or K assertions must identify:
 
@@ -146,8 +207,10 @@ Changes to Certora Verification Language rules or K assertions must identify:
 
 The candidate 2 Certora entrypoints are preserved as history under
 `evidence/candidate-2/implementation/certora/` (`TrustToken.conf` and
-`TrustToken.inventory.conf`); the successor has no Certora lane yet. The KEVM
-harness is `implementation/kontrol/TrustTokenKontrolTest.t.sol`.
+`TrustToken.inventory.conf`); the successor Certora configuration is
+`implementation/certora/ERC3643Partial.conf`. The KEVM harness is
+`implementation/kontrol/TrustTokenKontrolTest.t.sol`. Both run at the Last
+Call freeze, not on each pull request.
 
 ## Pull Request requirements
 

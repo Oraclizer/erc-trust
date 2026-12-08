@@ -29,15 +29,19 @@ jobs:
   identity:
     uses: ./.github/workflows/identity.yml
 
+  trust12-anchor:
+    uses: ./.github/workflows/trust12-anchor.yml
+
   frozen-candidate:
     name: Validate frozen candidate
-    needs: [ci, proofs, identity]
+    needs: [ci, proofs, identity, trust12-anchor]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1
@@ -74,6 +78,14 @@ jobs:
         run: |
           node scripts/verify-current-profile-release-v3.mjs --require-release
           node scripts/verify-public-release-tree.mjs --require-release
+      # Bytecode-level evidence of the frozen source: regenerated once at the Last Call freeze,
+      # never required on ordinary pull requests.
+      - name: Check the frozen runtime bridge, runtime binding, and obligation ledger
+        run: |
+          node scripts/generate-runtime-bridge-v2.mjs --check
+          node scripts/generate-runtime-binding-v3.mjs --check
+          node scripts/verify-runtime-binding-v3.mjs --replay
+          node scripts/verify-obligation-ledger-v3.mjs
       - name: Verify public repository surface
         run: |
           node scripts/verify-links.mjs

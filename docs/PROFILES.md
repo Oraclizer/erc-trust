@@ -30,8 +30,9 @@ while all of the following remain true:
 
 - the deployed runtime bytecode matches the declared source, compiler, EVM
   version, optimizer, IR, metadata, and constructor inputs (the reference
-  binds these in `evidence/release-manifest.json` and
-  `evidence/runtime-binding-v3.json`);
+  binds these in `evidence/release-manifest.json` for the current tree and in
+  `evidence/runtime-binding-v3.json` for the TRUST 1.2 anchor commit; the
+  runtime binding of later source is recorded at the Last Call freeze);
 - the deployment is immutable and relies on no proxy, `delegatecall`,
   migration, or unbound extension surface;
 - the four dependencies (policy, identity, settlement, entitlement) match

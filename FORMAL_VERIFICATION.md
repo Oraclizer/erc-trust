@@ -48,7 +48,8 @@ and operations require separate evidence.
 | Successor obligation ledger (kernel version 2) | `evidence/end-to-end-refinement/obligation-ledger-v3.json`; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
 | Successor runtime bridge | `evidence/end-to-end-refinement/runtime-bridge-v2/`; `formal/isabelle/ERC_TRUST/TRUST_Runtime_Bridge_Generated.thy`; `formal/kevm/generated/trust-runtime-bridge.k` |
 | Successor lane index | `evidence/current-profile-release-index-v3.json` under `evidence/evidence-mode.json`, written and checked by `scripts/verify-current-profile-release-v3.mjs` |
-| Successor Foundry, mutation, Isabelle, and Kontrol receipts | `evidence/foundry-results-v3.json`, `evidence/mutation-results.json`, `evidence/isabelle-results-v3.json`, `evidence/kontrol-results-v3.json`, written from the committed tree by the tracked recorder scripts |
+| TRUST 1.2 anchor | `evidence/trust12-anchor-v1.json`; every change runs `scripts/verify-trust12-anchor.mjs`; the TRUST 1.2 gate is replayed on the anchor commit by `scripts/replay-trust12-anchor.sh` |
+| TRUST 1.2 anchor receipts (Foundry, mutation, Isabelle, Kontrol) | `evidence/foundry-results-v3.json`, `evidence/mutation-results.json`, `evidence/isabelle-results-v3.json`, `evidence/kontrol-results-v3.json`, recorded at the anchor commit by the tracked recorder scripts and kept byte for byte; receipts for later source go into a `successor/` folder under `evidence/` |
 | Superseded candidate 2 formal artifacts | `evidence/candidate-2/formal/` |
 | Successor runtime binding (two layers) | `evidence/runtime-binding-v3.json`; `evidence/runtime-binding-v3/`; `scripts/generate-runtime-binding-v3.mjs`; `scripts/verify-runtime-binding-v3.mjs` |
 | Successor deterministic build (three runtimes) | `evidence/deterministic-build.json` (schema v3) |
@@ -116,6 +117,37 @@ use the explicit clean run to investigate reuse defects. The first compatible
 run pays the initial build cost. Build logs report actual rebuilt/current
 sessions; no speedup is assumed before a warm run is observed.
 
+### Evidence levels and the TRUST 1.2 anchor
+
+The rule for code changes during standardization is that the abstract model
+and the inexpensive implementation evidence follow every change, while the
+exact bytecode connection is rebuilt once, for the source frozen before Last
+Call (or before a product release or an external audit). Evidence is
+therefore kept at three levels:
+
+| Level | Checks | When |
+| --- | --- | --- |
+| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors and definition binding, Hook consumer-removal negatives, SDK, vector, kernel, and receipt-schema determinism, the specification-only reproduction, the Isabelle session catalog (this workflow), the lane index, and the public surface, link, hygiene, and license checks | `required` and `Proofs` on every pull request and main push |
+| TRUST 1.2 anchor | `scripts/replay-trust12-anchor.sh` checks out commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8` into a detached worktree and runs that commit's own scripts: the build must reproduce the anchor runtimes (native runtime SHA-256 `b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1`, 20,043 bytes), and the TRUST 1.2 ledger, policy, runtime binding replay, obligation ledger, lane index, and required evidence controls must pass unchanged | Manual dispatch of `.github/workflows/trust12-anchor.yml` and every candidate release tag |
+| Last Call freeze | Deterministic build receipt, runtime bridge and its generated theories, two-layer runtime binding, obligation ledger renderings, Kontrol, and Certora for the frozen source, written as successor receipts into a `successor/` folder under `evidence/` | Once per freeze; the candidate release workflow requires them with no pending lane |
+
+Every change also runs `scripts/verify-trust12-anchor.mjs`: the anchor commit
+must be an ancestor of `HEAD`, and every file under `evidence/trust12/` and
+`evidence/runtime-binding-v3/`, together with the lane receipts the anchor
+recorded, must keep its anchor bytes, with nothing added or removed
+(`evidence/trust12-anchor-v1.json` lists them). The same check requires the
+public claim documents to name the anchor commit and to state the claim
+boundary below, and the claim matrix and known limitations to keep the
+disclosure sentences the TRUST 1.2 policy requires. TRUST 1.2 records cite other
+files by hash as they were at the anchor commit; to follow such a citation,
+read the file at that commit.
+
+When the source differs from the anchor, the claim for the current source is
+limited to "abstract model verified" (the Proofs workflow) and "bounded
+implementation evidence" (the continuous checks). TRUST 1.2 completion,
+registered-execution, and runtime-binding statements remain statements about
+the anchor commit.
+
 ## Successor refinement closure (kernel version 2)
 
 The successor code under `implementation/` is connected to the abstract model by
@@ -145,8 +177,8 @@ the compiled runtime implements the model. The conformance relation that also
 covers requests outside canonical form, `alpha_transaction_spec` in
 `TRUST_Out_Of_Spec_Refinement.thy`, rests on a second locale assumption,
 `runtime_link_spec`, which is not discharged either; that assumption yields
-`runtime_link` only for executions in canonical form that the bridge decodes. The four Kontrol proofs rerun on the
-successor native runtime and the Foundry executions are bounded instances of
+`runtime_link` only for executions in canonical form that the bridge decodes. The four Kontrol proofs, run on the
+native runtime of the TRUST 1.2 anchor commit, and the Foundry executions are bounded instances of
 that link, and the adapter has no symbolic lane. The two ledger rows that name
 the link are open, the closure record is conditional, and no Full or
 refinement-complete wording applies to the successor. Replay from the
@@ -158,7 +190,12 @@ node scripts/generate-runtime-bridge-v2.mjs --check
 node scripts/verify-obligation-ledger-v3.mjs
 ```
 
-These commands verify the anchors and the rendered artifacts.
+These commands verify the anchors and the rendered artifacts. They belong to
+the bytecode-level layer: the anchor replay (`scripts/replay-trust12-anchor.sh`)
+runs them on the TRUST 1.2 anchor commit, and the candidate release workflow
+runs them on the source frozen for Last Call. Between freezes the generated
+bridge and ledger theories stay as the description of the anchor runtime; the
+Proofs workflow still builds them with every session.
 Consumer-removal mutations are established by the mutation campaign
 (`scripts/run-mutations.ps1`); bounded behavioral negatives are established by
 their named tests or invariants. The symbolic lane is established by the
@@ -175,19 +212,23 @@ reproduces the conformance vectors (`evidence/independent-reproduction-v3.json`)
 None of this discharges the runtime link; it fixes which bytes the open
 obligation is about.
 
-The successor disposition, lane by lane:
+The disposition recorded at the TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, lane by lane. A later tree
+inherits a row only while that lane's inputs are byte-identical to the anchor
+inputs; otherwise the lane index reports it as PENDING until the Last Call
+freeze:
 
 | Lane | Result | Receipt |
 | --- | --- | --- |
 | Foundry | 102/102 tests across eight suites, including nine hook-adapter integration tests on the pinned upstream T-REX 4.1.3 bytecode; two fuzz properties at 256 runs; nine invariants at 256 runs and depth 500 (1,152,000 calls, zero reverts); format, lint, and size gates PASS | `evidence/foundry-results-v3.json` |
 | Mutation | 121/121 declared faults killed; every fault names its detector and, where it removes a load-bearing consumer, the obligation ledger row it serves | `evidence/mutation-results.json` |
-| Kontrol and KEVM | 4/4 proofs rerun on the successor native runtime under Kontrol 1.0.255 and KEVM 1.0.678; the adapter has no symbolic lane | `evidence/kontrol-results-v3.json` |
+| Kontrol and KEVM | 4/4 proofs on the native runtime of the anchor commit under Kontrol 1.0.255 and KEVM 1.0.678; the adapter has no symbolic lane | `evidence/kontrol-results-v3.json` |
 | Isabelle/HOL | Sessions `ERC_TRUST` (23 theories) and `TRUST12_Accounting_Obstruction` (11 theories); recorded clean build and proof audit with 675 explicit roots, 693 qualified facts, zero oracle dependencies, zero banned source forms | `evidence/isabelle-results-v3.json` |
 | Obligation ledger | 74 rows: 70 closed, 2 open (the runtime link), 2 not applicable; closure conditional | `evidence/end-to-end-refinement/obligation-ledger-summary-v3.json` |
 | Deterministic build | Two isolated clean builds of the native token (20,043 bytes), the adapter (19,480), and the governor (2,787), byte-identical | `evidence/deterministic-build.json` |
 | Runtime binding | Three runtimes agree with the pinned-compiler replay in ABI, semantic storage layout, creation and runtime bytecode, method identifiers, and immutable references; verifier self-mutation 18/18; stale receipts rejected | `evidence/runtime-binding-v3.json` |
 | Independent reproduction | 23 vectors, 401 assertions, reproduced from the machine source, the generated prose and ABI, and the vectors alone | `evidence/independent-reproduction-v3.json` |
-| Certora | 4/4 named ERC-3643 Partial rules PASS with advanced sanity; receipt binds the exact nine-file input root, provider run, toolchain, terminal result, and current adapter runtime; evidence mode remains `successor-development` | `implementation/certora/`; `evidence/certora-results-v3.json`; `evidence/current-profile-release-index-v3.json` |
+| Certora | 4/4 named ERC-3643 Partial rules PASS with advanced sanity; receipt binds the exact nine-file input root, provider run, toolchain, terminal result, and the adapter runtime of the anchor commit; evidence mode remains `successor-development` | `implementation/certora/`; `evidence/certora-results-v3.json`; `evidence/current-profile-release-index-v3.json` |
 
 Replay:
 
@@ -485,7 +526,11 @@ These commands measure candidate 2; the successor replay is the block in
 A change to a model file, mapped Solidity symbol, verification specification,
 dependency commit, compiler setting, evidence hash, or claim disposition must
 update this map and regenerate the release manifest in the same change.
-Historical raw runs and generated directories are not canonical source.
+Bytecode-level evidence is not regenerated per change: it is recorded once for
+the frozen source at the Last Call freeze, and until then the lane index
+reports the affected lanes as PENDING. The TRUST 1.2 records and the anchor
+receipts are never edited. Historical raw runs and generated directories are
+not canonical source.
 
 ## TRUST 1.2 registered-execution evidence
 
@@ -518,8 +563,12 @@ remains conditional on the runtime link and connected concrete configurations.
 The general runtime link remains undischarged. A symbolic harness or a live Full
 profile descriptor does not establish end-to-end refinement.
 
-The required TRUST 1.2 gate is `scripts/verify-trust12-required.mjs`, consumed by
-all three v3 aggregate entrypoints. `formal-build-replay.json` binds the complete
+The required TRUST 1.2 gate is `scripts/verify-trust12-required.mjs`. At the
+anchor commit it is consumed by all three v3 aggregate entrypoints; later trees
+do not run it on themselves. The anchor replay (`scripts/replay-trust12-anchor.sh`,
+manual dispatch and candidate release tags) runs it with the anchor's own
+scripts, and every change checks only the anchor pins
+(`scripts/verify-trust12-anchor.mjs`). `formal-build-replay.json` binds the complete
 parent/child source and session graph, the actual foundation and ADS input bytes,
 and both recursive proof-audit exports. Its admitted digest is fixed only after
 execution and independent review; a new input must reopen that admission.

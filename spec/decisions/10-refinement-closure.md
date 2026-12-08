@@ -64,15 +64,17 @@ stronger.
    field, its computation, and its storage writes are removed from
    `TrustNativeTypes`, `ERC3643ProfileTypes`, `TrustToken`, and `ERC3643TrustAdapter`. The
    head is identified by the action itself; the action record and the effect record are
-   immutable once written. The storage slot numbering of both endpoints is unchanged. The
-   native runtime template is 20,043 bytes and the current Partial adapter is 19,480 bytes. The
+   immutable once written. The storage slot numbering of both endpoints is unchanged. At the
+   TRUST 1.2 anchor commit the native runtime template is 20,043 bytes and the Partial
+   adapter is 19,480 bytes. The
    proposal to add a length-parity view for the derive functions is rejected: it adds bytes
    without closing an abstract condition and is recorded as a nonclaim.
 7. The claim permitted by this decision is "mapped implementation evidence; end-to-end
    refinement incomplete". The locale assumption `pinned_runtime_refinement.runtime_link`,
    that every accepted execution of the pinned runtime template corresponds to an admitted
-   abstract transaction, is not discharged. The four Kontrol proofs rerun on the successor
-   native runtime and the Foundry executions are bounded instances of that link, not a proof
+   abstract transaction, is not discharged. The four Kontrol proofs, run on the native
+   runtime of the TRUST 1.2 anchor commit, and the Foundry executions are bounded instances
+   of that link, not a proof
    of it, and the adapter has no symbolic lane at all. The two ledger rows that name this
    link (`NAT-E2E-01`, `ADP-E2E-01`) have status `SUCCESSOR-MANDATORY`, the closure status is
    `CONDITIONAL`, and the words "Full", "refinement complete", "end-to-end refinement

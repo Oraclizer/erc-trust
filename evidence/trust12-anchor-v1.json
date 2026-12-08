@@ -1,0 +1,61 @@
+{
+  "schema": "erc-trust-trust12-anchor-v1",
+  "anchorCommit": "af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8",
+  "scope": "TRUST 1.2 completion evidence, including the registered-execution central closure and its independent assurance, binds the source, theories, runtimes, and receipts of the anchor commit. It is not evidence about any later source.",
+  "anchorIdentity": {
+    "sourceRootAlgorithm": "sha256-raw-files-case-sensitive-path-order-v1",
+    "sourceRootSha256": "158420df1daf7b8abe43b722f01bdb124dcec32a5e46ffbe339bb51330711abd",
+    "formalRootSha256": "71991a59d64b71149ceaca6b1e4ec2086ef5b278b29ce0255a60873cb38d3516",
+    "runtimes": {
+      "TrustToken": {
+        "runtimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
+        "runtimeBytes": 20043
+      },
+      "ERC3643TrustAdapter": {
+        "runtimeSha256": "7a2dfa433911dd37e389498129356db30693e8ee8e128f8da63a5d3044a56349",
+        "runtimeBytes": 19480
+      },
+      "ProfileGovernor": {
+        "runtimeSha256": "78c08fbe4be793482e44a8cdf32fcc1af3276277c8cc78f48761fdcbc4bf9399",
+        "runtimeBytes": 2787
+      }
+    }
+  },
+  "pinned": {
+    "directories": [
+      "evidence/trust12",
+      "evidence/runtime-binding-v3"
+    ],
+    "files": [
+      "evidence/certora-results-v3.json",
+      "evidence/deterministic-build.json",
+      "evidence/end-to-end-refinement/obligation-ledger-v3.json",
+      "evidence/evidence-expectations-v3.json",
+      "evidence/foundry-results-v3.json",
+      "evidence/isabelle-results-v3.json",
+      "evidence/kontrol-results-v3.json",
+      "evidence/mutation-definition-rebind-v1.json",
+      "evidence/mutation-results.json",
+      "evidence/runtime-binding-v3.json"
+    ],
+    "fileCount": 116,
+    "rootSha256": "aa2b63843a2c317e721662248b73546d056c54785a657c66fc6aa0b9b2f50591",
+    "rootAlgorithm": "sha256 over sorted lines '<git blob id>  <path>' of the anchor tree"
+  },
+  "checks": {
+    "everyChange": {
+      "command": "node scripts/verify-trust12-anchor.mjs",
+      "meaning": "The anchor commit is an ancestor of HEAD and every pinned file of HEAD and of the working tree has exactly the anchor bytes; nothing is added or removed under a pinned directory. The public claim documents name the anchor commit, state the claim boundary for later source, and keep the disclosure sentences the TRUST 1.2 policy requires."
+    },
+    "anchorReplay": {
+      "command": "bash scripts/replay-trust12-anchor.sh",
+      "workflow": ".github/workflows/trust12-anchor.yml",
+      "triggers": [
+        "manual dispatch",
+        "candidate release tag"
+      ],
+      "meaning": "A detached worktree of the anchor commit runs the anchor's own scripts: the build reproduces the anchor runtimes, and the TRUST 1.2 ledger, policy, runtime binding replay, obligation ledger, successor lane index, and required evidence controls pass unchanged."
+    }
+  },
+  "claimBoundary": "TRUST 1.2 completion statements are limited to the anchor commit. A later tree inherits a lane result from an anchor receipt only while that lane's inputs are byte-identical to the anchor inputs; otherwise the lane is pending until the Last Call freeze records evidence for the frozen source. For source that differs from the anchor, the supported claims are an abstract model verified by the Proofs workflow and bounded implementation evidence from the continuous checks."
+}

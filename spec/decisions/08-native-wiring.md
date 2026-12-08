@@ -99,9 +99,11 @@ the dependency root, and the live profile descriptor need: the native runtime
 went from 24,177 bytes with a 399-byte margin to 20,474 bytes with a 4,102-byte
 margin under the same pinned compiler settings (measured by `forge build --sizes`
 during the implementation change). After the formal connection change removed the
-unused effect hash the native runtime is 20,043 bytes with a 4,533-byte margin,
-recorded in `spec/decisions/10-refinement-closure.md` and bound by
-`evidence/release-manifest.json` and `evidence/deterministic-build.json`.
+unused effect hash the native runtime is 20,043 bytes with a 4,533-byte margin
+at the TRUST 1.2 anchor commit, recorded in
+`spec/decisions/10-refinement-closure.md` and bound by
+`evidence/deterministic-build.json`; `evidence/release-manifest.json` records
+the size of the current tree.
 
 ## Consequences
 

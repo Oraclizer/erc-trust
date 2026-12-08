@@ -14,7 +14,7 @@
   [![Solidity](https://img.shields.io/badge/solidity-0.8.36-2b247c.svg)](https://github.com/Oraclizer/erc-trust/actions/workflows/ci.yml)
   [![Software license](https://img.shields.io/badge/license-BSD--3--Clause-0b5cad.svg)](LICENSE)
 
-  [Draft](docs/ERC-DRAFT.md) |
+  [ERC-8546](https://github.com/ethereum/ERCs/pull/2318) |
   [Architecture](docs/ARCHITECTURE.md) |
   [Integration](docs/INTEGRATION.md) |
   [Profiles](docs/PROFILES.md) |
@@ -24,17 +24,26 @@
 </div>
 
 > **Unaudited. Not for production.** No deployment, proxy, migration, or
-> external legal or factual truth is verified. ERC-TRUST is a pre-ERC
-> candidate. No ERC number has been assigned or assumed.
+> external legal or factual truth is verified. ERC-TRUST is proposed as
+> ERC-8546, a Draft that has not been merged into the ERC repository.
 
 ## Standards track status
 
 ERC-TRUST is a conformance extension of
 [**ERC-8319**](https://eips.ethereum.org/EIPS/eip-8319) (Regulatory Compliance
-Protocol), an ERC standard in Draft status. No official ERC-TRUST proposal has
-been submitted yet; until one is, ERC-TRUST has no official ERC number and
+Protocol), an ERC standard in Draft status. It has been submitted to the
+Ethereum ERC repository as **ERC-8546: TRUST - Typed Regulatory Uniformity**
+(status Draft) in
+[ethereum/ERCs pull request #2318](https://github.com/ethereum/ERCs/pull/2318),
+and it is discussed in the
+[Ethereum Magicians thread](https://ethereum-magicians.org/t/erc-8546-typed-regulatory-uniformity-for-security-tokens/30634).
+The text in that pull request is the proposal of record.
 [`docs/ERC-DRAFT.md`](docs/ERC-DRAFT.md), whose preamble is
-`requires: 20, 165, 7943, 8319`, is the working draft.
+`requires: 20, 165, 7943, 8319`, is the earlier pre-submission draft that the
+repository checks still read; where the two differ, the pull request text
+governs. Rules added to the proposal during review reach this reference
+implementation in later changes, each with the evidence boundary described in
+[Verification policy](#verification-policy).
 
 ## Research paper
 
@@ -108,12 +117,15 @@ synchronization, and receipt observations bind actual restriction flags for
 subject, source, and destination. The ordinary inbound-growth window remains a
 documented Partial limitation.
 
-Proxy and migration support are `false` for every reference endpoint. The native
-runtime is 20,043 bytes under the pinned compiler settings (4,533 bytes below
-the EIP-170 limit), the ERC-3643 profile adapter 19,480, and the profile
-governor 2,787, as bound by `evidence/release-manifest.json` and
-`evidence/deterministic-build.json`. Any native source change requires the
-full size, test, proof, mutation, and manifest replay.
+Proxy and migration support are `false` for every reference endpoint. At the
+TRUST 1.2 anchor commit the native runtime is 20,043 bytes under the pinned
+compiler settings (4,533 bytes below the EIP-170 limit), the ERC-3643 profile
+adapter 19,480, and the profile governor 2,787, as bound by
+`evidence/deterministic-build.json`; `evidence/release-manifest.json` records
+the runtimes of the current tree. Every change reruns the size gate, the
+tests, the abstract-model proofs, the mutation anchors, and the manifest;
+bytecode-level evidence for changed source is recorded once, at the Last Call
+freeze.
 
 ## Architecture
 
@@ -185,17 +197,20 @@ pnpm --dir sdk test
 ```bash
 node scripts/generate-normative-kernel.mjs --check
 forge build
-node scripts/generate-runtime-bridge-v2.mjs --check
-node scripts/verify-obligation-ledger-v3.mjs
-node scripts/generate-runtime-binding-v3.mjs --check
-node scripts/verify-runtime-binding-v3.mjs --replay
-node scripts/verify-current-profile-release-v3.mjs
 node scripts/generate-release-manifest.mjs
-node scripts/verify-release.mjs
+node scripts/verify-release.mjs --mode=pr
+node scripts/verify-trust12-anchor.mjs
+node scripts/verify-current-profile-release-v3.mjs
 node scripts/verify-links.mjs
 node scripts/verify-public-surface.mjs
 node scripts/verify-repository-health.mjs
 ```
+
+These are the checks every pull request runs; [CONTRIBUTING.md](CONTRIBUTING.md)
+lists the complete set. The TRUST 1.2 gate is replayed on its anchor commit
+with `bash scripts/replay-trust12-anchor.sh`. The runtime bridge, runtime
+binding, and obligation ledger checks belong to that replay and to the Last
+Call freeze.
 
 On Windows, the complete current-profile release replay is:
 
@@ -211,7 +226,7 @@ shortcuts. The native reference rejects raw calls.
 
 Most of this repository is proof and evidence rather than implementation,
 which is why the repository language bar is dominated by K and Isabelle rather
-than Solidity. Measured on this tree (files | lines):
+than Solidity. Measured at the TRUST 1.2 anchor commit (files | lines):
 
 | Layer | Successor (kernel version 2) | Preserved candidate 2 history | What it is |
 | --- | --- | --- | --- |
@@ -236,29 +251,50 @@ show actual artifact or verification inputs. The coral obligation boundary
 does not claim a complete Isabelle-to-Solidity-to-EVM refinement theorem, and
 the deployment boundary remains separate from repository evidence.
 
-The successor on public `main` (kernel version 2, working label
-`0.2.0-candidate.1`) has the following disposition, lane by lane in
+### Verification policy
+
+Evidence is kept at three levels, and only the last one depends on exact
+compiled bytes:
+
+| Level | What it covers | When it runs |
+| --- | --- | --- |
+| Every change | Format, build and EIP-170 size gate, unit, fuzz, and invariant tests, lint, mutation anchors, Hook consumer-removal negatives, SDK, vector, and kernel generation determinism, the specification-only reproduction, the Isabelle/HOL abstract model, the lane index, and the public surface, link, hygiene, and license checks | Every pull request and every push to `main` (the `required` and `Proofs` checks) |
+| TRUST 1.2 anchor | The TRUST 1.2 gate replayed on the anchor commit with that commit's own scripts; every change only checks that the anchor is an ancestor and that the anchored records and receipts keep their bytes | Manual dispatch of the anchor replay workflow and every candidate release tag |
+| Last Call freeze | Deterministic build receipt, runtime bridge, two-layer runtime binding, obligation ledger, Kontrol, and Certora for the frozen source | Once, before Last Call, and on the candidate release tag |
+
+The TRUST 1.2 anchor is commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, recorded with its pinned files in
+[`evidence/trust12-anchor-v1.json`](evidence/trust12-anchor-v1.json). In the
+lane index, a lane whose inputs are byte-identical to the anchor inputs
+inherits the anchor receipt; a lane whose inputs differ is PENDING until the
+Last Call freeze records evidence for the frozen source. For source that
+differs from the anchor, this repository claims an abstract model verified and
+bounded implementation evidence, and nothing at the bytecode level.
+
+The results below are the receipts recorded at the anchor commit (kernel
+version 2, working label `0.2.0-candidate.1`), lane by lane in
 `evidence/current-profile-release-index-v3.json`:
 
 | Layer | Result |
 | --- | --- |
 | Foundry | 102/102 tests across eight suites, including nine integration tests that execute the pinned upstream T-REX 4.1.3 bytecode through the hook adapter; two fuzz properties at 256 runs; nine invariants at 256 runs and depth 500 (1,152,000 calls, zero reverts) |
 | Mutation | 121/121 declared faults killed, including Partial descriptor, touched-account restriction post-state, role-authentic observation, sealed-topology view, and Partial interface ID negatives |
-| Kontrol and KEVM | 4/4 proofs rerun on the successor native runtime; the adapter has no symbolic lane |
+| Kontrol and KEVM | 4/4 proofs on the native runtime of the anchor commit; the adapter has no symbolic lane |
 | Isabelle/HOL abstract model | Sessions `ERC_TRUST` (23 theories modelling kernel version 2) and `TRUST12_Accounting_Obstruction` (11 theories); recorded clean build and proof audit with 675 explicit roots, 693 qualified facts, and zero oracle dependencies |
 | Obligation ledger | 74 rows: 70 closed, 2 open (the undischarged runtime link), 2 not applicable; closure conditional |
 | Deterministic build | Two isolated clean builds of the three runtimes, byte-identical |
 | Runtime binding | Three runtimes agree with the pinned-compiler replay in six semantic projections; verifier self-mutation 18/18 |
 | Independent reproduction | 23 vectors, 401 assertions reproduced from the specification alone |
-| Certora | 4/4 named rules PASS with advanced sanity, exact nine-file input root, provider provenance, and current Partial adapter runtime binding |
+| Certora | 4/4 named rules PASS with advanced sanity, exact nine-file input root, provider provenance, and the Partial adapter runtime of the anchor commit |
 | SDK | 13 source tests plus a pack-install consumer smoke from the package root |
-| TRUST 1.2 | Complete within the registered-execution scope: kernel-checked registered executions of Native, Partial, and Hook bound to their exact compiled runtimes, one registered-scope central closure that names its retained assumptions, and a fresh independent assurance by an internal reviewer who took no part in building the runtime link (not a third-party audit); general runtime-to-model correspondence is deferred research |
+| TRUST 1.2 | Complete within the registered-execution scope at the anchor commit: kernel-checked registered executions of Native, Partial, and Hook bound to their exact compiled runtimes, one registered-scope central closure that names its retained assumptions, and a fresh independent assurance by an internal reviewer who took no part in building the runtime link (not a third-party audit); general runtime-to-model correspondence is deferred research |
 
 The claim this supports is "mapped implementation evidence; end-to-end
 refinement incomplete": no theorem states that the compiled runtime
 implements the model for every declared execution, and no Full or
-refinement-complete wording applies. TRUST 1.2 is complete within the registered-execution scope. Its
-scope, retained assumptions, and replay limits are stated in
+refinement-complete wording applies. TRUST 1.2 is complete within the registered-execution scope. That
+statement is limited to the anchor commit; it is not evidence about later
+source. Its scope, retained assumptions, and replay limits are stated in
 [`evidence/trust12/release-notes.md`](evidence/trust12/release-notes.md). The
 shipped candidate `0.1.0-candidate.2` keeps its own disposition as history in
 the [verification summary](evidence/verification-summary.md); the exact runs,
@@ -289,7 +325,8 @@ deterministic builds, and provenance.
 
 | Document | Use it for |
 | --- | --- |
-| [Pre-ERC draft](docs/ERC-DRAFT.md) | Proposed normative interface and conformance language |
+| [ERC-8546 pull request](https://github.com/ethereum/ERCs/pull/2318) | The submitted normative text, the proposal of record |
+| [Pre-submission draft](docs/ERC-DRAFT.md) | The earlier draft of the normative interface that repository checks read |
 | [Architecture](docs/ARCHITECTURE.md) | Components, ownership, flows, and trust boundaries |
 | [Integration](docs/INTEGRATION.md) | Build, request lifecycle, receipt handling, and failure behavior |
 | [Profiles](docs/PROFILES.md) | Native and ERC-3643 conformance declarations |
@@ -304,8 +341,8 @@ deterministic builds, and provenance.
 
 ## Related research and formal artifacts
 
-ERC-TRUST is an independent pre-ERC candidate. The resources below provide
-its broader regulatory and formal-methods context.
+ERC-TRUST is proposed as ERC-8546. The resources below provide its broader
+regulatory and formal-methods context.
 
 - [Regulatory Compliance Protocol (RCP)](https://arxiv.org/abs/2603.29278)
   provides the regulatory-coverage benchmark from which the typed-action
@@ -358,9 +395,9 @@ remains immutable. A candidate 2 tag and a
 GitHub Release are separate maintainer actions whose current state is shown by
 the repository's tags and Releases pages; this README does not infer either.
 Tags, releases, deployment claims, and a production designation require
-separate maintainer approval and must bind an exact commit and manifest. A
-later ERC number, if assigned, will not retroactively make older
-implementation commits audited or production-ready.
+separate maintainer approval and must bind an exact commit and manifest. The
+ERC-8546 number does not retroactively make older implementation commits
+audited or production-ready.
 
 ## Security, support, and contributions
 
