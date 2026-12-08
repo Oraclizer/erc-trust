@@ -153,8 +153,8 @@ not `ERC3643HookFactory`.
 - At the TRUST 1.2 anchor commit, every change to a Hook runtime ABI reopens this record: the
   generated table and the route inventory fail until the table is updated. That check belongs to
   the TRUST 1.2 evidence and runs on the anchor commit through
-  `scripts/replay-trust12-anchor.sh`. Later trees do not contain the Hook runtimes, and the
-  route inventory is rebuilt for the frozen source at the Last Call freeze.
+  `scripts/replay-trust12-anchor.sh`. Later trees contain neither the Hook runtimes nor the
+  generated table, and no check of a later tree runs the route inventory.
 - The dispositions that rely on construction-only or never-succeeding behavior are executed on a
   factory unit by the tests under `scripts/trust12/tail-preparation/route-dispositions`.
 

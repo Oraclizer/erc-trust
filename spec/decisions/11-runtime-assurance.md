@@ -8,9 +8,10 @@ no release or deployment claim follows.
 
 ## Decision
 
-1. The deterministic build receipt (`evidence/deterministic-build.json`, schema
-   `erc-trust-deterministic-build-v3`) records two isolated clean builds of all three
-   runtimes. The native fields keep their version 2 shape; `subjects.native`,
+1. The deterministic build receipt of the TRUST 1.2 anchor commit
+   (`evidence/deterministic-build.json`, schema `erc-trust-deterministic-build-v3`) records two
+   isolated clean builds of the three runtimes of that commit. The native fields keep their
+   version 2 shape; `subjects.native`,
    `subjects.erc3643Adapter`, and `subjects.profileGovernor` carry the artifact, creation,
    and runtime identities of each contract. The receipt passes only when the two builds
    agree byte for byte on every subject.
@@ -32,8 +33,9 @@ no release or deployment claim follows.
    rejects a receipt whose source root, stored inputs, or hashes differ from the tree, rejects
    every other successor receipt that binds a different source root or runtime template
    (stale evidence), proves that its own classifier kills one deliberate mutant per semantic
-   class and subject, and with `--replay` recompiles and compares again. Continuous
-   integration runs both.
+   class and subject, and with `--replay` recompiles and compares again. The anchor replay
+   runs both on the TRUST 1.2 anchor commit, and the candidate release workflow runs both on
+   the frozen source.
 4. An independent implementer who read only the kernel machine source, the generated
    prose and ABI, and the conformance vectors wrote `scripts/independent-reproduction-v3.mjs`;
    it reproduces every identifier, hash, calldata, and receipt hash of the vectors and records

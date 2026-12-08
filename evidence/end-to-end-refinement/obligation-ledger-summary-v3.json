@@ -1,5 +1,13 @@
 {
   "anchorLedger": {
+    "amendedAssumptions": [
+      {
+        "fields": [
+          "statement"
+        ],
+        "id": "A-EXTERNAL"
+      }
+    ],
     "amendedFields": [
       {
         "fields": [
@@ -51,7 +59,7 @@
   "closure": "CONDITIONAL",
   "closureRecord": {
     "path": "evidence/end-to-end-refinement/central-closure-v3.json",
-    "sha256": "4d4cad5e42e543b7658cc3cca53c2a0cc4f5a08c709ca571d0aec16f9f37670d"
+    "sha256": "bda32e1c5470a81ff8251b04806b1e637330006ccf362286870c683cc8141182"
   },
   "counts": {
     "closed": 4,
@@ -64,11 +72,11 @@
   },
   "generatedTheory": {
     "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-    "sha256": "c04785eb0021b095a59b2cd13bc62d6df2108b94a2db15dae974f26431e96a51"
+    "sha256": "6a7a9a0ff0b9f1067df647a06bc3c7f36f980258709fca6cb93a53420238ed12"
   },
   "ledger": {
     "path": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
-    "sha256": "c74b2c9a92df8203cc769684866c4211688fe7f2375d92af783cfe9b843adf6b"
+    "sha256": "d3adecce396acb3f2910dceb61f16557fac7c1e6731e3f4cb72cbbb39aca0ca9"
   },
   "receiptCurrency": {
     "foundry": false,

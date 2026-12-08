@@ -20,9 +20,10 @@
   `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`,
   keeps the 53 native and shared rows of the anchor ledger, which stays
   unchanged as the anchor record. The ledger verifier requires every other
-  anchor row to be a retired adapter or governor row, and every kept row to
-  equal its anchor row except for citations of removed targets and the fields
-  that the row declares as amended, each with its reason. The link check reads
+  anchor row to be a retired adapter or governor row, every kept row to equal
+  its anchor row except for citations of removed targets and the fields that
+  the row declares as amended, each with its reason, and the assumptions to be
+  those of the anchor ledger under the same rule. The link check reads
   the path names in the anchor records against the tree of the anchor commit,
   and the public-surface check requires that no source outside the generated
   kernel copy uses an ERC-3643 profile identifier by its name, its value, or
