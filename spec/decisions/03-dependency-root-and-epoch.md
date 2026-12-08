@@ -4,7 +4,7 @@ Status: frozen in kernel version 2 machine source (`hashes.dependencyRoot`,
 `ActionRequest.dependencyRoot`, `ActionRequest.dependencyEpoch`,
 `ReversalRequest.dependencyRoot`, `ReversalRequest.dependencyEpoch`).
 Native endpoint wired (`implementation/src/TrustToken.sol`, see
-`08-native-wiring.md`); ERC-3643 profile adapter wired (`09-erc3643-profile-wiring.md`).
+`08-native-wiring.md`); the ERC-3643 profile adapter was wired at the TRUST 1.2 anchor commit and removed from `main` after it (`09-erc3643-profile-wiring.md`).
 
 ## Decision
 

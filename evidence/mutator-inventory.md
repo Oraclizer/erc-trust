@@ -20,13 +20,17 @@
 No public mint, burn, upgrade, delegatecall, selfdestruct, proxy-admin, or
 arbitrary-call method exists.
 
-## ERC-3643 profile
+## ERC-3643 profile (TRUST 1.2 anchor commit)
 
-`ERC3643TrustAdapter` exposes only typed action/reversal mutation. The upstream
-fixture exposes direct and batch Agent methods so the tests can prove that
-non-adapter callers fail. A real Full deployment must repeat the inventory
-against its exact runtime code hash; ERC-3643 Agent mappings are not generally
-enumerable, so `isAgent(adapter)` alone is insufficient.
+The current tree contains no ERC-3643 profile endpoint. At the TRUST 1.2
+anchor commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`,
+`ERC3643TrustAdapter` exposed only typed action/reversal mutation, and the
+upstream fixture exposed direct and batch Agent methods so the tests could
+prove that non-adapter callers fail. A real Full deployment must repeat the
+inventory against its exact runtime code hash; ERC-3643 Agent mappings are not
+generally enumerable, so `isAgent(adapter)` alone is insufficient. The two
+`ERC3643TrustAdapter` rows of the external-call inventory below describe the
+anchor commit.
 
 ## External-call inventory
 

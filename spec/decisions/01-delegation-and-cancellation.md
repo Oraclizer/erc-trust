@@ -1,8 +1,8 @@
 # Decision 01: delegation and cancellation are removed from the kernel
 
 Status: frozen in kernel version 2 machine source. Native endpoint wired (`implementation/src/TrustToken.sol`, see
-`08-native-wiring.md`); ERC-3643 profile adapter wired (`implementation/src/profiles/`, see
-`09-erc3643-profile-wiring.md`).
+`08-native-wiring.md`); the ERC-3643 profile adapter was wired at the TRUST 1.2 anchor commit
+and removed from `main` after it (see `09-erc3643-profile-wiring.md`).
 
 ## Decision
 
@@ -36,9 +36,9 @@ inputs, and the conformance vectors never call `configureDelegation`; the only
 reference is a selector listed in a call-graph inventory rule. A contract
 that needs to submit commands, such as a registry or a governance contract,
 can be registered directly as the authority account; the authority model does
-not require the submitter to be an externally owned account. The already
-shipped ERC-3643 adapter profile uses exactly that model: a single immutable
-authority account, no delegation.
+not require the submitter to be an externally owned account. The ERC-3643
+adapter profile of the TRUST 1.2 anchor commit used exactly that model: a
+single immutable authority account, no delegation.
 
 Cancellation in the abstract model applies to authorizations that exist on
 chain before execution. This kernel has no such object: a command is

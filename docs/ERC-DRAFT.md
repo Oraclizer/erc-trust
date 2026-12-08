@@ -924,10 +924,11 @@ receipt accompany the reference implementation.
 
 ## Reference Implementation
 
-A native token, an ERC-3643 partial adapter with its governor, an ERC-3643
-hook adapter, and a TypeScript SDK accompany this proposal together with the machine-readable kernel definition
-from which the Solidity interface, the ABI, the SDK types, and the vectors are
-generated. Those materials are non-normative; passing their tests or proof
+A native token and a TypeScript SDK accompany this proposal together with the
+machine-readable kernel definition from which the Solidity interface, the ABI,
+the SDK types, and the vectors are generated. At the anchor commit named
+below, the reference also carried an ERC-3643 partial adapter with its
+governor and an ERC-3643 hook adapter. Those materials are non-normative; passing their tests or proof
 harnesses does not establish conformance of another implementation or of any
 deployment.
 

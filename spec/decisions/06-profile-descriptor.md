@@ -2,8 +2,9 @@
 
 Status: frozen in kernel version 2 machine source (`structs.ProfileDescriptor`,
 `profiles`, `interface`). Native endpoint wired (`implementation/src/TrustToken.sol`, see
-`08-native-wiring.md`); ERC-3643 profile adapter wired (`09-erc3643-profile-wiring.md`); the
-ERC-3643 hook adapter reports the Verified Full identifier (item 4).
+`08-native-wiring.md`). At the TRUST 1.2 anchor commit the ERC-3643 profile adapter was wired
+(`09-erc3643-profile-wiring.md`) and the ERC-3643 hook adapter reported the Verified Full
+identifier (item 4); both were removed from `main` after that commit.
 
 ## Decision
 
@@ -16,14 +17,15 @@ ERC-3643 hook adapter reports the Verified Full identifier (item 4).
    `underlyingToken`, `manifestHash`, `full`, `proxySupported`.
 3. A Full profile computes `full` from all live conformance conditions and
    never stores a stale success bit. A Partial or Unsupported profile reports
-   `full = false`. The ERC-3643 partial adapter exposes its narrower
-   `sealedTopologyLive()` predicate separately and never maps it to `full`.
+   `full = false`. At the TRUST 1.2 anchor commit the ERC-3643 partial adapter
+   exposed its narrower `sealedTopologyLive()` predicate separately and never
+   mapped it to `full`.
 4. The profile identifiers are `keccak256("ERC-TRUST/v2/native-full")`,
    `keccak256("ERC-TRUST/v2/erc3643-partial")`, and
    `keccak256("ERC-TRUST/v2/erc3643-verified-full")`. The last names the
-   TRUST 1.2 class for a hook-enabled fresh deployment: the ERC-3643 partial
-   adapter never reports it, and the ERC-3643 hook adapter under
-   `implementation/` does. The strings name profile meaning, not a
+   TRUST 1.2 class for a hook-enabled fresh deployment: at the TRUST 1.2
+   anchor commit the ERC-3643 partial adapter never reported it, and the
+   ERC-3643 hook adapter did. The strings name profile meaning, not a
    repository.
 5. Views that only one profile needs (custody, settlement, and entitlement
    records; the exact-use ERC-7943 route) live in profile interfaces with

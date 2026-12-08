@@ -3,9 +3,9 @@
   "schema": "erc-trust-normative-kernel",
   "kernelVersion": 2,
   "status": {
-    "stage": "normative kernel frozen for the successor candidate, with the canonical-form text amended by decision 12 and the validation order amended by decision 08; the native endpoint, the ERC-3643 partial adapter, and the ERC-3643 hook adapter under implementation/ consume the generated copy of this kernel; the verification status of each endpoint is recorded only by the evidence bound to that endpoint, not by this file",
+    "stage": "normative kernel frozen for the successor candidate, with the canonical-form text amended by decision 12 and the validation order amended by decision 08; the native endpoint under implementation/ consumes the generated copy of this kernel; the verification status of each endpoint is recorded only by the evidence bound to that endpoint, not by this file",
     "assurance": "unaudited-not-for-production",
-    "note": "This file defines the common wire format that every endpoint under implementation/ implements: the native token, the ERC-3643 partial adapter, and the ERC-3643 hook adapter. Each endpoint consumes the generated copy of this kernel. Conformance of an endpoint is established only by the evidence bound to its exact source, compiler, and runtime, never by this file."
+    "note": "This file defines the common wire format that every ERC-TRUST endpoint implements. The native token under implementation/ consumes the generated copy of this kernel. Conformance of an endpoint is established only by the evidence bound to its exact source, compiler, and runtime, never by this file."
   },
   "domain": {
     "string": "ERC-TRUST/v2",
@@ -1430,7 +1430,7 @@
         "keccak256": "0xad56e54f83cc255e391dd3838f7dc4befa1b0306b42d8ed7974588f27fec41ad"
       },
       "profileKind": "VERIFIED_FULL",
-      "status": "TRUST 1.2 profile class for a hook-enabled fresh deployment; the ERC-3643 hook adapter under implementation/ reports this profile, and conformance of an endpoint that reports it is established only by the evidence bound to that endpoint, never by this file",
+      "status": "TRUST 1.2 profile class for a hook-enabled fresh deployment; conformance of an endpoint that reports it is established only by the evidence bound to that endpoint, never by this file",
       "endpoint": "a hook-enabled adapter or token endpoint",
       "underlyingToken": "an ERC-3643 token deployed atomically with the endpoint",
       "actionMask": "0x3f",
