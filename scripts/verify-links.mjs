@@ -17,10 +17,15 @@
 // code block, that starts with a tracked top-level directory and has at least one more segment.
 // The preserved candidate 2 history under evidence/candidate-2/ is kept byte for byte and
 // describes paths as they were at the time, so its path spans are not checked; its links are.
+// The records pinned to the TRUST 1.2 anchor commit (evidence/trust12/ and
+// evidence/runtime-binding-v3/) also keep their bytes and describe the anchor tree, so their path
+// spans must exist in the tree of the anchor commit; their links are checked against this tree.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, extname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TRUST12_ANCHOR_COMMIT, pinnedDirectories } from "./lib/trust12-anchor.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const excluded = new Set([".git", ".certora_internal", ".kontrol", "cache", "dist", "kout", "node_modules", "out"]);
@@ -84,6 +89,16 @@ const topLevel = new Set(readdirSync(root).filter((entry) => !excluded.has(entry
 const markdownFiles = walk(root);
 const anchorCache = new Map();
 const pathPattern = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+\/?$/;
+const anchorRecordRoots = pinnedDirectories.map((directory) => `${directory}/`);
+const anchorFiles = execFileSync("git", ["ls-tree", "-r", "-z", "--name-only", TRUST12_ANCHOR_COMMIT], {
+  cwd: root,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+}).split("\0").filter(Boolean);
+const anchorPaths = new Set(anchorFiles.flatMap((path) => {
+  const segments = path.split("/");
+  return segments.map((_, index) => segments.slice(0, index + 1).join("/"));
+}));
 
 function checkPathSpan(source, sourceRel, span) {
   if (!pathPattern.test(span)) return;
@@ -91,6 +106,12 @@ function checkPathSpan(source, sourceRel, span) {
   if (!topLevel.has(segments[0])) return;
   if (segments.some((segment) => pathSegmentsNotInTree.has(segment))) return;
   counts.pathSpans += 1;
+  if (anchorRecordRoots.some((prefix) => sourceRel.startsWith(prefix))) {
+    if (!anchorPaths.has(span.replace(/\/$/, ""))) {
+      failures.push(`path does not exist at the TRUST 1.2 anchor commit: ${sourceRel} -> \`${span}\``);
+    }
+    return;
+  }
   if (!existsSync(resolve(root, span)) && !existsSync(resolve(dirname(source), span))) {
     failures.push(`path does not exist: ${sourceRel} -> \`${span}\``);
   }

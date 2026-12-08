@@ -110,7 +110,6 @@ const manifest = {
   },
   profile: {
     native: "ERC-TRUST/v2/native-full",
-    erc3643: "ERC-TRUST/v2/erc3643-partial",
     proxySupported: false,
     migrationSupported: false,
   },
@@ -139,22 +138,6 @@ const manifest = {
     root: sourceTreeRoot,
     files: fileHashes,
   },
-  profileRuntimes: Object.fromEntries([
-    ["erc3643Adapter", "out/ERC3643TrustAdapter.sol/ERC3643TrustAdapter.json"],
-    ["profileGovernor", "out/ProfileGovernor.sol/ProfileGovernor.json"],
-  ].map(([key, artifactPath]) => {
-    const profileArtifact = JSON.parse(readFileSync(resolve(root, artifactPath), "utf8"));
-    const profileCreation = Buffer.from(profileArtifact.bytecode.object.slice(2), "hex");
-    const profileRuntime = Buffer.from(profileArtifact.deployedBytecode.object.slice(2), "hex");
-    return [key, {
-      artifact: artifactPath,
-      creationBytes: profileCreation.length,
-      runtimeBytes: profileRuntime.length,
-      eip170MarginBytes: 24576 - profileRuntime.length,
-      creationSha256: sha256(profileCreation),
-      runtimeSha256: sha256(profileRuntime),
-    }];
-  })),
   trustToken: {
     artifact: "out/TrustToken.sol/TrustToken.json",
     creationBytes: creation.length,

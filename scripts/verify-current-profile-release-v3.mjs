@@ -265,7 +265,11 @@ const identity = {
   sourceRootSha256: sourceRoot(),
   formalRoot: formalRoot(),
   kontrolInputsSha256: rootOf(expectations.kontrol.expectedInputPaths),
+  // The frozen Certora inputs are the ERC-3643 Partial harness and adapter sources of the anchor
+  // commit. When any of them is no longer in the tree there is no current input root, and the
+  // Certora lanes are pending.
   certoraInputsSha256: expectations.certora.expectedInputPaths.length > 0
+      && expectations.certora.expectedInputPaths.every((path) => exists(path))
     ? rootOf(expectations.certora.expectedInputPaths)
     : null,
 };
@@ -561,7 +565,7 @@ if (!isabelleReceipt) {
     const manifest = json(bridgeManifestPath);
     check(summary.schema === "erc-trust-obligation-ledger-summary-v3" && summary.candidate === candidate, "obligation ledger summary identity");
     check(summary.counts.currentMandatory === 0, "obligation ledger has current mandatory rows");
-    check(summary.ledger.path === "evidence/end-to-end-refinement/obligation-ledger-v3.json", "obligation ledger summary names a different ledger path");
+    check(summary.ledger.path === "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json", "obligation ledger summary names a different ledger path");
     check(summary.generatedTheory.path === "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy", "obligation ledger summary names a different theory path");
     check(summary.closureRecord?.path === "evidence/end-to-end-refinement/central-closure-v3.json", "obligation ledger summary names a different closure record path");
     check(summary.bridgeSchema.sha256 === sha256(canonicalBytes(bridgeSchemaPath)), "obligation ledger summary binds a different bridge schema");

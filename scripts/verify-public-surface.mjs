@@ -32,11 +32,7 @@ const required = [
   "docs/assets/architecture-overview.svg",
   "docs/assets/architecture-action-flow.svg",
   "docs/assets/architecture-native-sequence.svg",
-  "docs/assets/architecture-erc3643-profile.svg",
   "docs/assets/verification-architecture.svg",
-  "implementation/certora/ERC3643Partial.conf",
-  "implementation/certora/ERC3643Partial.spec",
-  "implementation/certora/ERC3643PartialHarness.sol",
   ".github/ISSUE_TEMPLATE/config.yml",
   ".github/ISSUE_TEMPLATE/documentation.yml",
   ".github/CODEOWNERS",
@@ -228,27 +224,17 @@ for (const path of ["README.md", "docs/ERC-DRAFT.md", "docs/COMMUNITY-REVIEW.md"
   }
 }
 
+// No endpoint in this tree reports an ERC-3643 profile. The generated kernel copy defines the
+// ERC-3643 profile identifiers; any other source that uses one is a profile endpoint, which must
+// bring its own surface check into this script before it is added.
 {
-  const adapter = readFileSync(resolve(root, "implementation/src/profiles/ERC3643TrustAdapter.sol"), "utf8");
-  const governor = readFileSync(resolve(root, "implementation/src/profiles/ProfileGovernor.sol"), "utf8");
-  for (const snippet of [
-    "profileId: TrustKernelTypes.PROFILE_ERC3643_PARTIAL,",
-    "profileKind: TrustKernelTypes.ProfileKind.PARTIAL,",
-    "full: false,",
-    "function sealedTopologyLive() external view returns (bool)",
-  ]) {
-    if (!adapter.includes(snippet)) failures.push(`ERC-3643 Partial surface missing: ${snippet}`);
+  for (const absolute of walk(resolve(root, "implementation", "src"))) {
+    const path = relative(root, absolute).replaceAll("\\", "/");
+    if (!path.endsWith(".sol") || path.startsWith("implementation/src/generated/")) continue;
+    if (/\bPROFILE_ERC3643_/.test(readFileSync(absolute, "utf8"))) {
+      failures.push(`ERC-3643 profile endpoint without a surface check: ${path}`);
+    }
   }
-  if (/profileId:\s*TrustKernelTypes\.PROFILE_ERC3643_VERIFIED_FULL/.test(adapter)) {
-    failures.push("current ERC-3643 adapter reports the reserved Verified Full profile id");
-  }
-  if (/profileKind:\s*TrustKernelTypes\.ProfileKind\.VERIFIED_FULL/.test(adapter)) {
-    failures.push("current ERC-3643 adapter reports Verified Full kind");
-  }
-  if (!governor.includes("function sealedTopologyLive(address adapter) public view returns (bool)")) {
-    failures.push("profile governor lacks the sealed-topology liveness view");
-  }
-  if (/function\s+isFull\s*\(/.test(governor)) failures.push("profile governor exposes the obsolete isFull view");
 }
 
 {
