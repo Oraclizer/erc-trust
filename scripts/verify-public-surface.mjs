@@ -225,13 +225,31 @@ for (const path of ["README.md", "docs/ERC-DRAFT.md", "docs/COMMUNITY-REVIEW.md"
 }
 
 // No endpoint in this tree reports an ERC-3643 profile. The generated kernel copy defines the
-// ERC-3643 profile identifiers; any other source that uses one is a profile endpoint, which must
-// bring its own surface check into this script before it is added.
+// ERC-3643 profile identifiers; any other source that uses one, by its constant name, by its
+// 32-byte value, or by the string it hashes (both read from the kernel machine source), is a
+// profile endpoint, which must bring its own surface check into this script before it is added.
 {
+  const kernel = JSON.parse(readFileSync(resolve(root, "spec", "erc-trust-kernel-v2.json"), "utf8"));
+  const declared = Object.entries(kernel.profiles ?? {}).filter(([name]) => name.startsWith("erc3643-"));
+  const profileIds = declared.map(([, profile]) => profile.profileId)
+    .filter((id) => /^0x[0-9a-f]{64}$/.test(id?.keccak256 ?? "") && typeof id.string === "string" && id.string.length > 0);
+  if (declared.length !== 2 || profileIds.length !== 2) {
+    failures.push("the ERC-3643 profile identifiers cannot be read from spec/erc-trust-kernel-v2.json");
+  }
+  const usesErc3643ProfileIdentifier = (text) => {
+    const lower = text.toLowerCase();
+    return /\bPROFILE_ERC3643_/.test(text)
+      || profileIds.some((id) => lower.includes(id.keccak256.slice(2)) || text.includes(id.string));
+  };
+  // Negative control: the 32-byte value alone, in capital letters, is recognized.
+  if (profileIds.length === 0
+    || !usesErc3643ProfileIdentifier(`bytes32 internal constant ID = 0x${profileIds[0].keccak256.slice(2).toUpperCase()};`)) {
+    failures.push("ERC-3643 profile identifier control: a source that writes the 32-byte value was not recognized");
+  }
   for (const absolute of walk(resolve(root, "implementation", "src"))) {
     const path = relative(root, absolute).replaceAll("\\", "/");
     if (!path.endsWith(".sol") || path.startsWith("implementation/src/generated/")) continue;
-    if (/\bPROFILE_ERC3643_/.test(readFileSync(absolute, "utf8"))) {
+    if (usesErc3643ProfileIdentifier(readFileSync(absolute, "utf8"))) {
       failures.push(`ERC-3643 profile endpoint without a surface check: ${path}`);
     }
   }

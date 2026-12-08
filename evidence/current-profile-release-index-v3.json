@@ -88,7 +88,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-          "sha256": "13d51a6377a24d2af17b5213f43b47469f36e681f190ab5bbba83a703718a4bd"
+          "sha256": "c04785eb0021b095a59b2cd13bc62d6df2108b94a2db15dae974f26431e96a51"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Out_Of_Spec_Refinement.thy",
@@ -200,7 +200,7 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "f2140c14877f50aa96f9611473127e35d9c75e86ccbb7f886340ca6798bbfeca",
+      "rootSha256": "e2ce988518903f5168cab4e5b992869e4aa1b5de381b934914dc1532f9676faa",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"
@@ -220,7 +220,7 @@
         "path": "evidence/certora-results-v3.json",
         "sha256": "52e3cba36ebc94d87925ca7e1a05ee86012285773d7a453a73bd7fb05836a8bc"
       },
-      "owner": "Last Call freeze: bytecode-level evidence is recorded once, for the frozen source: parametric rules on the frozen adapter runtime",
+      "owner": "the pinned Certora inputs of the TRUST 1.2 anchor commit are not in this tree",
       "receipt": "evidence/certora-results-v3.json",
       "status": "PENDING"
     },
@@ -229,7 +229,6 @@
       "inputsRootSha256": null,
       "owner": "bound together with the Certora receipt",
       "receipt": null,
-      "runtimeSubject": "profileAdapter",
       "status": "PENDING"
     },
     "foundry": {

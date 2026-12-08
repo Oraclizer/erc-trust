@@ -2,7 +2,7 @@
   "schema": "erc-trust-obligation-ledger-v3",
   "kind": "ERC_TRUST_CENTRAL_OBLIGATION_LEDGER_V3",
   "candidate": "0.2.0-candidate.1",
-  "purpose": "Bidirectional obligation ledger between the Isabelle abstract model of kernel version 2 and the final source of the native token in this tree. It keeps the native and shared rows of the ledger of the TRUST 1.2 anchor commit (evidence/end-to-end-refinement/obligation-ledger-v3.json), which also covered the ERC-3643 profile adapter and the profile governor of that commit; those two endpoints are not in this tree, and their rows are retired. Every row names one load-bearing abstract condition and the four pieces of evidence that connect it to the code: the exact source consumer, the positive activation test, a declared negative detector, and the compiled or downstream consumer. The negative is a killed consumer-removal mutation when one source consumer can be removed, otherwise a bounded behavioral negative whose scope the row states. scripts/verify-obligation-ledger-v3.mjs checks every anchor against the current tree, requires the rows of this ledger to be the rows of the anchor commit's ledger without the retired rows, and renders the Isabelle ledger theory, the summary, and the central closure record.",
+  "purpose": "Bidirectional obligation ledger between the Isabelle abstract model of kernel version 2 and the final source of the native token in this tree. It keeps the native and shared rows of the ledger of the TRUST 1.2 anchor commit (evidence/end-to-end-refinement/obligation-ledger-v3.json), which also covered the ERC-3643 profile adapter and the profile governor of that commit; those two endpoints are not in this tree, and their rows are retired. Every row names one load-bearing abstract condition and the four pieces of evidence that connect it to the code: the exact source consumer, the positive activation test, a declared negative detector, and the compiled or downstream consumer. The negative is a killed consumer-removal mutation when one source consumer can be removed, otherwise a bounded behavioral negative whose scope the row states. scripts/verify-obligation-ledger-v3.mjs checks every anchor against the current tree, requires the rows of this ledger to be the rows of the anchor commit's ledger without the retired rows, each equal to its anchor row except for citations of targets that are no longer in this tree and for the fields it lists under amended with their reasons, and renders the Isabelle ledger theory, the summary, and the central closure record.",
   "claimLadder": {
     "current": "mapped implementation evidence; end-to-end refinement incomplete",
     "currentMeaning": "Every load-bearing abstract condition that this ledger names has a named source consumer in the final code, a test that exercises its positive branch, a declared negative detector, and a compiled or downstream consumer. When one source consumer can be removed, the negative is a mutation recorded as KILLED by the current receipt. When no single-consumer removal is meaningful, the row names a bounded behavioral negative and its scope. The ledger is the enumeration of the conditions the review identified; the completeness of that enumeration is not proved. The abstract model is machine-checked. The link between the compiled runtime and the abstract transition system (the locale assumption pinned_runtime_refinement.runtime_link) is not discharged, so no theorem states that the compiled runtime implements the model.",
@@ -3335,7 +3335,13 @@
         "A-LAYOUT",
         "A-COMPILER"
       ],
-      "status": "CLOSED"
+      "status": "CLOSED",
+      "amended": [
+        {
+          "field": "finalSourceConsumers.0.note",
+          "reason": "The anchor note described the storage layout of the three endpoints of the anchor commit and the bridge fields of all of them; the ERC-3643 profile adapter and the profile governor are not in this tree, so the note names the native token and its bridge field."
+        }
+      ]
     },
     {
       "id": "SHR-ROW-01",
@@ -3396,7 +3402,13 @@
         "A-KECCAK"
       ],
       "status": "NOT-APPLICABLE",
-      "statusReason": "The ten facts of TRUST_M4_Action_Reversal_Row_Corollaries are content-free distinguishability lemmas (statements such as False is not True) retained byte for byte because the theory is a proof-bound allowlisted source; they name no kernel version 2 object. The distinguishability of receipt omissions is carried by the receipt rows NAT-RCPT-01 and NAT-RCPT-02 through the preimage mutations; this row keeps the pointers to those mutations and the Kontrol proof but claims no abstract condition of its own."
+      "statusReason": "The ten facts of TRUST_M4_Action_Reversal_Row_Corollaries are content-free distinguishability lemmas (statements such as False is not True) retained byte for byte because the theory is a proof-bound allowlisted source; they name no kernel version 2 object. The distinguishability of receipt omissions is carried by the receipt rows NAT-RCPT-01 and NAT-RCPT-02 through the preimage mutations; this row keeps the pointers to those mutations and the Kontrol proof but claims no abstract condition of its own.",
+      "amended": [
+        {
+          "field": "statusReason",
+          "reason": "The anchor text also named ADP-RCPT-01, the receipt row of the ERC-3643 profile adapter, which is retired with that endpoint."
+        }
+      ]
     }
   ]
 }

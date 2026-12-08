@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateMutationDefinitionBinding } from "./lib/mutation-campaign.mjs";
+import { campaignSuccessionFailures, validateMutationDefinitionBinding } from "./lib/mutation-campaign.mjs";
 import { TRUST12_ANCHOR_COMMIT } from "./lib/trust12-anchor.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -135,29 +135,69 @@ if (deterministicReceipt === null) {
   ) failures.push("deterministic build pair mismatch");
 }
 
-const mutationPath = receiptPath("mutation-results.json");
+// The current campaign succeeds the campaign of the TRUST 1.2 anchor commit, read from Git: a
+// definition that keeps an anchor identifier is the anchor definition unchanged, definitions under
+// new identifiers may be added, and a retired anchor definition targets a file that is no longer
+// tracked (scripts/lib/mutation-campaign.mjs). Two controls on copies of the current campaign show
+// that a changed replacement and a changed detector under a kept identifier are reported.
 const currentCampaignPath = resolve(root, "scripts", "mutation-campaign-v1.json");
+const currentCampaign = JSON.parse(readFileSync(currentCampaignPath, "utf8"));
+const anchorCampaignText = execFileSync("git", ["show", `${TRUST12_ANCHOR_COMMIT}:scripts/mutation-campaign-v1.json`], {
+  cwd: root,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+});
+const anchorCampaign = JSON.parse(anchorCampaignText);
+const trackedPaths = new Set(execFileSync("git", ["ls-files", "-z"], {
+  cwd: root,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+}).split("\0").filter(Boolean));
+for (const problem of campaignSuccessionFailures(anchorCampaign.definitions, currentCampaign.definitions, trackedPaths)) {
+  failures.push(`mutation campaign succession: ${problem}`);
+}
+{
+  const anchorIds = new Set(anchorCampaign.definitions.map((definition) => definition.id));
+  const kept = currentCampaign.definitions.find((definition) => anchorIds.has(definition.id));
+  const otherDetector = kept === undefined
+    ? undefined
+    : currentCampaign.definitions.find((definition) => definition.detector.test !== kept.detector.test)?.detector.test;
+  for (const [label, mutate] of [
+    ["replacement", (definition) => { definition.new += " "; }],
+    ["detector", (definition) => { definition.detector.test = otherDetector; }],
+  ]) {
+    const changed = currentCampaign.definitions.map((definition) => {
+      if (definition !== kept) return definition;
+      const copy = structuredClone(definition);
+      mutate(copy);
+      return copy;
+    });
+    if (kept === undefined || otherDetector === undefined
+      || !campaignSuccessionFailures(anchorCampaign.definitions, changed, trackedPaths).some((problem) => problem.includes(kept.id))) {
+      failures.push(`mutation campaign succession control: a changed ${label} under a kept identifier was not reported`);
+    }
+  }
+}
+
+// The receipt path decides which campaign a mutation receipt lists. The receipt at
+// evidence/mutation-results.json is pinned to the TRUST 1.2 anchor commit and lists the campaign of
+// that commit, so it is compared with that campaign and the lane stays pending (the current
+// campaign is run in full by the Mutation campaign job). A successor receipt at
+// evidence/successor/mutation-results.json lists the current campaign and is compared with it.
+// Release mode needs a successor receipt that ran on the exact frozen source.
+const successorMutationPath = resolve(root, "evidence", "successor", "mutation-results.json");
+const mutationPath = receiptPath("mutation-results.json");
+const successorMutationReceipt = mutationPath === successorMutationPath;
 const mutation = existsSync(mutationPath) ? JSON.parse(readFileSync(mutationPath, "utf8")) : null;
 const mutationSourceRoot = currentSourceRoot;
-// A receipt that binds the current source root, and any receipt in release mode, must list the
-// current campaign. Any other receipt is the TRUST 1.2 anchor receipt, which lists the campaign
-// of the anchor commit; it is compared with that campaign, read from Git, and the lane stays
-// pending (the current campaign is run in full by the Mutation campaign job).
-const compareWithCurrentCampaign = mutation !== null
-  && (mutation.candidateInput?.sourceRootSha256 === mutationSourceRoot || evidenceMode?.mode === "release");
-const anchorCampaignDirectory = mutation === null || compareWithCurrentCampaign
+const anchorCampaignDirectory = mutation === null || successorMutationReceipt
   ? null
   : mkdtempSync(join(tmpdir(), "erc-trust-anchor-campaign-"));
 const campaignPath = anchorCampaignDirectory === null
   ? currentCampaignPath
   : join(anchorCampaignDirectory, "mutation-campaign-v1.json");
-if (anchorCampaignDirectory !== null) {
-  writeFileSync(campaignPath, execFileSync("git", ["show", `${TRUST12_ANCHOR_COMMIT}:scripts/mutation-campaign-v1.json`], {
-    cwd: root,
-    maxBuffer: 64 * 1024 * 1024,
-  }));
-}
-const declaredMutationIds = JSON.parse(readFileSync(campaignPath, "utf8"))
+if (anchorCampaignDirectory !== null) writeFileSync(campaignPath, anchorCampaignText, "utf8");
+const declaredMutationIds = (anchorCampaignDirectory === null ? currentCampaign : anchorCampaign)
   .definitions.map((definition) => definition.id);
 const campaignLabel = anchorCampaignDirectory === null ? "declared campaign" : "campaign of the anchor commit";
 if (mutation === null) {
@@ -165,6 +205,9 @@ if (mutation === null) {
   // whether that is acceptable. Release mode is enforced by the lane verifier.
   console.log("mutation receipt absent: lane pending, governed by evidence/current-profile-release-index-v3.json");
 } else {
+  if (!successorMutationReceipt && evidenceMode?.mode === "release") {
+    failures.push("release mode: the mutation receipt is the TRUST 1.2 anchor receipt, not a successor receipt of the frozen source");
+  }
   validateMutationDefinitionBinding(
     mutation,
     root,
@@ -178,6 +221,10 @@ if (mutation === null) {
     if (evidenceMode?.mode === "release") {
       // A release candidate needs a campaign that ran on the exact frozen source.
       failures.push(mismatch);
+    } else if (successorMutationReceipt) {
+      // A successor receipt must bind the current source root; the lane index rejects one that
+      // binds another.
+      console.log("successor mutation receipt binds a different source root: evidence/current-profile-release-index-v3.json rejects it");
     } else {
       // Successor development keeps the historical campaign receipt without rerunning it. Whether
       // the lane passes (the TRUST 1.2 evidence-reuse contract still admits it because every
