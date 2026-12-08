@@ -5,7 +5,7 @@
     "sha256": "be7e3933bce1b35e97d64efb3a5e91d7c72bf9b9babfa5e275bc4f80e4e631f6"
   },
   "identity": {
-    "certoraInputsSha256": "89f8202dd936299aee6266bfd5c3cf1cb8e718d83969ff6157d46511e78ee01f",
+    "certoraInputsSha256": null,
     "formalRoot": {
       "algorithm": "sha256-formal-session-graph-inputs-v2",
       "foundationCommit": "db8e0802e55f0229cf7bc9e5e6cfbf40681adbba",
@@ -40,7 +40,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Proof_Audit.thy",
-          "sha256": "0f2860b07ceff3217c6c175e296f3ac325dad91bb043e4838e4c92e8f7084de4"
+          "sha256": "03ae6d90c1c617ec4b7e9a63c7d8a4086759cf4f7d4437d902e3a1af0f20a515"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/RCP_Action_Mapping.thy",
@@ -48,7 +48,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/ROOT",
-          "sha256": "2b45689839bfc6a21c823b52382ab15f8702cf8a00817081090fc20e67d45e85"
+          "sha256": "48659dd054611362b016949b5a0efa0856f81dc49db39d50351d772deccf3f95"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Regulatory_Execution_Semantics.thy",
@@ -88,7 +88,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-          "sha256": "00e099e0011b99f5c7de746ed54ca26cb5a36200df62ef77896b624e14f70ad9"
+          "sha256": "13d51a6377a24d2af17b5213f43b47469f36e681f190ab5bbba83a703718a4bd"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Out_Of_Spec_Refinement.thy",
@@ -113,10 +113,6 @@
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Transaction_Refinement.thy",
           "sha256": "b49b9d7a71455e547bf5185fcd66195597b185bbb5d50441b281e37eabf60149"
-        },
-        {
-          "path": "formal/isabelle/ERC_TRUST/TRUST_Verified_Profile_Onboarding.thy",
-          "sha256": "2abd913f98815a695e8d006a7586b2accacebe8ba19cb8efeae60752ee13075e"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Token_Compatibility.thy",
@@ -204,16 +200,16 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "aa789679efa8e9aee3cce0d4afeb2a900a12e31671d0627fe47937e52d992c48",
+      "rootSha256": "f2140c14877f50aa96f9611473127e35d9c75e86ccbb7f886340ca6798bbfeca",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"
       ],
-      "theoryFiles": 34
+      "theoryFiles": 33
     },
     "kontrolInputsSha256": "d268321d6dd2ebdb5d3f59cb3e876f6d447ec32c20827b5525badb23bbe4f0a8",
     "sourceRootAlgorithm": "sha256-raw-files-case-sensitive-path-order-v1",
-    "sourceRootSha256": "379558b617b44ddeefe1b2573a935819f7b22c11437611c26ff889aa91ada40a"
+    "sourceRootSha256": "996d1515132922fdc9b7abd3be4ac7a58d76ed7e6ca3a4edefcc20bf4152c49d"
   },
   "kind": "ERC_TRUST_CURRENT_PROFILE_RELEASE_INDEX_V3",
   "lanes": {
@@ -230,7 +226,7 @@
     },
     "certoraInputs": {
       "frozenInputsUnchanged": false,
-      "inputsRootSha256": "89f8202dd936299aee6266bfd5c3cf1cb8e718d83969ff6157d46511e78ee01f",
+      "inputsRootSha256": null,
       "owner": "bound together with the Certora receipt",
       "receipt": null,
       "runtimeSubject": "profileAdapter",
@@ -255,7 +251,7 @@
       "notEvaluable": 4,
       "receipt": {
         "path": "evidence/independent-reproduction-v3.json",
-        "sha256": "1340bd79b6d042a1ee3cd510a1a2d846a8f0d26b88a7fd862a8f1a4ea225f3ac"
+        "sha256": "2fb34df22533e709b8bf604d0f076db91acfefdfc2a5ac395b7e0a6de45f2020"
       },
       "status": "PASS"
     },
@@ -310,12 +306,12 @@
       "receipt": null,
       "rows": {
         "closed": 4,
-        "closedPendingReceipt": 66,
+        "closedPendingReceipt": 46,
         "currentMandatory": 0,
         "notApplicable": 2,
-        "rows": 74,
+        "rows": 53,
         "separateProfile": 0,
-        "successorMandatory": 2
+        "successorMandatory": 1
       },
       "status": "PENDING"
     },
