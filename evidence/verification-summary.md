@@ -6,7 +6,8 @@ shipped candidate `0.1.0-candidate.2` as history. Every number below is a
 measurement of the named bytes and nothing else.
 
 Binding: the Git commit containing `evidence/release-manifest.json`, that
-manifest's `sourceTree.root`, and the three runtime template hashes it records.
+manifest's `sourceTree.root`, and the runtime template hash of the native token
+that it records.
 The source-tree hash canonicalizes every listed UTF-8 text file to LF before
 hashing, so Windows and Unix checkouts bind to the same committed content.
 
@@ -129,7 +130,8 @@ Machine-readable details are in `candidate-2/certora-financial-core-v2.json`,
 Run the pinned Foundry, Kontrol, Isabelle, SDK, deterministic-build, mutation,
 link, public-surface, and release-verification commands documented in
 `FORMAL_VERIFICATION.md`, `README.md`, and `scripts/`. The release verifier
-recomputes the manifest source root and the three runtime template hashes;
+recomputes the manifest source root and the runtime template hash of the
+native token;
 the lane verifier passes a lane only when its receipt binds the current
 identity and reports it as pending otherwise. The TRUST 1.2 gate replays on the
 anchor commit with `bash scripts/replay-trust12-anchor.sh`.

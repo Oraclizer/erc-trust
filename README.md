@@ -110,8 +110,9 @@ Partial adapter over a sealed token with its one-way `ProfileGovernor`, and a
 constructor-sealed hook development reference built against T-REX 4.1.3) were
 removed from `main` after that commit. Their sources, tests, runtimes, and
 receipts remain at commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, where
-the TRUST 1.2 anchor replay rebuilds and checks them. The kernel continues to
-define the ERC-3643 Partial and Verified Full profile identifiers.
+the TRUST 1.2 anchor replay rebuilds them, reproduces their runtimes, and
+re-verifies their recorded receipts. The kernel continues to define the
+ERC-3643 Partial and Verified Full profile identifiers.
 
 Proxy and migration support are `false` for every reference endpoint. At the
 TRUST 1.2 anchor commit the native runtime is 20,043 bytes under the pinned
