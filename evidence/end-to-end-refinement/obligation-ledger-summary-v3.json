@@ -1,5 +1,19 @@
 {
   "anchorLedger": {
+    "amendedFields": [
+      {
+        "fields": [
+          "finalSourceConsumers.0.note"
+        ],
+        "id": "SHR-NF-01"
+      },
+      {
+        "fields": [
+          "statusReason"
+        ],
+        "id": "SHR-ROW-01"
+      }
+    ],
     "commit": "af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8",
     "path": "evidence/end-to-end-refinement/obligation-ledger-v3.json",
     "retiredRows": [
@@ -37,7 +51,7 @@
   "closure": "CONDITIONAL",
   "closureRecord": {
     "path": "evidence/end-to-end-refinement/central-closure-v3.json",
-    "sha256": "cd562898e44f520ec1f27f066790ff5994572e09c54e6740fd67bfeacc81ef79"
+    "sha256": "4d4cad5e42e543b7658cc3cca53c2a0cc4f5a08c709ca571d0aec16f9f37670d"
   },
   "counts": {
     "closed": 4,
@@ -50,11 +64,11 @@
   },
   "generatedTheory": {
     "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-    "sha256": "13d51a6377a24d2af17b5213f43b47469f36e681f190ab5bbba83a703718a4bd"
+    "sha256": "c04785eb0021b095a59b2cd13bc62d6df2108b94a2db15dae974f26431e96a51"
   },
   "ledger": {
     "path": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
-    "sha256": "edf38fdd8ac548b460049572a24875734d4f5a1a98712fa287f035d447e5da63"
+    "sha256": "c74b2c9a92df8203cc769684866c4211688fe7f2375d92af783cfe9b843adf6b"
   },
   "receiptCurrency": {
     "foundry": false,

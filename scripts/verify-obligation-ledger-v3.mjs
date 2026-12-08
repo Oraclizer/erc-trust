@@ -8,7 +8,9 @@
 // and verified on that commit by the anchor replay) also covered the ERC-3643
 // profile adapter and the profile governor. The ledger of this tree keeps its
 // native and shared rows: this script requires the two ledgers to have the
-// same rows except retired rows of those two endpoints.
+// same rows except retired rows of those two endpoints, and every kept row to
+// equal its anchor row except for citations of targets that are no longer in
+// this tree and the fields the row declares as amended.
 //
 // Every ledger row names one load-bearing abstract condition and the four
 // pieces of evidence that connect it to the final code: the exact source
@@ -112,43 +114,6 @@ const ledgerBytes = canonical(paths.ledger);
 const ledger = JSON.parse(ledgerBytes.toString("utf8"));
 const ledgerSha256 = sha256(ledgerBytes);
 if (ledger.schema !== "erc-trust-obligation-ledger-v3") fail("ledger schema drift");
-
-// Succession from the anchor ledger, read from the anchor commit: every row of this ledger is a
-// row of the anchor ledger, and every anchor row that this ledger does not keep is a retired row
-// of the ERC-3643 profile adapter or the profile governor. Adding a row therefore needs a new
-// ledger generation with its own comparison.
-const retiredEndpoints = new Set(["profileAdapter", "profileGovernor"]);
-function successionFailures(anchorRows, rows) {
-  const problems = [];
-  const anchorIds = new Set(anchorRows.map((row) => row.id));
-  const keptIds = new Set(rows.map((row) => row.id));
-  for (const row of rows) {
-    if (!anchorIds.has(row.id)) problems.push(`row ${row.id} is not a row of the anchor ledger`);
-  }
-  for (const row of anchorRows) {
-    if (!keptIds.has(row.id) && !retiredEndpoints.has(row.endpoint)) {
-      problems.push(`anchor row ${row.id} of endpoint ${row.endpoint} is missing; only profileAdapter and profileGovernor rows are retired`);
-    }
-  }
-  return problems;
-}
-const anchorLedger = JSON.parse(execFileSync("git", ["show", `${TRUST12_ANCHOR_COMMIT}:${paths.anchorLedger}`], {
-  cwd: root,
-  encoding: "utf8",
-  maxBuffer: 64 * 1024 * 1024,
-}));
-const retiredRows = anchorLedger.rows.filter((row) => !ledger.rows.some((kept) => kept.id === row.id));
-for (const problem of successionFailures(anchorLedger.rows, ledger.rows)) fail(`anchor ledger succession: ${problem}`);
-// Negative controls of the comparison: a dropped kept row and an added row are both reported.
-{
-  const kept = ledger.rows.find((row) => !retiredEndpoints.has(row.endpoint));
-  if (kept === undefined || successionFailures(anchorLedger.rows, ledger.rows.filter((row) => row !== kept)).length === 0) {
-    fail("anchor ledger succession control: a dropped row was not reported");
-  }
-  if (successionFailures(anchorLedger.rows, [...ledger.rows, { id: "NAT-CONTROL-01", endpoint: "native" }]).length === 0) {
-    fail("anchor ledger succession control: an added row was not reported");
-  }
-}
 const bridgeBytes = canonical(paths.bridgeSchema);
 const bridge = JSON.parse(bridgeBytes.toString("utf8"));
 const bridgeSchemaSha256 = sha256(bridgeBytes);
@@ -246,6 +211,169 @@ const foundryReceiptCurrent = foundry !== null && deterministicReceiptCurrent
   && foundry.profileRuntimes?.profileGovernor?.sha256 === bridge.subjects.profileGovernor.runtime.sha256
   && foundry.checks?.tests?.failed === 0 && foundry.checks?.lintErrors === 0
   && foundry.checks?.format === "PASS" && foundry.checks?.buildAndSize === "PASS";
+
+// ---------------------------------------------------------------------------
+// Succession from the anchor ledger
+// ---------------------------------------------------------------------------
+
+// The ledger of the anchor commit is read from Git. Every row of this ledger is the anchor row
+// with the same identifier, and every anchor row that this ledger does not keep is a retired row
+// of the ERC-3643 profile adapter or the profile governor. A kept row equals its anchor row except
+// for two kinds of difference:
+//   - a citation of a target that is no longer in this tree is dropped: a source consumer whose
+//     file is not tracked, a test or runtime execution whose test contract no test source defines,
+//     a mutation of the anchor campaign that the current campaign no longer declares, or a bridge
+//     field of the two retired subjects; every such citation is dropped;
+//   - a field that the row lists in `amended` as { "field": <path>, "reason": <text> } may differ.
+//     The path is dotted, its numeric segments index arrays, and it is read after the retired
+//     citations are dropped; an array entry is amended in place, and an object field may also be
+//     added or removed.
+// Any other difference is reported, and so is a declared amendment that changes nothing. Adding a
+// row therefore needs a new ledger generation with its own comparison.
+const retiredEndpoints = new Set(["profileAdapter", "profileGovernor"]);
+const retiredBridgeSubjects = ["subjects.profileAdapter", "subjects.profileGovernor"];
+const citationLists = ["finalSourceConsumers", "positiveActivation", "consumerRemovalNegative", "compiledConsumer"];
+const git = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const trackedPaths = new Set(git(["ls-files", "-z"]).split("\0").filter(Boolean));
+const anchorLedger = JSON.parse(git(["show", `${TRUST12_ANCHOR_COMMIT}:${paths.anchorLedger}`]));
+const anchorMutationIds = new Set(JSON.parse(git(["show", `${TRUST12_ANCHOR_COMMIT}:${paths.mutations}`]))
+  .definitions.map((definition) => definition.id));
+const sameValue = (left, right) => JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+const isObject = (value) => value !== null && typeof value === "object";
+
+function retiredCitation(list, entry) {
+  if (list === "finalSourceConsumers") return typeof entry.path === "string" && !trackedPaths.has(entry.path);
+  if (list === "positiveActivation") return !contractFiles.has(entry.contract);
+  if (list === "consumerRemovalNegative") {
+    if (entry.mutation) return anchorMutationIds.has(entry.mutation) && !declaredMutations.has(entry.mutation);
+    return entry.kind === "behavioral-negative" && !contractFiles.has(entry.contract);
+  }
+  if (entry.kind === "bridge") {
+    return retiredBridgeSubjects.some((subject) => entry.path === subject || entry.path.startsWith(`${subject}.`));
+  }
+  return entry.kind === "bounded-runtime-execution" && !contractFiles.has(entry.contract);
+}
+
+const fieldSegments = (field) => field.split(".").map((segment) => (/^\d+$/.test(segment) ? Number(segment) : segment));
+function fieldParent(object, segments) {
+  let current = object;
+  for (const segment of segments) {
+    if (!isObject(current) || !Object.hasOwn(current, segment)) return undefined;
+    current = current[segment];
+  }
+  return isObject(current) ? current : undefined;
+}
+
+// Applies one declared amendment to the expected row; returns the reason it is invalid, or null.
+function applyAmendment(expected, actual, field) {
+  const segments = fieldSegments(field);
+  const key = segments.at(-1);
+  const expectedParent = fieldParent(expected, segments.slice(0, -1));
+  const actualParent = fieldParent(actual, segments.slice(0, -1));
+  if (expectedParent === undefined || actualParent === undefined) return "is not a field of both rows";
+  const before = Object.hasOwn(expectedParent, key) ? expectedParent[key] : undefined;
+  const after = Object.hasOwn(actualParent, key) ? actualParent[key] : undefined;
+  if (before === undefined && after === undefined) return "names no field of either row";
+  if (sameValue(before, after)) return "is equal to the anchor row";
+  if (Array.isArray(expectedParent) && (before === undefined || after === undefined)) {
+    return "adds or removes an array entry; declare the whole list instead";
+  }
+  if (after === undefined) delete expectedParent[key];
+  else expectedParent[key] = structuredClone(after);
+  return null;
+}
+
+function firstDifference(left, right, path) {
+  if (sameValue(left, right)) return null;
+  if (Array.isArray(left) && Array.isArray(right) && left.length === right.length) {
+    for (let index = 0; index < left.length; index += 1) {
+      const found = firstDifference(left[index], right[index], `${path}.${index}`);
+      if (found) return found;
+    }
+  } else if (isObject(left) && isObject(right) && !Array.isArray(left) && !Array.isArray(right)) {
+    for (const key of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {
+      const found = firstDifference(left[key], right[key], `${path}.${key}`);
+      if (found) return found;
+    }
+  }
+  return path;
+}
+
+function keptRowFailures(anchorRow, row) {
+  const problems = [];
+  const expected = structuredClone(anchorRow);
+  for (const list of citationLists) {
+    if (Array.isArray(expected[list])) expected[list] = expected[list].filter((entry) => !retiredCitation(list, entry));
+  }
+  const actual = structuredClone(row);
+  delete actual.amended;
+  const amended = row.amended ?? [];
+  if (!Array.isArray(amended) || (row.amended !== undefined && amended.length === 0)) {
+    problems.push(`row ${row.id}: amended must be a nonempty list of declared amendments`);
+  }
+  const fields = new Set();
+  for (const amendment of Array.isArray(amended) ? amended : []) {
+    const field = amendment?.field;
+    if (!isObject(amendment) || Object.keys(amendment).sort().join(",") !== "field,reason"
+      || typeof field !== "string" || !/^[A-Za-z][A-Za-z0-9]*(?:\.(?:\d+|[A-Za-z][A-Za-z0-9]*))*$/.test(field)
+      || typeof amendment.reason !== "string" || amendment.reason.trim().length === 0) {
+      problems.push(`row ${row.id}: a declared amendment needs exactly a dotted field path and a reason`);
+      continue;
+    }
+    if (["id", "amended"].includes(field.split(".")[0]) || fields.has(field)) {
+      problems.push(`row ${row.id}: field ${field} cannot be declared as amended here`);
+      continue;
+    }
+    fields.add(field);
+    const invalid = applyAmendment(expected, actual, field);
+    if (invalid !== null) problems.push(`row ${row.id}: declared amendment of ${field} ${invalid}`);
+  }
+  if (!sameValue(expected, actual)) {
+    problems.push(`row ${row.id} differs from its anchor row at ${firstDifference(expected, actual, row.id)} without a declared amendment`);
+  }
+  return problems;
+}
+
+function successionFailures(anchorRows, rows) {
+  const problems = [];
+  const anchorById = new Map(anchorRows.map((row) => [row.id, row]));
+  const keptIds = new Set(rows.map((row) => row.id));
+  for (const row of rows) {
+    const anchorRow = anchorById.get(row.id);
+    if (anchorRow === undefined) problems.push(`row ${row.id} is not a row of the anchor ledger`);
+    else problems.push(...keptRowFailures(anchorRow, row));
+  }
+  for (const row of anchorRows) {
+    if (!keptIds.has(row.id) && !retiredEndpoints.has(row.endpoint)) {
+      problems.push(`anchor row ${row.id} of endpoint ${row.endpoint} is missing; only profileAdapter and profileGovernor rows are retired`);
+    }
+  }
+  return problems;
+}
+
+const retiredRows = anchorLedger.rows.filter((row) => !ledger.rows.some((kept) => kept.id === row.id));
+for (const problem of successionFailures(anchorLedger.rows, ledger.rows)) fail(`anchor ledger succession: ${problem}`);
+// Negative controls of the comparison, on copies of this ledger: a dropped kept row, an added row,
+// a positive test removed without a declared amendment, and a narrative field changed without a
+// declared amendment are each reported for the row they touch.
+{
+  const reports = (rows, id) => successionFailures(anchorLedger.rows, rows).some((problem) => problem.includes(`${id} `));
+  const replaced = (target, change) => ledger.rows.map((row) => (row === target ? change(structuredClone(row)) : row));
+  const kept = ledger.rows.find((row) => !retiredEndpoints.has(row.endpoint));
+  if (kept === undefined || !reports(ledger.rows.filter((row) => row !== kept), kept.id)) {
+    fail("anchor ledger succession control: a dropped row was not reported");
+  }
+  if (!reports([...ledger.rows, { id: "NAT-CONTROL-01", endpoint: "native" }], "NAT-CONTROL-01")) {
+    fail("anchor ledger succession control: an added row was not reported");
+  }
+  const tested = ledger.rows.find((row) => (row.positiveActivation ?? []).length > 0);
+  if (tested === undefined || !reports(replaced(tested, (row) => ({ ...row, positiveActivation: row.positiveActivation.slice(1) })), tested.id)) {
+    fail("anchor ledger succession control: a positive test removed without a declared amendment was not reported");
+  }
+  if (kept === undefined || !reports(replaced(kept, (row) => ({ ...row, title: `${row.title} (changed)` })), kept.id)) {
+    fail("anchor ledger succession control: a narrative field changed without a declared amendment was not reported");
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Pointer resolution
@@ -539,6 +667,8 @@ const summary = {
     commit: TRUST12_ANCHOR_COMMIT,
     rows: anchorLedger.rows.length,
     retiredRows: retiredRows.map((row) => row.id),
+    amendedFields: ledger.rows.filter((row) => row.amended !== undefined)
+      .map((row) => ({ id: row.id, fields: row.amended.map((amendment) => amendment.field) })),
   },
   bridgeSchema: { path: paths.bridgeSchema, sha256: bridgeSchemaSha256 },
   runtimeTemplateSha256: runtimeSha256,

@@ -610,13 +610,18 @@ const certoraDecision = certoraReceipt && bindingDecision("certora", certoraRece
   certoraInputsFrozen && certoraReceipt.data.inputsRootSha256 === identity.certoraInputsSha256
     && certoraRuntimeTemplateSha256 !== null && certoraReceipt.data.runtimeTemplateSha256 === certoraRuntimeTemplateSha256, "Certora");
 if (!certoraReceipt || certoraDecision === "pending") {
-  const owner = `${freezeOwner}: parametric rules on the frozen adapter runtime`;
+  // While the pinned Certora inputs of the anchor commit (the ERC-3643 Partial harness and adapter
+  // sources) are not in the tree, the lanes state that fact and name no runtime subject of this tree.
+  const certoraInputsInTree = identity.certoraInputsSha256 !== null;
+  const owner = certoraInputsInTree
+    ? `${freezeOwner}: parametric rules on the frozen adapter runtime`
+    : "the pinned Certora inputs of the TRUST 1.2 anchor commit are not in this tree";
   lanes.certora = certoraReceipt ? anchorPending("certora", certoraReceipt, owner) : pending("certora", owner);
   lanes.certoraInputs = {
     ...pending("certoraInputs", "bound together with the Certora receipt"),
     inputsRootSha256: identity.certoraInputsSha256,
     frozenInputsUnchanged: certoraInputsFrozen,
-    runtimeSubject: expectations.certora.runtimeSubject,
+    ...(certoraInputsInTree ? { runtimeSubject: expectations.certora.runtimeSubject } : {}),
   };
 } else {
   const certora = certoraReceipt.data;

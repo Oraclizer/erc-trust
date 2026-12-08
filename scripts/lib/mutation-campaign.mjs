@@ -22,6 +22,29 @@ const stable = (value) => {
 export const canonicalMutationDefinitionsSha256 = (definitions) =>
   sha256(Buffer.from(JSON.stringify(stable(definitions)), "utf8"));
 
+// Succession of the current campaign from the campaign of the TRUST 1.2 anchor commit. A
+// definition that keeps an anchor identifier must equal the anchor definition (fault, target,
+// anchor text, replacement, occurrence count, first-only flag, and detector), so a kept fault
+// cannot be replaced by another fault under the same identifier; definitions under new identifiers
+// may be added; and an anchor definition that the campaign no longer declares must target a file
+// that is no longer tracked. Changing a kept definition therefore needs a new campaign generation
+// with its own comparison. Returns the violations, an empty list when the succession holds.
+export function campaignSuccessionFailures(anchorDefinitions, currentDefinitions, trackedPaths) {
+  const problems = [];
+  const current = new Map(currentDefinitions.map((definition) => [definition.id, definition]));
+  for (const anchor of anchorDefinitions) {
+    const definition = current.get(anchor.id);
+    if (definition === undefined) {
+      if (trackedPaths.has(anchor.file)) {
+        problems.push(`anchor mutation ${anchor.id} is not in the current campaign, but its target ${anchor.file} is still tracked`);
+      }
+    } else if (JSON.stringify(stable(definition)) !== JSON.stringify(stable(anchor))) {
+      problems.push(`mutation ${anchor.id} differs from its definition in the campaign of the anchor commit; only new identifiers may be added`);
+    }
+  }
+  return problems;
+}
+
 export function validateMutationDefinitionBinding(receipt, repoRoot, manifestPath, rebindPath, check) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const rebind = JSON.parse(readFileSync(rebindPath, "utf8"));
