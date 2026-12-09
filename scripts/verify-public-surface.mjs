@@ -226,15 +226,20 @@ for (const path of ["README.md", "docs/ERC-DRAFT.md", "docs/COMMUNITY-REVIEW.md"
 
 // No endpoint in this tree reports an ERC-3643 profile. The generated kernel copy defines the
 // ERC-3643 profile identifiers; any other source that uses one, by its constant name, by its
-// 32-byte value, or by the string it hashes (both read from the kernel machine source), is a
-// profile endpoint, which must bring its own surface check into this script before it is added.
+// 32-byte value, or by the string it hashes (read from the kernel machine sources of version 3 and
+// of the version 2 history), is a profile endpoint, which must bring its own surface check into this
+// script before it is added.
 {
-  const kernel = JSON.parse(readFileSync(resolve(root, "spec", "erc-trust-kernel-v2.json"), "utf8"));
-  const declared = Object.entries(kernel.profiles ?? {}).filter(([name]) => name.startsWith("erc3643-"));
-  const profileIds = declared.map(([, profile]) => profile.profileId)
-    .filter((id) => /^0x[0-9a-f]{64}$/.test(id?.keccak256 ?? "") && typeof id.string === "string" && id.string.length > 0);
-  if (declared.length !== 2 || profileIds.length !== 2) {
-    failures.push("the ERC-3643 profile identifiers cannot be read from spec/erc-trust-kernel-v2.json");
+  const profileIds = [];
+  for (const version of ["v3", "v2"]) {
+    const kernel = JSON.parse(readFileSync(resolve(root, "spec", `erc-trust-kernel-${version}.json`), "utf8"));
+    const declared = Object.entries(kernel.profiles ?? {}).filter(([name]) => name.startsWith("erc3643-"));
+    const ids = declared.map(([, profile]) => profile.profileId)
+      .filter((id) => /^0x[0-9a-f]{64}$/.test(id?.keccak256 ?? "") && typeof id.string === "string" && id.string.length > 0);
+    if (declared.length !== 2 || ids.length !== 2) {
+      failures.push(`the ERC-3643 profile identifiers cannot be read from spec/erc-trust-kernel-${version}.json`);
+    }
+    profileIds.push(...ids);
   }
   const usesErc3643ProfileIdentifier = (text) => {
     const lower = text.toLowerCase();

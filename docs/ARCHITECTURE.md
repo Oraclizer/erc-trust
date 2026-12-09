@@ -39,7 +39,7 @@ exactly as it was, so no identifier or nonce is consumed by a failed command.
 | Operator SDK | Deterministic identifiers, hashes, and calldata | Caller-provided request data | A signer, relayer, fact checker, or policy engine |
 
 The kernel types and interfaces that every component consumes are generated
-from the machine-readable kernel source (`spec/erc-trust-kernel-v2.json`)
+from the machine-readable kernel source (`spec/erc-trust-kernel-v3.json`)
 into `implementation/src/generated/IERCTrustKernel.sol`; the generator's check
 mode rejects any drift between that copy and `spec/generated/`.
 
@@ -48,7 +48,10 @@ mode rejects any drift between that copy and `spec/generated/`.
 `TrustToken` is an immutable ERC-20, ERC-165, and ERC-7943 fungible
 implementation and the sole owner of balances and regulatory state. It
 exposes no proxy, `delegatecall`, `selfdestruct`, public mint, or public burn
-surface.
+surface. Its supply changes only through the typed holding operations of
+`IERCTrustHolding` (`ISSUE`, `REDEEM`, and `REKEY`), which only an issuer
+authority registered apart from the command authorities can submit; they
+belong to no case and change no regulatory state.
 
 The four external dependencies (policy, identity, settlement, entitlement)
 are read-only `ITrustBoundDependency` endpoints. Each binding records the

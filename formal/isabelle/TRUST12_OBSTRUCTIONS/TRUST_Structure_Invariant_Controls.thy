@@ -186,7 +186,7 @@ qed
 
 definition sc_reverse :: "nat \<Rightarrow> nat \<Rightarrow> trust_reversal_kind \<Rightarrow> trust_reversal_command" where
  "sc_reverse n original kind = \<lparr>reversal_domain = 1, reversal_id = n, reversal_original_action_id = original,
-   reversal_kind = kind, reversal_dependency_root = 0, reversal_dependency_epoch = 1,
+   reversal_kind = kind, reversal_destination = 0, reversal_dependency_root = 0, reversal_dependency_epoch = 1,
    reversal_provenance_commitment = 1, reversal_authority_ref = 1, reversal_authority_epoch = 1,
    reversal_nonce = n, reversal_valid_after = 0, reversal_valid_before = 2\<rparr>"
 
@@ -220,7 +220,9 @@ lemmas reversal_control_compute = sc_reverse_def sc_reversal_receipt_def sc_reve
  sc_unfrozen_def sc_unrestricted_def sc_released_def sc_two_def sc_parent_restored_def restrict_compute
  reversal_success_state_def reversal_original_def link_parent_def popped_head_def reopened_or_closed_def
  closed_case_def close_custody_def reversal_receipt_source_def reversal_receipt_destination_def
+ release_effective_destination_def reversal_destination_support_def
 lemmas reversal_control_admission = reversal_admitted_def reversal_admissible_def reversal_pairs_def reversal_current_effect_def
+ reversal_destination_rule_def
  forward_nonce_key_def reversal_fresh_def reversal_nonce_key_def reversal_authorized_def authority_admits_def reversal_current_dependency_def
  reversal_in_window_def within_window_def receipt_matches_reversal_def terminal_case_def
 
@@ -261,7 +263,8 @@ proof -
    by (simp add: sc_reverse_def sc_unrestricted_def)
  show "state_wf {1,2} {1} sc_released"
    using release_preserves_state_wf[OF seize_control_state_wf release_control_admitted]
-   by (simp add: sc_reverse_def sc_released_def record_at_def obstruction_compute insert_commute)
+   by (simp add: sc_reverse_def sc_released_def record_at_def obstruction_compute insert_commute
+       reversal_destination_support_def)
 qed
 
 theorem parent_restoration_control_state_wf:
@@ -316,13 +319,13 @@ definition sc_forward_step :: "trust_compositional_state \<Rightarrow> trust_for
    abstraction_post_state = forward_success_state st cmd (obstruction_witness cmd),
    abstraction_sender = 1, abstraction_time = 1, abstraction_command = Some (TRUST_Forward cmd),
    abstraction_outcome = TRUST_Abstract_Applied, abstraction_forward_witness = Some (obstruction_witness cmd),
-   abstraction_reversal_witness = None, abstraction_effect_logs = []\<rparr>"
+   abstraction_reversal_witness = None, abstraction_effect_logs = [], abstraction_holding_witness = None\<rparr>"
 definition sc_reverse_step :: "trust_compositional_state \<Rightarrow> trust_reversal_command \<Rightarrow> trust_transaction_abstraction" where
  "sc_reverse_step st cmd = \<lparr>abstraction_pre_state = st,
    abstraction_post_state = reversal_success_state st cmd (sc_reversal_witness st cmd),
    abstraction_sender = 1, abstraction_time = 1, abstraction_command = Some (TRUST_Reverse cmd),
    abstraction_outcome = TRUST_Abstract_Applied, abstraction_forward_witness = None,
-   abstraction_reversal_witness = Some (sc_reversal_witness st cmd), abstraction_effect_logs = []\<rparr>"
+   abstraction_reversal_witness = Some (sc_reversal_witness st cmd), abstraction_effect_logs = [], abstraction_holding_witness = None\<rparr>"
 definition sc_failure_step where
  "sc_failure_step st cmd outcome = (sc_forward_step st cmd)\<lparr>abstraction_post_state := st, abstraction_outcome := outcome\<rparr>"
 definition sc_malformed_step where
@@ -330,15 +333,15 @@ definition sc_malformed_step where
 
 lemma forward_control_is_model_step:
  assumes "forward_admitted st 1 1 cmd (obstruction_witness cmd)"
- shows "model_transaction_step (sc_forward_step st cmd)"
+ shows "model_transaction_step endpoint (sc_forward_step st cmd)"
  using assms by (simp add: sc_forward_step_def model_transaction_step_def expected_success_state_def)
 lemma reversal_control_is_model_step:
  assumes "reversal_admitted st 1 1 cmd (sc_reversal_witness st cmd)"
- shows "model_transaction_step (sc_reverse_step st cmd)"
+ shows "model_transaction_step endpoint (sc_reverse_step st cmd)"
  using assms by (simp add: sc_reverse_step_def model_transaction_step_def expected_success_state_def)
 lemma failure_control_is_model_step:
  assumes "outcome \<in> {TRUST_Abstract_Rejected,TRUST_Abstract_Operational,TRUST_Abstract_Dependency_Revert}"
- shows "model_transaction_step (sc_failure_step st cmd outcome)"
+ shows "model_transaction_step endpoint (sc_failure_step st cmd outcome)"
  using assms by (auto simp: sc_failure_step_def sc_forward_step_def model_transaction_step_def)
 
 lemma freeze_control_changes_state:
@@ -355,10 +358,10 @@ proof -
 qed
 
 theorem linked_applied_then_rejected_control:
- "linked_run obstruction_initial
+ "linked_run endpoint obstruction_initial
    [sc_forward_step obstruction_initial (sc_freeze 1 2), sc_failure_step sc_one (sc_freeze 1 2) TRUST_Abstract_Rejected] sc_one"
  using forward_control_is_model_step[OF first_above_supply_admitted]
-   failure_control_is_model_step[of TRUST_Abstract_Rejected sc_one "sc_freeze 1 2"]
+   failure_control_is_model_step[of TRUST_Abstract_Rejected _ sc_one "sc_freeze 1 2"]
  by (simp add: sc_forward_step_def sc_failure_step_def sc_one_def)
 
 theorem rejected_repeat_control_is_not_admitted:
@@ -367,12 +370,12 @@ theorem rejected_repeat_control_is_not_admitted:
  by (auto simp: sc_one_def forward_admitted_def)
 
 theorem linked_failure_between_applied_controls:
- "linked_run obstruction_initial
+ "linked_run endpoint obstruction_initial
    [sc_forward_step obstruction_initial (sc_freeze 1 2), sc_failure_step sc_one (sc_freeze 1 2) TRUST_Abstract_Operational,
     sc_forward_step sc_one (sc_freeze 2 3)] sc_two"
  using forward_control_is_model_step[OF first_above_supply_admitted]
    forward_control_is_model_step[OF second_above_supply_control_admitted]
-   failure_control_is_model_step[of TRUST_Abstract_Operational sc_one "sc_freeze 1 2"]
+   failure_control_is_model_step[of TRUST_Abstract_Operational _ sc_one "sc_freeze 1 2"]
  by (simp add: sc_forward_step_def sc_failure_step_def sc_one_def sc_two_def)
 
 definition sc_after_release_command where
@@ -388,7 +391,7 @@ theorem after_release_new_command_admitted:
    terminal_case_def forward_external_commitment_def reversal_control_compute)
 
 theorem linked_seize_release_new_command_control:
- "linked_run obstruction_initial
+ "linked_run endpoint obstruction_initial
    [sc_forward_step obstruction_initial obstruction_seize, sc_reverse_step obstruction_seized (sc_reverse 2 1 TRUST_RELEASE),
     sc_forward_step sc_released sc_after_release_command] sc_after_release"
  using forward_control_is_model_step[OF seize_control_admitted]
@@ -396,17 +399,17 @@ theorem linked_seize_release_new_command_control:
    forward_control_is_model_step[OF after_release_new_command_admitted]
  by (simp add: sc_forward_step_def sc_reverse_step_def obstruction_seized_def sc_released_def sc_after_release_def)
 
-fun unlinked_run :: "trust_compositional_state \<Rightarrow> trust_transaction_abstraction list \<Rightarrow> trust_compositional_state \<Rightarrow> bool" where
- "unlinked_run start [] final = (start = final)"
-| "unlinked_run start (a # rest) final = (model_transaction_step a \<and> unlinked_run (abstraction_post_state a) rest final)"
+fun unlinked_run :: "trust_address \<Rightarrow> trust_compositional_state \<Rightarrow> trust_transaction_abstraction list \<Rightarrow> trust_compositional_state \<Rightarrow> bool" where
+ "unlinked_run endpoint start [] final = (start = final)"
+| "unlinked_run endpoint start (a # rest) final = (model_transaction_step endpoint a \<and> unlinked_run endpoint (abstraction_post_state a) rest final)"
 
-text \<open>The next mutant removes only the pre-state equality from linked_run.
+text \<open>The next mutant removes only the pre-state equality from \<^verbatim>\<open>linked_run\<close>.
   The resulting splice is not a connected execution, even though its separate
-  steps can each preserve state_wf. This is a connection counterexample.\<close>
+  steps can each preserve \<^verbatim>\<open>state_wf\<close>. This is a connection counterexample.\<close>
 theorem state_link_removal_accepts_spliced_steps:
- "unlinked_run obstruction_initial
+ "unlinked_run endpoint obstruction_initial
    [sc_forward_step obstruction_initial (sc_freeze 1 2), sc_forward_step obstruction_initial (sc_restrict 1)] sc_restricted \<and>
-  \<not> linked_run obstruction_initial
+  \<not> linked_run endpoint obstruction_initial
    [sc_forward_step obstruction_initial (sc_freeze 1 2), sc_forward_step obstruction_initial (sc_restrict 1)] sc_restricted"
  using forward_control_is_model_step[OF first_above_supply_admitted] forward_control_is_model_step[OF restrict_control_admitted]
    freeze_control_changes_state
@@ -428,17 +431,18 @@ theorem failure_witness_cannot_leak_success_receipt:
  by (simp add: abstraction_receipt_def sc_failure_step_def sc_forward_step_def obstruction_witness_def step_observation_def)
 
 theorem applied_post_state_substitution_rejected:
- "\<not> model_transaction_step ((sc_forward_step obstruction_initial (sc_freeze 1 2))\<lparr>abstraction_post_state := obstruction_initial\<rparr>)"
+ "\<not> model_transaction_step endpoint ((sc_forward_step obstruction_initial (sc_freeze 1 2))\<lparr>abstraction_post_state := obstruction_initial\<rparr>)"
  using first_above_supply_admitted freeze_control_changes_state
- by (simp add: sc_forward_step_def model_transaction_step_def expected_success_state_def sc_one_def)
+ by (simp add: sc_forward_step_def model_transaction_step_def expected_success_state_def sc_one_def
+   expected_holding_state_def)
 
 theorem failure_post_state_substitution_rejected:
- "\<not> model_transaction_step ((sc_failure_step obstruction_initial (sc_freeze 1 2) TRUST_Abstract_Rejected)\<lparr>abstraction_post_state := sc_one\<rparr>)"
+ "\<not> model_transaction_step endpoint ((sc_failure_step obstruction_initial (sc_freeze 1 2) TRUST_Abstract_Rejected)\<lparr>abstraction_post_state := sc_one\<rparr>)"
  using freeze_control_changes_state by (simp add: sc_failure_step_def sc_forward_step_def model_transaction_step_def)
 
 theorem malformed_typed_command_substitution_rejected:
- "model_transaction_step (sc_malformed_step st cmd) \<and>
-   \<not> model_transaction_step (sc_failure_step st cmd TRUST_Abstract_Malformed)"
+ "model_transaction_step endpoint (sc_malformed_step st cmd) \<and>
+   \<not> model_transaction_step endpoint (sc_failure_step st cmd TRUST_Abstract_Malformed)"
  by (simp add: sc_malformed_step_def sc_failure_step_def sc_forward_step_def model_transaction_step_def)
 
 theorem all_failure_kinds_remain_in_order:

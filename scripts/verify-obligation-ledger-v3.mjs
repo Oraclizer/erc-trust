@@ -1,18 +1,28 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
-// Machine check of the central obligation ledger of the kernel version 2
-// endpoints in this tree
-// (evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json).
-// The ledger of the TRUST 1.2 anchor commit
-// (evidence/end-to-end-refinement/obligation-ledger-v3.json, kept byte for byte
-// and verified on that commit by the anchor replay) also covered the ERC-3643
-// profile adapter and the profile governor. The ledger of this tree keeps its
-// native and shared rows: this script requires the two ledgers to have the
-// same rows except retired rows of those two endpoints, and every kept row to
-// equal its anchor row except for citations of the targets the ledger lists as
-// removed with those endpoints and the fields the row declares as amended. The
-// assumptions of the two ledgers are the same, each equal to its anchor
-// assumption except for the fields it declares as amended.
+// Machine check of the central obligation ledger of the kernel version 3
+// native token in this tree
+// (evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json).
+// The ledger is a chain of generations, each kept byte for byte:
+//   - the ledger of the TRUST 1.2 anchor commit
+//     (evidence/end-to-end-refinement/obligation-ledger-v3.json, verified on that
+//     commit by the anchor replay), which also covered the ERC-3643 profile
+//     adapter and the profile governor;
+//   - the post-anchor ledger of the kernel version 2 tree
+//     (evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json). It
+//     keeps the native and shared rows of the anchor ledger: this script
+//     requires the two to have the same rows except retired rows of those two
+//     endpoints, and every kept row to equal its anchor row except for citations
+//     of the targets the post-anchor ledger lists as removed with those endpoints
+//     and the fields the row declares as amended. The assumptions of the two are
+//     the same, each equal to its anchor assumption except for the fields it
+//     declares as amended;
+//   - the current generation, which names the ledger it replaces with its sha256
+//     and keeps every row and assumption of it, each equal to the replaced entry
+//     except for the fields it lists in `generationAmended`, and lists every row
+//     and assumption it adds, with its reason, under `generation`.
+// The citations are verified only for the current generation; the earlier
+// generations are records of the trees they described.
 //
 // Every ledger row names one load-bearing abstract condition and the four
 // pieces of evidence that connect it to the final code: the exact source
@@ -21,7 +31,10 @@
 // the ledger cites exists in the current tree (theorem and definition names in
 // the Isabelle theories, source snippets with their exact occurrence counts,
 // test functions, declared mutations, Kontrol proofs, bridge schema fields,
-// conformance vectors, and kernel machine-source pointers) and that every
+// conformance vectors, and kernel machine-source pointers; supporting facts
+// that a row names in the child session TRUST12_Accounting_Obstruction are
+// checked by name and are not rendered, because that session builds on this
+// one) and that every
 // receipt-dependent item is backed by a receipt of the current identity when
 // that receipt exists. It then renders three artifacts from the ledger:
 //   formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy
@@ -59,15 +72,17 @@ const trust12Anchor = theoryOnly
   : verifyTrust12Anchor(root);
 const writeMode = process.argv.includes("--write") || theoryOnly;
 const paths = {
-  ledger: "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
+  ledger: "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json",
+  previousLedger: "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
   anchorLedger: "evidence/end-to-end-refinement/obligation-ledger-v3.json",
   bridgeSchema: "evidence/end-to-end-refinement/runtime-bridge-v2/schema.json",
   bridgeManifest: "evidence/end-to-end-refinement/runtime-bridge-v2/generated-manifest.json",
-  kernelSchema: "spec/erc-trust-kernel-v2.json",
+  kernelSchema: "spec/erc-trust-kernel-v3.json",
   mutations: "scripts/mutation-campaign-v1.json",
   expectations: "evidence/evidence-expectations-v3.json",
-  vectors: "vectors/conformance-v2.json",
+  vectors: "vectors/conformance-v3.json",
   theoryDir: "formal/isabelle/ERC_TRUST",
+  supportingTheoryDirs: { TRUST12_Accounting_Obstruction: "formal/isabelle/TRUST12_OBSTRUCTIONS" },
   testDir: "implementation/test",
   kontrolDir: "implementation/kontrol",
   theory: "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
@@ -116,6 +131,10 @@ const ledgerBytes = canonical(paths.ledger);
 const ledger = JSON.parse(ledgerBytes.toString("utf8"));
 const ledgerSha256 = sha256(ledgerBytes);
 if (ledger.schema !== "erc-trust-obligation-ledger-v3") fail("ledger schema drift");
+const previousLedgerBytes = canonical(paths.previousLedger);
+const previousLedger = JSON.parse(previousLedgerBytes.toString("utf8"));
+const previousLedgerSha256 = sha256(previousLedgerBytes);
+if (previousLedger.schema !== "erc-trust-obligation-ledger-v3") fail("replaced ledger schema drift");
 const bridgeBytes = canonical(paths.bridgeSchema);
 const bridge = JSON.parse(bridgeBytes.toString("utf8"));
 const bridgeSchemaSha256 = sha256(bridgeBytes);
@@ -130,15 +149,20 @@ const theories = new Map(
     return [name, readText(path)];
   }),
 );
-const theoryFacts = new Map();
-for (const [name, source] of theories) {
+const factsOf = (source) => {
   const facts = new Set();
   for (const match of source.matchAll(/^(?:theorem|lemma|corollary)\s+([A-Za-z0-9_']+)\s*:/gm)) facts.add(match[1]);
   for (const match of source.matchAll(/^(?:definition|abbreviation)\s+([A-Za-z0-9_']+)\s*::/gm)) facts.add(`${match[1]}_def`);
   for (const match of source.matchAll(/^fun\s+([A-Za-z0-9_']+)\s*::/gm)) facts.add(`${match[1]}.simps`);
   for (const match of source.matchAll(/^locale\s+([A-Za-z0-9_']+)/gm)) facts.add(`locale:${match[1]}`);
-  theoryFacts.set(name, facts);
-}
+  return facts;
+};
+const theoryFacts = new Map([...theories].map(([name, source]) => [name, factsOf(source)]));
+// Theories of child sessions that build on ERC_TRUST, by session. A row may name facts there as
+// supporting facts; they are checked by name and are not rendered into the generated theory.
+const supportingTheoryFacts = new Map(Object.entries(paths.supportingTheoryDirs).map(([session, dir]) => [session, new Map(
+  walk(dir).filter((path) => path.endsWith(".thy")).map((path) => [path.slice(path.lastIndexOf("/") + 1, -4), factsOf(readText(path))]),
+)]));
 
 const testSources = new Map(
   [...walk(paths.testDir), ...walk(paths.kontrolDir)].filter((path) => path.endsWith(".sol")).map((path) => [path, readText(path)]),
@@ -218,7 +242,8 @@ const foundryReceiptCurrent = foundry !== null && deterministicReceiptCurrent
 // Succession from the anchor ledger
 // ---------------------------------------------------------------------------
 
-// The ledger of the anchor commit is read from Git. Every row of this ledger is the anchor row
+// The ledger of the anchor commit is read from Git. The comparison below runs on the post-anchor
+// generation that the current ledger replaces (paths.previousLedger). Every row of that ledger is the anchor row
 // with the same identifier, and every anchor row that this ledger does not keep is a retired row
 // of the ERC-3643 profile adapter or the profile governor. A kept row equals its anchor row except
 // for two kinds of difference:
@@ -248,13 +273,13 @@ const isObject = (value) => value !== null && typeof value === "object";
 // defined at the anchor and that no test source defines now, anchor mutations that the campaign no
 // longer declares and whose target is a listed path, and the bridge subjects of the two retired
 // endpoints.
-const removed = isObject(ledger.removedTargets) ? ledger.removedTargets : {};
+const removed = isObject(previousLedger.removedTargets) ? previousLedger.removedTargets : {};
 const listOf = (key) => (Array.isArray(removed[key]) ? removed[key] : []);
 const removedPaths = new Set(listOf("paths"));
 const removedContracts = new Set(listOf("testContracts"));
 const removedMutations = new Set(listOf("mutations"));
 const removedBridgeSubjects = listOf("bridgeSubjects");
-if (!isObject(ledger.removedTargets) || typeof removed.scope !== "string"
+if (!isObject(previousLedger.removedTargets) || typeof removed.scope !== "string"
   || ["paths", "testContracts", "mutations", "bridgeSubjects"].some((key) => !Array.isArray(removed[key]))) {
   fail("removedTargets must state its scope and list the removed paths, test contracts, mutations, and bridge subjects");
 }
@@ -349,13 +374,15 @@ function firstDifference(left, right, path) {
 // Compares a kept entry with its anchor entry. `expected` is the anchor entry after the
 // differences the rule allows without a declaration (for a row, the retired citations dropped);
 // the entry's own `amended` list declares every other difference.
-function declaredAmendmentFailures(kind, expected, entry) {
+// `key` names the declaration list: `amended` for the comparison with the anchor ledger, and
+// `generationAmended` for the comparison of the current generation with the ledger it replaces.
+function declaredAmendmentFailures(kind, expected, entry, key = "amended") {
   const problems = [];
   const actual = structuredClone(entry);
-  delete actual.amended;
-  const amended = entry.amended ?? [];
-  if (!Array.isArray(amended) || (entry.amended !== undefined && amended.length === 0)) {
-    problems.push(`${kind} ${entry.id}: amended must be a nonempty list of declared amendments`);
+  delete actual[key];
+  const amended = entry[key] ?? [];
+  if (!Array.isArray(amended) || (entry[key] !== undefined && amended.length === 0)) {
+    problems.push(`${kind} ${entry.id}: ${key} must be a nonempty list of declared amendments`);
   }
   const fields = new Set();
   for (const amendment of Array.isArray(amended) ? amended : []) {
@@ -366,7 +393,7 @@ function declaredAmendmentFailures(kind, expected, entry) {
       problems.push(`${kind} ${entry.id}: a declared amendment needs exactly a dotted field path and a reason`);
       continue;
     }
-    if (["id", "amended"].includes(field.split(".")[0]) || fields.has(field)) {
+    if (["id", "amended", "generationAmended"].includes(field.split(".")[0]) || fields.has(field)) {
       problems.push(`${kind} ${entry.id}: field ${field} cannot be declared as amended here`);
       continue;
     }
@@ -430,14 +457,15 @@ function successionFailures(anchorRows, rows) {
   return problems;
 }
 
-const retiredRows = anchorLedger.rows.filter((row) => !ledger.rows.some((kept) => kept.id === row.id));
-for (const problem of successionFailures(anchorLedger.rows, ledger.rows)) fail(`anchor ledger succession: ${problem}`);
+const retiredRows = anchorLedger.rows.filter((row) => !previousLedger.rows.some((kept) => kept.id === row.id));
+for (const problem of successionFailures(anchorLedger.rows, previousLedger.rows)) fail(`anchor ledger succession: ${problem}`);
 const anchorAssumptions = Array.isArray(anchorLedger.assumptions) ? anchorLedger.assumptions : [];
+const previousAssumptions = Array.isArray(previousLedger.assumptions) ? previousLedger.assumptions : [];
 const ledgerAssumptions = Array.isArray(ledger.assumptions) ? ledger.assumptions : [];
-for (const problem of assumptionSuccessionFailures(anchorAssumptions, ledgerAssumptions)) {
+for (const problem of assumptionSuccessionFailures(anchorAssumptions, previousAssumptions)) {
   fail(`anchor ledger succession: ${problem}`);
 }
-// Controls of the comparison. The membership controls run on copies of this ledger: a dropped kept
+// Controls of the comparison. The membership controls run on copies of the post-anchor ledger: a dropped kept
 // row, an added row, and a dropped assumption are each reported. The content controls run on one
 // anchor row and one anchor assumption and on the entries the rule expects from them, so they do
 // not depend on what this ledger declares: a removed positive test, a changed title, and a changed
@@ -446,15 +474,15 @@ for (const problem of assumptionSuccessionFailures(anchorAssumptions, ledgerAssu
 // a declared amendment.
 {
   const reports = (problems, id) => problems.some((problem) => problem.includes(`${id} `));
-  const kept = ledger.rows.find((row) => !retiredEndpoints.has(row.endpoint));
-  if (kept === undefined || !reports(successionFailures(anchorLedger.rows, ledger.rows.filter((row) => row !== kept)), kept.id)) {
+  const kept = previousLedger.rows.find((row) => !retiredEndpoints.has(row.endpoint));
+  if (kept === undefined || !reports(successionFailures(anchorLedger.rows, previousLedger.rows.filter((row) => row !== kept)), kept.id)) {
     fail("anchor ledger succession control: a dropped row was not reported");
   }
-  if (!reports(successionFailures(anchorLedger.rows, [...ledger.rows, { id: "NAT-CONTROL-01", endpoint: "native" }]), "NAT-CONTROL-01")) {
+  if (!reports(successionFailures(anchorLedger.rows, [...previousLedger.rows, { id: "NAT-CONTROL-01", endpoint: "native" }]), "NAT-CONTROL-01")) {
     fail("anchor ledger succession control: an added row was not reported");
   }
-  if (ledgerAssumptions.length === 0
-    || !reports(assumptionSuccessionFailures(anchorAssumptions, ledgerAssumptions.slice(1)), ledgerAssumptions[0].id)) {
+  if (previousAssumptions.length === 0
+    || !reports(assumptionSuccessionFailures(anchorAssumptions, previousAssumptions.slice(1)), previousAssumptions[0].id)) {
     fail("anchor ledger succession control: a dropped assumption was not reported");
   }
   const anchorRow = anchorLedger.rows.find((row) => !retiredEndpoints.has(row.endpoint) && (row.positiveActivation ?? []).length > 0);
@@ -486,6 +514,93 @@ for (const problem of assumptionSuccessionFailures(anchorAssumptions, ledgerAssu
     ]) {
       if (!holds) fail(`anchor ledger succession control failed: ${label}`);
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Succession from the replaced generation
+// ---------------------------------------------------------------------------
+
+// The current ledger names the ledger it replaces, with its sha256, and keeps every row and
+// assumption of it under the same identifier, each equal to the replaced entry except for the fields
+// it lists in its own `generationAmended` list (the declaration rule of `amended` above). Every row
+// and assumption that the replaced ledger lacks is listed under generation.addedRows or
+// generation.addedAssumptions with its reason, and every listed identifier is such an entry. The
+// removed-target record is the replaced ledger's. A further generation replaces this one the same way.
+const generation = isObject(ledger.generation) ? ledger.generation : {};
+if (generation.replaces?.path !== paths.previousLedger || generation.replaces?.sha256 !== previousLedgerSha256) {
+  fail("generation does not name the replaced ledger and its sha256");
+}
+if (!sameValue(ledger.removedTargets, previousLedger.removedTargets)) fail("the removed-target record differs from the replaced ledger's");
+
+function addedListFailures(kind, list, previousEntries, entries) {
+  if (!Array.isArray(list)) return [`generation must list the added ${kind}s`];
+  const problems = [];
+  const previousIds = new Set(previousEntries.map((entry) => entry.id));
+  const currentIds = new Set(entries.map((entry) => entry.id));
+  const listed = new Set();
+  for (const item of list) {
+    if (!isObject(item) || Object.keys(item).sort().join(",") !== "id,reason" || typeof item.id !== "string"
+      || typeof item.reason !== "string" || item.reason.trim().length === 0) {
+      problems.push(`an added ${kind} needs exactly an id and a reason`);
+      continue;
+    }
+    if (listed.has(item.id)) problems.push(`added ${kind} ${item.id} is listed twice`);
+    listed.add(item.id);
+    if (previousIds.has(item.id)) problems.push(`added ${kind} ${item.id} is already a ${kind} of the replaced ledger`);
+    if (!currentIds.has(item.id)) problems.push(`added ${kind} ${item.id} is not a ${kind} of this ledger`);
+  }
+  for (const entry of entries) {
+    if (!previousIds.has(entry.id) && !listed.has(entry.id)) {
+      problems.push(`${kind} ${entry.id} is not a ${kind} of the replaced ledger and is not listed as added`);
+    }
+  }
+  return problems;
+}
+
+function generationSuccessionFailures(kind, previousEntries, entries, addedList) {
+  const problems = addedListFailures(kind, addedList, previousEntries, entries);
+  const previousById = new Map(previousEntries.map((entry) => [entry.id, entry]));
+  const currentIds = new Set(entries.map((entry) => entry.id));
+  for (const entry of entries) {
+    const previousEntry = previousById.get(entry.id);
+    if (previousEntry !== undefined) {
+      problems.push(...declaredAmendmentFailures(kind, structuredClone(previousEntry), entry, "generationAmended"));
+    } else if (entry.generationAmended !== undefined) {
+      problems.push(`${kind} ${entry.id}: an added ${kind} declares no amendment`);
+    }
+  }
+  for (const previousEntry of previousEntries) {
+    if (!currentIds.has(previousEntry.id)) problems.push(`${kind} ${previousEntry.id} of the replaced ledger is missing`);
+  }
+  return problems;
+}
+
+for (const problem of generationSuccessionFailures("row", previousLedger.rows, ledger.rows, generation.addedRows)) {
+  fail(`generation succession: ${problem}`);
+}
+for (const problem of generationSuccessionFailures("assumption", previousAssumptions, ledgerAssumptions, generation.addedAssumptions)) {
+  fail(`generation succession: ${problem}`);
+}
+// Controls of the generation comparison, on copies of this ledger and on one replaced row: a dropped
+// row, an added row that is not listed, and a changed title are each reported, and the title change
+// is accepted when it is declared.
+{
+  const reports = (problems, id) => problems.some((problem) => problem.includes(`${id} `));
+  const keptRow = ledger.rows.find((row) => previousLedger.rows.some((entry) => entry.id === row.id));
+  const replacedRow = previousLedger.rows[0];
+  const retitled = { ...structuredClone(replacedRow), title: `${replacedRow.title} (changed)` };
+  for (const [label, holds] of [
+    ["a dropped row is reported", keptRow !== undefined
+      && reports(generationSuccessionFailures("row", previousLedger.rows, ledger.rows.filter((row) => row !== keptRow), generation.addedRows), keptRow.id)],
+    ["an added row that is not listed is reported",
+      reports(generationSuccessionFailures("row", previousLedger.rows, [...ledger.rows, { id: "NAT-CONTROL-02", endpoint: "native" }], generation.addedRows), "NAT-CONTROL-02")],
+    ["a changed title without a declaration is reported",
+      reports(declaredAmendmentFailures("row", structuredClone(replacedRow), retitled, "generationAmended"), replacedRow.id)],
+    ["a changed title with a declaration is accepted",
+      declaredAmendmentFailures("row", structuredClone(replacedRow), { ...retitled, generationAmended: [{ field: "title", reason: "control" }] }, "generationAmended").length === 0],
+  ]) {
+    if (!holds) fail(`generation succession control failed: ${label}`);
   }
 }
 
@@ -549,6 +664,16 @@ for (const row of ledger.rows) {
       if (!factExists(abstract.theory, fact)) issue(`fact not found in ${abstract.theory}: ${fact}`);
     }
   }
+  if (row.supportingFacts !== undefined && !Array.isArray(row.supportingFacts)) issue("supporting facts must be a list");
+  for (const support of Array.isArray(row.supportingFacts) ? row.supportingFacts : []) {
+    const facts = supportingTheoryFacts.get(support?.session)?.get(support?.theory);
+    if (facts === undefined) { issue(`unknown supporting theory ${support?.session}/${support?.theory}`); continue; }
+    if (!Array.isArray(support.facts) || support.facts.length === 0) issue("supporting theory without facts");
+    for (const fact of support.facts ?? []) {
+      if (!facts.has(fact)) issue(`supporting fact not found in ${support.theory}: ${fact}`);
+    }
+  }
+  if (row.note !== undefined && (typeof row.note !== "string" || row.note.trim().length === 0)) issue("a note must be nonempty text");
 
   // normative receiver
   if (!Array.isArray(row.normativeReceiver) || row.normativeReceiver.length === 0) issue("no normative receiver");
@@ -633,7 +758,10 @@ for (const row of ledger.rows) {
       if (!testExists(compiled.contract, compiled.test)) issue(`runtime execution test not found: ${compiled.contract}.${compiled.test}`);
       if (!(foundryReceiptCurrent && bridgeBindsRuntime)) report.awaiting.push(`Foundry receipt bound to the bridge runtime for ${compiled.test}`);
     } else if (compiled.kind === "vectors") {
-      const ids = new Set([...vectors.actions, ...vectors.reversals, ...(vectors.negative ?? [])].map((entry) => entry.id));
+      const ids = new Set([
+        ...vectors.actions, ...vectors.reversals, ...(vectors.holdings ?? []), ...(vectors.negative ?? []),
+        ...(vectors.holdingIdentifierSeparation ? [vectors.holdingIdentifierSeparation] : []),
+      ].map((entry) => entry.id));
       for (const id of compiled.ids ?? []) if (!ids.has(id)) issue(`vector missing: ${id}`);
       if (!Array.isArray(compiled.ids) || compiled.ids.length === 0) issue("vectors consumer without ids");
     } else {
@@ -714,6 +842,17 @@ const isabelleString = (value) => {
   return `''${value}''`;
 };
 const identifier = (id) => id.replace(/-/g, "_");
+const baseImports = ["TRUST_End_To_End_Composition", "TRUST_Reusable_Summaries", "TRUST_Decoder_Guard_Words", "TRUST_M4_Action_Reversal_Row_Corollaries"];
+const importsOf = (name) => (theories.get(name)?.match(/^\s*imports([\s\S]*?)\bbegin\b/m)?.[1] ?? "")
+  .split(/\s+/).map((entry) => entry.replace(/"/g, "")).filter((entry) => theories.has(entry));
+const reached = new Set();
+const reach = (name) => { if (reached.has(name)) return; reached.add(name); for (const next of importsOf(name)) reach(next); };
+const theoryImports = [...baseImports];
+for (const name of baseImports) reach(name);
+for (const name of [...new Set(ledger.rows.filter((row) => row.abstractCondition && row.abstractCondition !== "none")
+  .map((row) => row.abstractCondition.theory))].sort()) {
+  if (!reached.has(name)) { theoryImports.push(name); reach(name); }
+}
 const rowLemmas = ledger.rows
   .filter((row) => row.abstractCondition && row.abstractCondition !== "none")
   .map((row) => `lemmas obligation_row_${identifier(row.id)} = ${row.abstractCondition.facts.filter((fact) => !fact.startsWith("locale:")).join(" ")}`)
@@ -721,10 +860,7 @@ const rowLemmas = ledger.rows
 const theory = `(* GENERATED by scripts/verify-obligation-ledger-v3.mjs. DO NOT EDIT. *)
 theory TRUST_Obligation_Ledger_Generated
   imports
-    TRUST_End_To_End_Composition
-    TRUST_Reusable_Summaries
-    TRUST_Decoder_Guard_Words
-    TRUST_M4_Action_Reversal_Row_Corollaries
+${theoryImports.map((name) => `    ${name}`).join("\n")}
 begin
 
 definition obligation_ledger_sha256 :: string where
@@ -776,14 +912,26 @@ const summary = {
   schema: "erc-trust-obligation-ledger-summary-v3",
   candidate: ledger.candidate,
   ledger: { path: paths.ledger, sha256: ledgerSha256 },
+  replacedLedger: {
+    path: paths.previousLedger,
+    sha256: previousLedgerSha256,
+    rows: previousLedger.rows.length,
+    addedRows: (generation.addedRows ?? []).map((entry) => entry.id),
+    addedAssumptions: (generation.addedAssumptions ?? []).map((entry) => entry.id),
+    amendedFields: ledger.rows.filter((row) => row.generationAmended !== undefined)
+      .map((row) => ({ id: row.id, fields: row.generationAmended.map((amendment) => amendment.field) })),
+    amendedAssumptions: ledgerAssumptions.filter((assumption) => assumption.generationAmended !== undefined)
+      .map((assumption) => ({ id: assumption.id, fields: assumption.generationAmended.map((amendment) => amendment.field) })),
+  },
   anchorLedger: {
     path: paths.anchorLedger,
     commit: TRUST12_ANCHOR_COMMIT,
     rows: anchorLedger.rows.length,
+    comparedWith: paths.previousLedger,
     retiredRows: retiredRows.map((row) => row.id),
-    amendedFields: ledger.rows.filter((row) => row.amended !== undefined)
+    amendedFields: previousLedger.rows.filter((row) => row.amended !== undefined)
       .map((row) => ({ id: row.id, fields: row.amended.map((amendment) => amendment.field) })),
-    amendedAssumptions: ledgerAssumptions.filter((assumption) => assumption.amended !== undefined)
+    amendedAssumptions: previousAssumptions.filter((assumption) => assumption.amended !== undefined)
       .map((assumption) => ({ id: assumption.id, fields: assumption.amended.map((amendment) => amendment.field) })),
     removedTargets: {
       paths: removedPaths.size,
@@ -812,6 +960,7 @@ const closure = {
   claim: ledger.claimLadder,
   identity: {
     ledgerSha256,
+    replacedLedgerSha256: previousLedgerSha256,
     bridgeSchemaSha256,
     runtimes: Object.fromEntries(Object.entries(bridge.subjects).map(([subject, entry]) => [subject, entry.runtime])),
     deterministicBuildRuntimeSha256: runtimeSha256,

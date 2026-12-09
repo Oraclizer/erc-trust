@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "receipt.schema.json",
-  "title": "ERC-TRUST kernel version 2 canonical receipt",
-  "description": "Generated from spec/erc-trust-kernel-v2.json. The object contains every field of TrustKernelTypes.Receipt in canonical order.",
+  "title": "ERC-TRUST kernel version 3 canonical receipt",
+  "description": "Generated from spec/erc-trust-kernel-v3.json. The object contains every field of TrustKernelTypes.Receipt in canonical order.",
   "type": "object",
   "additionalProperties": false,
   "required": [

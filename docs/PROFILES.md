@@ -10,17 +10,21 @@ conformance conditions; a Partial or Unsupported profile always returns
 
 | Profile | Identifier | Six actions | ERC-7943 | State owner | Classification |
 | --- | --- | --- | --- | --- | --- |
-| Native Full | `keccak256("ERC-TRUST/v2/native-full")` | Yes | Fungible `0x3edbb4c4` and the exact-use route `0x5cd8d207` | Token | Exact immutable source, pinned compiler, and four bound read-only dependencies |
+| Native Full | `keccak256("ERC-TRUST/v3/native-full")` | Yes | Fungible `0x3edbb4c4` and the exact-use route `0x6e88c14c` | Token | Exact immutable source, pinned compiler, and four bound read-only dependencies |
 | Unsupported | none | No reliable declaration | No | Unknown | Missing, stale, or contradictory evidence |
 
 The proposal also defines two ERC-3643 profiles, described under
 [ERC-3643 profiles](#erc-3643-profiles); no endpoint in this tree reports
 either of them.
 
-The native reference implements the kernel interface `0x2b020308` from the
-generated copy of the kernel machine source (`spec/erc-trust-kernel-v2.json`)
-and reports `standardVersion = 2`, `actionMask = 0x3f`, `reversalMask = 0x07`,
-and `proxySupported = false`.
+The native reference implements the kernel interface `0xebfbf04b` from the
+generated copy of the kernel machine source (`spec/erc-trust-kernel-v3.json`)
+and reports `standardVersion = 3`, `actionMask = 0x3f`, `reversalMask = 0x07`,
+and `proxySupported = false`. It also implements the optional extension
+`IERCTrustHolding` (`0x4d3937e7`) for the typed holding operations `ISSUE`,
+`REDEEM`, and `REKEY`, submitted by an issuer authority, and its `RELEASE`
+admits a destination at another account of the declared prior holder when the
+`IDENTITY` binding declares that it judges holders.
 
 ## Native Full
 
@@ -57,8 +61,8 @@ proposal states their conditions:
 
 | Profile | Identifier | Classification |
 | --- | --- | --- |
-| ERC-3643 Partial | `keccak256("ERC-TRUST/v2/erc3643-partial")` | Always `full = false`; an explicit gap report for an endpoint over an existing ERC-3643 token |
-| ERC-3643 Verified Full | `keccak256("ERC-TRUST/v2/erc3643-verified-full")` | Reported only by a fresh deployment that meets the Verified Full requirements of the proposal; existing T-REX imports do not qualify without an enumerable state root, account count, and completeness proof |
+| ERC-3643 Partial | `keccak256("ERC-TRUST/v3/erc3643-partial")` | Always `full = false`; an explicit gap report for an endpoint over an existing ERC-3643 token |
+| ERC-3643 Verified Full | `keccak256("ERC-TRUST/v3/erc3643-verified-full")` | Reported only by a fresh deployment that meets the Verified Full requirements of the proposal; existing T-REX imports do not qualify without an enumerable state root, account count, and completeness proof |
 
 This tree contains no endpoint that reports either profile. At the TRUST 1.2
 anchor commit the repository carried an ERC-3643 Partial reference (an adapter

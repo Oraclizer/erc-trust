@@ -3,6 +3,10 @@
 Status: frozen in kernel version 2 machine source (`domain`, `hashes.encoding`,
 `interface.erc165`).
 
+Kernel version 3 (`16-kernel-version-3.md`) uses the domain
+`keccak256("ERC-TRUST/v3")` and the kernel interface identifier `0xebfbf04b`;
+the reversal request is 13 words.
+
 ## Decision
 
 1. The kernel domain is `keccak256("ERC-TRUST/v2")`. Version 1 used

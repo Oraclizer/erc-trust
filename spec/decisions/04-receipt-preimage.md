@@ -4,6 +4,10 @@ Status: frozen in kernel version 2 machine source (`structs.Receipt`,
 `hashes.receiptHash`). Native endpoint wired (`implementation/src/TrustToken.sol`, see
 `08-native-wiring.md`); the ERC-3643 profile adapter was wired at the TRUST 1.2 anchor commit and removed from `main` after it (`09-erc3643-profile-wiring.md`).
 
+Kernel version 3 (`16-kernel-version-3.md`) makes the destination of a
+`RELEASE` receipt its effective destination and gives typed holding operations
+a receipt of their own with its own preimage.
+
 ## Decision
 
 1. Action and reversal receipts share one struct and one preimage:

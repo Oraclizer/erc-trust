@@ -23,6 +23,7 @@
       }
     ],
     "commit": "af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8",
+    "comparedWith": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
     "path": "evidence/end-to-end-refinement/obligation-ledger-v3.json",
     "removedTargets": {
       "bridgeSubjects": 2,
@@ -60,29 +61,29 @@
     "path": "evidence/end-to-end-refinement/runtime-bridge-v2/schema.json",
     "sha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6"
   },
-  "candidate": "0.2.0-candidate.1",
+  "candidate": "0.3.0-candidate.1",
   "claim": "mapped implementation evidence; end-to-end refinement incomplete",
   "closure": "CONDITIONAL",
   "closureRecord": {
     "path": "evidence/end-to-end-refinement/central-closure-v3.json",
-    "sha256": "0bd3d68006efc40ece53c03d05573401d154dd4fb50649fadfc310ac17570714"
+    "sha256": "248d3daf477df8fea3f915b82472cc435145f8a5dc74161af2e196ee3f5b7910"
   },
   "counts": {
     "closed": 4,
-    "closedPendingReceipt": 46,
+    "closedPendingReceipt": 64,
     "currentMandatory": 0,
     "notApplicable": 2,
-    "rows": 53,
+    "rows": 71,
     "separateProfile": 0,
     "successorMandatory": 1
   },
   "generatedTheory": {
     "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-    "sha256": "d8532fe2e39016f016e7b84d3d725f34e53308a35bb940cd6a6de542c52e3b46"
+    "sha256": "4edbfca4a46981e981db20bee99acb6c5ebfd28734e7a1cacdadc90d6f599ede"
   },
   "ledger": {
-    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
-    "sha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8"
+    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json",
+    "sha256": "855e6cff2d419be6da0adbfabaa2e2f73d64652c987d5103e782762328f1d1bd"
   },
   "receiptCurrency": {
     "foundry": false,
@@ -107,6 +108,95 @@
       "sha256": "7267fd6d18b9405cdc9d69c612734eda0a323b23ef271321dd3f1061c55b15cc"
     }
   },
+  "replacedLedger": {
+    "addedAssumptions": [
+      "A-HOLDER-JUDGMENT-SOUND",
+      "A-HOLDER-JUDGMENT-RETAINS"
+    ],
+    "addedRows": [
+      "NAT-DEST-01",
+      "NAT-DEST-02",
+      "NAT-DEST-03",
+      "NAT-HJ-01",
+      "NAT-GAS-01",
+      "NAT-HOLD-01",
+      "NAT-HOLD-02",
+      "NAT-HOLD-03",
+      "NAT-HOLD-04",
+      "NAT-HOLD-05",
+      "NAT-HOLD-06",
+      "NAT-HOLD-07",
+      "NAT-HOLD-08",
+      "NAT-HOLD-09",
+      "NAT-HOLD-10",
+      "NAT-RUN-01",
+      "SHR-ABI-02",
+      "NAT-XFER-03"
+    ],
+    "amendedAssumptions": [
+      {
+        "fields": [
+          "statement"
+        ],
+        "id": "A-KECCAK"
+      }
+    ],
+    "amendedFields": [
+      {
+        "fields": [
+          "finalSourceConsumers.1.snippet",
+          "consumerRemovalNegative.1.mutation"
+        ],
+        "id": "NAT-AUTH-02"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers.0",
+          "consumerRemovalNegative.0.mutation"
+        ],
+        "id": "NAT-STALE-01"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers.0",
+          "consumerRemovalNegative.0.mutation"
+        ],
+        "id": "NAT-STALE-02"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers.0.snippet",
+          "consumerRemovalNegative.0.mutation"
+        ],
+        "id": "NAT-SHAPE-01"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers.0",
+          "consumerRemovalNegative.0.mutation"
+        ],
+        "id": "NAT-SHAPE-03"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers.1"
+        ],
+        "id": "NAT-REV-01"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition.facts",
+          "normativeReceiver",
+          "positiveActivation"
+        ],
+        "id": "NAT-REV-06"
+      }
+    ],
+    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
+    "rows": 53,
+    "sha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8"
+  },
   "rows": [
     {
       "awaiting": [
@@ -121,7 +211,7 @@
     {
       "awaiting": [
         "mutation receipt for MUT-53-AUTHORITY-EPOCH",
-        "mutation receipt for MUT-54-AUTHORITY-ROTATION-EPOCH",
+        "mutation receipt for MUT-123-AUTHORITY-ROTATION-EPOCH",
         "Foundry receipt bound to the bridge runtime for testReplayNonceAndAuthorityRotation"
       ],
       "declaredStatus": "CLOSED",
@@ -169,7 +259,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-14-DEPENDENCY-ROOT-COMPARISON",
+        "mutation receipt for MUT-122-DEPENDENCY-ROOT-COMPARISON",
         "mutation receipt for MUT-15-DEPENDENCY-EPOCH-INCREMENT"
       ],
       "declaredStatus": "CLOSED",
@@ -179,7 +269,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-58-REVERSAL-DEPENDENCY-ROOT"
+        "mutation receipt for MUT-122-DEPENDENCY-ROOT-COMPARISON"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -198,7 +288,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-82-DOMAIN"
+        "mutation receipt for MUT-125-DOMAIN"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -217,7 +307,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-81-TIME-WINDOW"
+        "mutation receipt for MUT-124-TIME-WINDOW"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -621,6 +711,201 @@
       "effectiveStatus": "NOT-APPLICABLE",
       "endpoint": "shared",
       "id": "SHR-ROW-01"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-126-RELEASE-EFFECTIVE-DESTINATION",
+        "Foundry receipt bound to the bridge runtime for testReleaseToAnotherAccountOfTheHolder"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-DEST-01"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-128-DESTINATION-COMMON-RULE",
+        "mutation receipt for MUT-129-DESTINATION-ROLES",
+        "mutation receipt for MUT-130-RELEASE-DESTINATION-JUDGMENT"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-DEST-02"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-127-RELEASE-CONSULTED-DESTINATION",
+        "mutation receipt for MUT-159-RELEASE-IDENTITY-CONSULTATION",
+        "mutation receipt for MUT-160-REVERSAL-OPERATION-TAG",
+        "mutation receipt for MUT-161-EVIDENCE-CHAIN-ORDER",
+        "Foundry receipt bound to the bridge runtime for testReleaseConsultsIdentityAboutTheEffectiveDestination"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-DEST-03"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-131-HOLDER-JUDGMENT-IDENTITY-ONLY",
+        "mutation receipt for MUT-132-HOLDER-JUDGMENT-IN-BINDING-HASH",
+        "mutation receipt for MUT-133-HOLDER-JUDGMENT-EXACT-TAG",
+        "mutation receipt for MUT-164-CONSULTATION-RETURN-LENGTH",
+        "Foundry receipt bound to the bridge runtime for testHolderJudgmentIsReadAtBindAndBoundByTheRoot"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HJ-01"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-162-CONSULTATION-CALL-OVERHEAD",
+        "mutation receipt for MUT-163-CONSULTATION-GAS-FLOOR",
+        "Foundry receipt bound to the bridge runtime for testDelegatedDependencyRebindNeverReportsAStarvedDependency"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-GAS-01"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-137-ISSUER-REGISTER"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-01"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-136-HOLDING-ID-REPLAY",
+        "mutation receipt for MUT-138-HOLDING-NONCE-FRESHNESS",
+        "mutation receipt for MUT-139-HOLDING-NONCE-CONSUMPTION"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-02"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-140-HOLDING-REFERENCE-COMMITMENT",
+        "mutation receipt for MUT-141-HOLDING-COUNTERPARTY-ZERO",
+        "mutation receipt for MUT-142-REKEY-ROLE-ENDPOINT",
+        "mutation receipt for MUT-143-REKEY-ROLE-CUSTODIAN",
+        "mutation receipt for MUT-144-REKEY-HOLDER-JUDGMENT"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-03"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-145-REKEY-NEW-WALLET-STATE",
+        "mutation receipt for MUT-146-ISSUE-RESTRICTED-ACCOUNT",
+        "mutation receipt for MUT-147-ISSUE-SUPPLY-LIMIT",
+        "mutation receipt for MUT-148-REDEEM-ORDINARY-CAPACITY",
+        "mutation receipt for MUT-149-REKEY-AMOUNT-FLOOR"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-04"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-150-REKEY-WHOLE-BALANCE",
+        "mutation receipt for MUT-153-ISSUE-SUPPLY",
+        "mutation receipt for MUT-154-REDEEM-SUPPLY",
+        "Foundry receipt bound to the bridge runtime for invariantSupplyMatchesTheIssuedLedger"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-05"
+    },
+    {
+      "awaiting": [
+        "Foundry receipt bound to the bridge runtime for invariantFrozenTargetFollowsTheCommandsOnly"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-06"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-151-ISSUE-POLICY-CONSULTATION",
+        "mutation receipt for MUT-152-REKEY-CONSULTED-AMOUNT",
+        "Foundry receipt bound to the bridge runtime for testHoldingConsultationArguments"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-07"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-155-HOLDING-RECEIPT-STORED",
+        "mutation receipt for MUT-156-STATE-COMMITMENT-PREIMAGE",
+        "mutation receipt for MUT-157-HOLDING-RECEIPT-TAG",
+        "mutation receipt for MUT-158-HOLDING-EVENT-DATA"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-08"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-135-HOLDING-ID-TAG"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-09"
+    },
+    {
+      "awaiting": [
+        "Foundry receipt bound to the bridge runtime for testEncumberedWalletReplacementInOneTransaction"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-HOLD-10"
+    },
+    {
+      "awaiting": [
+        "Foundry receipt bound to the bridge runtime for invariantBalancesMatchTheLedger"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-RUN-01"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-134-HOLDING-CALLDATA-LENGTH"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "shared",
+      "id": "SHR-ABI-02"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-165-CANTRANSFER-BACKING-BINDS",
+        "mutation receipt for MUT-166-CANTRANSFER-NOTHING-BOUND",
+        "Foundry receipt bound to the bridge runtime for testCanTransferLeavesTheBalanceComparisonToTheBaseStandard"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-XFER-03"
     }
   ],
   "runtimeTemplateSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",

@@ -17,46 +17,46 @@ theory TRUST_Out_Of_Spec_Refinement
 begin
 
 text \<open>
-  The relation alpha_transaction reads neither the call value of an execution nor, on its failure
-  branches, the external calls.  The relation alpha_transaction_spec splits executions by the command
-  a request carries: it keeps alpha_transaction for every request in canonical form that the bridge
+  The relation \<^verbatim>\<open>alpha_transaction\<close> reads neither the call value of an execution nor, on its failure
+  branches, the external calls.  The relation \<^verbatim>\<open>alpha_transaction_spec\<close> splits executions by the command
+  a request carries: it keeps \<^verbatim>\<open>alpha_transaction\<close> for every request in canonical form that the bridge
   decodes, and it relates every other request only to the out-of-specification branch of the proposal,
   in which the world is unchanged, no log is emitted, no external call is made, the call does not
   succeed, and the revert data is left open.
 
   Canonical form is stated here without the bridge.  The call value is zero, every calldata byte is
   below 256, the calldata is a four-byte selector followed by whole 32-byte words, and the canonical
-  decoders decode_native_action and decode_native_reversal of TRUST_State_Abi_Normal_Form accept that
+  decoders \<^verbatim>\<open>decode_native_action\<close> and \<^verbatim>\<open>decode_native_reversal\<close> of \<^verbatim>\<open>TRUST_State_Abi_Normal_Form\<close> accept that
   selector and those words.  The selectors, the word counts, the widths of the address and narrow
   integer words and the enum bounds are therefore those of the kernel, whatever the bridge decoder
   does.  The selector sets are those of all four typed command functions; on an endpoint that does
   not implement IERCTrustNativeRoute, a call with the selector of executeERC7943Action or
-  executeERC7943Reversal is not a call to a typed command function and is outside runtime_execution.
+  executeERC7943Reversal is not a call to a typed command function and is outside \<^verbatim>\<open>runtime_execution\<close>.
   A request in canonical form that the bridge decoder does not decode is also related only to the
   out-of-specification branch, so a runtime linked by this relation executes a command only when the
-  kernel and the bridge agree that the request is one.  By out_of_spec_request_is_a_full_state_stutter
+  kernel and the bridge agree that the request is one.  By \<^verbatim>\<open>out_of_spec_request_is_a_full_state_stutter\<close>
   the relation holds for such a request only as a full-state stutter, so a discharge of
-  runtime_link_spec also needs the bridge decoder to decode every request in canonical form that the
+  \<^verbatim>\<open>runtime_link_spec\<close> also needs the bridge decoder to decode every request in canonical form that the
   runtime commits, or on which it makes an external call or emits a log.  The theorems
-  action_request_witness_is_canonical and reversal_request_witness_is_canonical below show that
+  \<^verbatim>\<open>action_request_witness_is_canonical\<close> and \<^verbatim>\<open>reversal_request_witness_is_canonical\<close> below show that
   canonical form is satisfiable for both shapes.
 
-  Both branches require the pre-configuration to be abstracted by alpha_current, which includes the
+  Both branches require the pre-configuration to be abstracted by \<^verbatim>\<open>alpha_current\<close>, which includes the
   idle auxiliary state of the pinned manifest.  A reentrant call, made while an earlier call to the
   same endpoint has not returned, starts from a configuration that is not idle whenever the pinned
-  manifest requires the reentrancy guard to be clear; runtime_execution is meant to range over calls
+  manifest requires the reentrancy guard to be clear; \<^verbatim>\<open>runtime_execution\<close> is meant to range over calls
   made from an idle configuration, and the permission of the proposal to reject a reentrant call
   before any other check is not formalized here.
 
-  transaction_post_world is read as the world after the frame of the endpoint call has returned, and a
-  discharge of runtime_link_spec must record executions at that level.  At that level a reverted call
+  \<^verbatim>\<open>transaction_post_world\<close> is read as the world after the frame of the endpoint call has returned, and a
+  discharge of \<^verbatim>\<open>runtime_link_spec\<close> must record executions at that level.  At that level a reverted call
   restores the whole world.  The full-state stutter of the proposal constrains only the endpoint: its
   observable state does not change and it emits no event.  The world equation of the
   out-of-specification branch gives the first part and its empty log list gives the second.  The
   world equation is not a statement about the enclosing transaction, whose sender nonce and gas
   accounting change even when the call reverts.
 
-  runtime_execution ranges over calls to the typed command functions.  A call to another function of
+  \<^verbatim>\<open>runtime_execution\<close> ranges over calls to the typed command functions.  A call to another function of
   the endpoint is outside this relation, and the result of deriveActionId and deriveReversalId for a
   call that is not a zero-value call with canonical calldata is not specified by the proposal.
 \<close>
@@ -261,7 +261,7 @@ proof -
 qed
 
 text \<open>
-  The rejected shells of the kernel that TRUST_State_Abi_Normal_Form proves for the canonical decoders
+  The rejected shells of the kernel that \<^verbatim>\<open>TRUST_State_Abi_Normal_Form\<close> proves for the canonical decoders
   are out of specification for every bridge.
 \<close>
 
@@ -305,8 +305,8 @@ section \<open>Canonical form is satisfiable\<close>
 text \<open>
   Positive controls: a request built from a typed entrypoint selector and zero words is in canonical
   form, so canonical form is satisfiable for both shapes.  Canonical form alone does not inhabit the
-  decoded branch of alpha_transaction_spec, which also needs the bridge to decode the request;
-  decoded_branch_is_inhabited below exhibits an execution of that branch for a witness bridge.
+  decoded branch of \<^verbatim>\<open>alpha_transaction_spec\<close>, which also needs the bridge to decode the request;
+  \<^verbatim>\<open>decoded_branch_is_inhabited\<close> below exhibits an execution of that branch for a witness bridge.
 \<close>
 
 lemma calldata_bytes_nat_replicate_zero:
@@ -485,9 +485,9 @@ theorem out_of_spec_request_never_succeeds:
 section \<open>The decoded branch is inhabited\<close>
 
 text \<open>
-  The decoded branch is alpha_transaction.  decoded_branch_is_inhabited exhibits one execution of it:
+  The decoded branch is \<^verbatim>\<open>alpha_transaction\<close>.  \<^verbatim>\<open>decoded_branch_is_inhabited\<close> exhibits one execution of it:
   the action witness request with a zero call value, under a witness bridge that decodes only that
-  request and satisfies typed_decoder_sound, rejected without a state change or a log.  The witness
+  request and satisfies \<^verbatim>\<open>typed_decoder_sound\<close>, rejected without a state change or a log.  The witness
   bridge is not the bridge of a deployed runtime, so the theorem shows that a request in canonical
   form can satisfy the decoded branch, not that a deployed runtime decodes or rejects that request.
 \<close>
@@ -519,7 +519,7 @@ proof -
      abstraction_sender = 0, abstraction_time = 0,
      abstraction_command = Some command, abstraction_outcome = TRUST_Abstract_Rejected,
      abstraction_forward_witness = None, abstraction_reversal_witness = None,
-     abstraction_effect_logs = []\<rparr>"
+     abstraction_effect_logs = [], abstraction_holding_witness = None\<rparr>"
   have LENGTH: "length action_request_witness = action_calldata_length"
     by (simp add: action_request_witness_def action_calldata_length_def action_word_count_def)
   have SOUND: "typed_decoder_sound bridge"
@@ -579,7 +579,7 @@ proof -
      abstraction_sender = transaction_sender execution, abstraction_time = transaction_time execution,
      abstraction_command = None, abstraction_outcome = TRUST_Abstract_Malformed,
      abstraction_forward_witness = None, abstraction_reversal_witness = None,
-     abstraction_effect_logs = []\<rparr>"
+     abstraction_effect_logs = [], abstraction_holding_witness = None\<rparr>"
   have VALUE: "transaction_value execution \<noteq> 0"
     by (simp add: execution_def out_of_spec_witness_execution_def)
   have SELECTOR: "calldata_selector (transaction_calldata execution) \<in> action_selectors"
@@ -614,7 +614,7 @@ proof -
      abstraction_sender = transaction_sender execution, abstraction_time = transaction_time execution,
      abstraction_command = None, abstraction_outcome = TRUST_Abstract_Malformed,
      abstraction_forward_witness = None, abstraction_reversal_witness = None,
-     abstraction_effect_logs = []\<rparr>"
+     abstraction_effect_logs = [], abstraction_holding_witness = None\<rparr>"
   have VALUE: "transaction_value execution = 0"
     by (simp add: execution_def out_of_spec_zero_value_witness_execution_def)
   have SELECTOR: "calldata_selector (transaction_calldata execution) \<in> action_selectors"
@@ -679,8 +679,8 @@ proof -
 qed
 
 text \<open>
-  Besides a malformed alpha_transaction, the next theorem needs the world equation and the empty call
-  list of the out-of-specification branch, which alpha_transaction does not state for a malformed
+  Besides a malformed \<^verbatim>\<open>alpha_transaction\<close>, the next theorem needs the world equation and the empty call
+  list of the out-of-specification branch, which \<^verbatim>\<open>alpha_transaction\<close> does not state for a malformed
   outcome.
 \<close>
 
@@ -710,7 +710,8 @@ definition out_of_spec_abstraction_normal :: "trust_transaction_abstraction \<Ri
   "out_of_spec_abstraction_normal abstraction \<longleftrightarrow>
      abstraction_forward_witness abstraction = None \<and>
      abstraction_reversal_witness abstraction = None \<and>
-     abstraction_effect_logs abstraction = []"
+     abstraction_effect_logs abstraction = [] \<and>
+     abstraction_holding_witness abstraction = None"
 
 theorem out_of_spec_abstraction_is_determined:
   assumes NONE: "transaction_command bridge execution = None"
@@ -808,16 +809,16 @@ end
 
 text \<open>
   Non-claim: this theory states a conformance relation for the typed command functions and proves its
-  consequences under the locale assumption runtime_link_spec; like alpha_transaction it fixes neither
+  consequences under the locale assumption \<^verbatim>\<open>runtime_link_spec\<close>; like \<^verbatim>\<open>alpha_transaction\<close> it fixes neither
   the validation order nor the error of a failed request in canonical form.  It does not discharge
   that assumption for any deployed runtime, and it does not formalize the treatment of a reentrant
   call.  It does not fix the revert data of a request outside canonical form, which can be empty, a
   typed error or any other data, nor which defect of such a request is detected first, and it does not
   model the identifier derivation functions deriveActionId and deriveReversalId, whose result the
   proposal leaves unspecified for a call that is not a zero-value call with canonical calldata.
-  transaction_external_calls lists the message calls to accounts other than the endpoint; a
+  \<^verbatim>\<open>transaction_external_calls\<close> lists the message calls to accounts other than the endpoint; a
   proxy-fronted endpoint, whose proxy runs its implementation by a DELEGATECALL, is outside this
-  theory.  The execution of the decoded branch in decoded_branch_is_inhabited uses a witness bridge;
+  theory.  The execution of the decoded branch in \<^verbatim>\<open>decoded_branch_is_inhabited\<close> uses a witness bridge;
   it does not show that a deployed runtime decodes that request or reaches that branch.
 \<close>
 

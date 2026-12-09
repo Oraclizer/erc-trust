@@ -2,6 +2,10 @@
 
 Status: frozen in kernel version 2 machine source (`reasonClasses`).
 
+Kernel version 3 (`16-kernel-version-3.md`) adds codes 14 and 15 to class 1
+and reserves codes 1 to 49 of class 1 and x00 to x49 of every other class for
+the proposal.
+
 ## Decision
 
 The `uint16` reason carried by `TrustInvalidCommand`, `TrustRejected`, and

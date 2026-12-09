@@ -6,6 +6,10 @@ Status: frozen in kernel version 2 machine source (`hashes.dependencyRoot`,
 Native endpoint wired (`implementation/src/TrustToken.sol`, see
 `08-native-wiring.md`); the ERC-3643 profile adapter was wired at the TRUST 1.2 anchor commit and removed from `main` after it (`09-erc3643-profile-wiring.md`).
 
+Kernel version 3 (`16-kernel-version-3.md`) puts the holder judgment of an
+`IDENTITY` binding into the binding hash, and the holding request carries the
+root and the epoch as the command requests do.
+
 ## Decision
 
 1. Every endpoint exposes `dependencyState()` returning a `dependencyRoot`

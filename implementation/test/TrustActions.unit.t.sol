@@ -3,7 +3,12 @@ pragma solidity 0.8.36;
 
 import {TrustTestBase, Vm} from "./TrustTestBase.t.sol";
 import {TrustToken} from "../src/TrustToken.sol";
-import {IERCTrustKernel, IERCTrustNativeRoute, TrustKernelTypes} from "../src/generated/IERCTrustKernel.sol";
+import {
+    IERCTrustKernel,
+    IERCTrustHolding,
+    IERCTrustNativeRoute,
+    TrustKernelTypes
+} from "../src/generated/IERCTrustKernel.sol";
 import {IERC7943Fungible} from "../src/interfaces/IERC7943.sol";
 import {MockBoundDependency} from "./mocks/MockBoundDependency.sol";
 import {MockExpectedConsultationDependency} from "./mocks/MockConsultationDependencies.sol";
@@ -196,6 +201,7 @@ contract TrustActionsUnitTest is TrustTestBase {
                     address(dependency).codehash,
                     keccak256("CONFIG-V1"),
                     SCHEMA,
+                    false, // the mock declares no holder judgment
                     uint64(1)
                 )
             );
@@ -239,6 +245,7 @@ contract TrustActionsUnitTest is TrustTestBase {
                         address(replacement).codehash,
                         keccak256(abi.encode("CONFIG", kind)),
                         SCHEMA,
+                        false,
                         uint64(2)
                     )
                 ),
@@ -786,9 +793,9 @@ contract TrustActionsUnitTest is TrustTestBase {
 
     function testTrustProfileDescriptorAndInterfaceIdentifiers() external view {
         TrustKernelTypes.ProfileDescriptor memory descriptor = token.trustProfile();
-        _assertEq(descriptor.profileId, keccak256("ERC-TRUST/v2/native-full"), "profile id");
+        _assertEq(descriptor.profileId, keccak256("ERC-TRUST/v3/native-full"), "profile id");
         _assert(descriptor.profileKind == TrustKernelTypes.ProfileKind.NATIVE_FULL, "profile kind");
-        _assertEq(descriptor.standardVersion, 2, "standard version");
+        _assertEq(descriptor.standardVersion, 3, "standard version");
         _assertEq(descriptor.actionMask, 0x3f, "action mask");
         _assertEq(descriptor.reversalMask, 0x07, "reversal mask");
         _assertEq(descriptor.underlyingToken, address(0), "native endpoint has no underlying token");
@@ -799,12 +806,19 @@ contract TrustActionsUnitTest is TrustTestBase {
 
         _assert(token.supportsInterface(0x01ffc9a7), "erc165");
         _assert(token.supportsInterface(0x3edbb4c4), "erc7943");
-        _assert(token.supportsInterface(0x2b020308), "kernel identifier literal");
+        _assert(token.supportsInterface(0xebfbf04b), "kernel identifier literal");
         _assert(token.supportsInterface(type(IERCTrustKernel).interfaceId), "kernel identifier");
-        _assert(token.supportsInterface(0x5cd8d207), "native route identifier literal");
+        _assert(token.supportsInterface(0x6e88c14c), "native route identifier literal");
         _assert(token.supportsInterface(type(IERCTrustNativeRoute).interfaceId), "native route identifier");
+        _assert(token.supportsInterface(0x4d3937e7), "holding identifier literal");
+        _assert(token.supportsInterface(type(IERCTrustHolding).interfaceId), "holding identifier");
         _assert(!token.supportsInterface(0xffffffff), "invalid id");
         _assert(!token.supportsInterface(0x15e0c235), "kernel version 1 identifier is gone");
+        _assert(!token.supportsInterface(0x2b020308), "kernel version 2 identifier is gone");
+        _assert(!token.supportsInterface(0x5cd8d207), "version 2 native route identifier is gone");
+        // The token is an endpoint, not a dependency: it declares neither dependency interface.
+        _assert(!token.supportsInterface(0xb2306fd2), "not a bound dependency");
+        _assert(!token.supportsInterface(0x2202353c), "not a holder-judging dependency");
     }
 
     // ------------------------------------------------------------------

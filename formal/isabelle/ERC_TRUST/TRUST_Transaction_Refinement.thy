@@ -1,18 +1,21 @@
 (*
-  Abstract TRUST transaction steps of kernel version 2 and the
-  single-transaction relation.
+  Abstract TRUST transaction steps of the kernel and the single-transaction
+  relation.  The typed commands are those of kernel version 2; the reversal
+  rules carry the RELEASE destination of kernel version 3.
 
   The admissibility predicates below are the abstract form of the kernel's
-  validation order: domain and identifier shape, replay of the command
-  identifier, validity window, authority account and epoch, dependency root
-  and global epoch, nonce freshness, and then the per-action shape rules and
-  the case transition table.  The success states are the abstract form of the
-  kernel's state effects; the receipt predicates fix which command fields the
-  stored, returned, and logged receipt must carry.
+  validation checks after the domain check and the identifier derivation,
+  which stay outside them: replay of the command identifier, validity window,
+  authority account and epoch, dependency root and global epoch, nonce
+  freshness, and then the per-action shape rules and the case transition
+  table.  They say whether a command is admitted, not in which order the
+  checks run.  The success states are the abstract form of the kernel's state
+  effects; the receipt predicates fix which command fields the stored,
+  returned, and logged receipt must carry.
 *)
 
 theory TRUST_Transaction_Refinement
-  imports TRUST_Retrieve_Relation
+  imports TRUST_Retrieve_Relation TRUST_Kernel_V3_Abi
 begin
 
 record trust_success_witness =
@@ -293,7 +296,9 @@ definition reversal_receipt_destination ::
 where
   "reversal_receipt_destination command original =
      (case reversal_kind command of
-        TRUST_RELEASE \<Rightarrow> abstract_source original
+        TRUST_RELEASE \<Rightarrow>
+          (if reversal_destination command = 0 then abstract_source original
+           else reversal_destination command)
       | _ \<Rightarrow> abstract_subject original)"
 
 definition receipt_matches_reversal ::
@@ -529,6 +534,49 @@ where
                custody_amount custody \<le> custody_backing st (custody_custodian custody)
            | None \<Rightarrow> False))"
 
+text \<open>
+  Kernel version 3: a reversal request carries a destination.  For a RELEASE,
+  zero names the declared prior holder and a nonzero value names an account
+  that the IDENTITY binding judges to be another account of the same holder;
+  UNFREEZE and UNRESTRICT carry zero.  An endpoint
+  admits a nonzero destination only when it differs from the custodian and
+  from the declared prior holder and the IDENTITY binding recorded, when it
+  was bound, that its dependency judges holders.
+\<close>
+
+definition identity_judges_holders :: "trust_compositional_state \<Rightarrow> bool" where
+  "identity_judges_holders st \<longleftrightarrow>
+     (case compositional_bindings st TRUST_IDENTITY of
+        Some binding \<Rightarrow> binding_judges_holders binding
+      | None \<Rightarrow> False)"
+
+definition release_effective_destination ::
+  "trust_reversal_command \<Rightarrow> compositional_custody \<Rightarrow> trust_address"
+where
+  "release_effective_destination command custody =
+     (if reversal_destination command = 0 then custody_prior_holder custody
+      else reversal_destination command)"
+
+definition reversal_destination_support :: "trust_reversal_command \<Rightarrow> trust_address set" where
+  "reversal_destination_support command =
+     (if reversal_destination command = 0 then {} else {reversal_destination command})"
+
+definition reversal_destination_rule ::
+  "trust_compositional_state \<Rightarrow> trust_reversal_command \<Rightarrow>
+   compositional_action_record \<Rightarrow> bool"
+where
+  "reversal_destination_rule st command original \<longleftrightarrow>
+     (case reversal_kind command of
+        TRUST_RELEASE \<Rightarrow>
+          reversal_destination command = 0 \<or>
+          (case custody_records st (abstract_case original) of
+             Some custody \<Rightarrow>
+               reversal_destination command \<noteq> custody_custodian custody \<and>
+               reversal_destination command \<noteq> custody_prior_holder custody \<and>
+               identity_judges_holders st
+           | None \<Rightarrow> False)
+      | _ \<Rightarrow> reversal_destination command = 0)"
+
 definition reversal_admissible ::
   "trust_compositional_state \<Rightarrow> trust_reversal_command \<Rightarrow> bool"
 where
@@ -541,7 +589,8 @@ where
           \<not> terminal_case st (abstract_case original) \<and>
           abstract_lifecycle original = Record_Applied \<and>
           reversal_pairs (reversal_kind command) (abstract_action original) \<and>
-          reversal_current_effect st command original)"
+          reversal_current_effect st command original \<and>
+          reversal_destination_rule st command original)"
 
 definition popped_head ::
   "compositional_effect_head \<Rightarrow> trust_action_id option \<Rightarrow> compositional_effect_head"
@@ -607,11 +656,11 @@ where
                  None \<Rightarrow> st
                | Some custody \<Rightarrow>
                    let custodian = custody_custodian custody;
-                       holder = custody_prior_holder custody;
+                       destination = release_effective_destination command custody;
                        amount = custody_amount custody
                    in base\<lparr>
                      physical_balances :=
-                       move_balance (physical_balances base) custodian holder amount,
+                       move_balance (physical_balances base) custodian destination amount,
                      custody_backing :=
                        (custody_backing base)
                          (custodian := custody_backing base custodian - amount),
@@ -633,12 +682,18 @@ where
                (case authorities st ref of Some authority \<Rightarrow> authority_epoch authority | None \<Rightarrow> 0) + 1,
              authority_active = active\<rparr>)\<rparr>"
 
+text \<open>A rebind replaces a binding, advances the dependency epoch, and sets the root.  It
+  reads no holder-judgment declaration, so it records that the new dependency does not
+  judge holders; only the bind operation of version 3 records a holder judgment, from the
+  declaration it reads.\<close>
+
 definition rebind_dependency ::
   "trust_compositional_state \<Rightarrow> trust_binding_kind \<Rightarrow> compositional_binding \<Rightarrow> trust_hash \<Rightarrow>
    trust_compositional_state"
 where
   "rebind_dependency st kind binding root =
-     st\<lparr>compositional_bindings := (compositional_bindings st)(kind := Some binding),
+     st\<lparr>compositional_bindings :=
+          (compositional_bindings st)(kind := Some (binding\<lparr>binding_judges_holders := False\<rparr>)),
         dependency_epoch := dependency_epoch st + 1,
         dependency_root := root\<rparr>"
 
@@ -1043,6 +1098,7 @@ theorem release_success_returns_custody_and_closes_case:
       and "reversal_kind command = TRUST_RELEASE"
       and "custody_records state (abstract_case original) = Some custody"
       and "custody_custodian custody \<noteq> custody_prior_holder custody"
+      and "reversal_destination command = 0"
   shows "physical_balances (reversal_success_state state command witness)
            (custody_prior_holder custody) =
            physical_balances state (custody_prior_holder custody) + custody_amount custody \<and>
@@ -1055,7 +1111,177 @@ theorem release_success_returns_custody_and_closes_case:
          terminal_case (reversal_success_state state command witness) (abstract_case original)"
   using assms
   by (simp add: reversal_success_state_def close_custody_def closed_case_def
+      terminal_case_def move_balance_def release_effective_destination_def Let_def)
+
+section \<open>Release destination theorems (kernel version 3)\<close>
+
+theorem release_effective_destination_cases:
+  "reversal_destination command = 0 \<Longrightarrow>
+     release_effective_destination command custody = custody_prior_holder custody"
+  "reversal_destination command \<noteq> 0 \<Longrightarrow>
+     release_effective_destination command custody = reversal_destination command"
+  by (simp_all add: release_effective_destination_def)
+
+theorem release_success_moves_custody_to_effective_destination:
+  assumes "reversal_original state command = Some original"
+      and "reversal_kind command = TRUST_RELEASE"
+      and "custody_records state (abstract_case original) = Some custody"
+      and "custody_custodian custody \<noteq> release_effective_destination command custody"
+  shows "physical_balances (reversal_success_state state command witness)
+           (release_effective_destination command custody) =
+           physical_balances state (release_effective_destination command custody) +
+             custody_amount custody \<and>
+         physical_balances (reversal_success_state state command witness)
+           (custody_custodian custody) =
+           physical_balances state (custody_custodian custody) - custody_amount custody \<and>
+         custody_backing (reversal_success_state state command witness)
+           (custody_custodian custody) =
+           custody_backing state (custody_custodian custody) - custody_amount custody \<and>
+         map_option custody_active
+           (custody_records (reversal_success_state state command witness)
+             (abstract_case original)) = Some False \<and>
+         terminal_case (reversal_success_state state command witness) (abstract_case original)"
+  using assms
+  by (simp add: reversal_success_state_def close_custody_def closed_case_def
       terminal_case_def move_balance_def Let_def)
+
+theorem release_to_another_account_keeps_the_prior_holder_balance:
+  assumes "reversal_original state command = Some original"
+      and "reversal_kind command = TRUST_RELEASE"
+      and "custody_records state (abstract_case original) = Some custody"
+      and "reversal_destination command \<noteq> 0"
+      and "reversal_destination command \<noteq> custody_prior_holder custody"
+      and "custody_custodian custody \<noteq> custody_prior_holder custody"
+  shows "physical_balances (reversal_success_state state command witness)
+           (custody_prior_holder custody) =
+         physical_balances state (custody_prior_holder custody)"
+  using assms
+  by (simp add: reversal_success_state_def release_effective_destination_def
+      move_balance_def Let_def)
+
+theorem nonrelease_reversal_requires_zero_destination:
+  assumes "reversal_admissible state command"
+      and "reversal_kind command \<noteq> TRUST_RELEASE"
+  shows "reversal_destination command = 0"
+  using assms
+  by (cases "reversal_kind command")
+     (auto simp: reversal_admissible_def reversal_destination_rule_def split: option.splits)
+
+theorem nonzero_destination_on_unfreeze_or_unrestrict_is_not_admissible:
+  assumes "reversal_kind command \<noteq> TRUST_RELEASE"
+      and "reversal_destination command \<noteq> 0"
+  shows "\<not> reversal_admissible state command"
+  using assms nonrelease_reversal_requires_zero_destination[of state command] by auto
+
+theorem release_destination_differs_from_custodian_and_prior_holder:
+  assumes "reversal_admissible state command"
+      and "reversal_kind command = TRUST_RELEASE"
+      and "reversal_original state command = Some original"
+      and "custody_records state (abstract_case original) = Some custody"
+      and "reversal_destination command \<noteq> 0"
+  shows "reversal_destination command \<noteq> custody_custodian custody \<and>
+         reversal_destination command \<noteq> custody_prior_holder custody"
+  using assms
+  by (auto simp: reversal_admissible_def reversal_destination_rule_def)
+
+theorem release_destination_requires_holder_judging_identity:
+  assumes "reversal_admissible state command"
+      and "reversal_kind command = TRUST_RELEASE"
+      and "reversal_destination command \<noteq> 0"
+  shows "identity_judges_holders state"
+  using assms
+  by (auto simp: reversal_admissible_def reversal_destination_rule_def split: option.splits)
+
+theorem release_to_another_account_is_not_admissible_without_holder_judgment:
+  assumes "reversal_kind command = TRUST_RELEASE"
+      and "reversal_destination command \<noteq> 0"
+      and "\<not> identity_judges_holders state"
+  shows "\<not> reversal_admissible state command"
+  using assms release_destination_requires_holder_judging_identity by blast
+
+text \<open>
+  The destination rule is exact.  A RELEASE is admissible exactly when the same
+  request with a zero destination is admissible and its destination is zero or
+  is an account other than the custodian and the declared prior holder on an
+  endpoint whose IDENTITY binding judges holders.  A nonzero destination
+  therefore never names the declared prior holder, so each release has one
+  encoding.
+\<close>
+
+theorem release_destination_rule_is_exact:
+  assumes "reversal_kind command = TRUST_RELEASE"
+      and "reversal_original state command = Some original"
+      and "custody_records state (abstract_case original) = Some custody"
+  shows "reversal_admissible state command \<longleftrightarrow>
+           reversal_admissible state (command\<lparr>reversal_destination := 0\<rparr>) \<and>
+           (reversal_destination command \<noteq> 0 \<longrightarrow>
+              reversal_destination command \<noteq> custody_custodian custody \<and>
+              reversal_destination command \<noteq> custody_prior_holder custody \<and>
+              identity_judges_holders state)"
+  using assms
+  by (auto simp: reversal_admissible_def reversal_original_def reversal_current_effect_def
+      reversal_destination_rule_def Let_def)
+
+theorem release_encoding_is_unique:
+  assumes "reversal_admissible state first"
+      and "reversal_admissible state second"
+      and "reversal_kind first = TRUST_RELEASE"
+      and "reversal_kind second = TRUST_RELEASE"
+      and "reversal_original state first = Some original"
+      and "reversal_original state second = Some original"
+      and "custody_records state (abstract_case original) = Some custody"
+      and "release_effective_destination first custody =
+           release_effective_destination second custody"
+  shows "reversal_destination first = reversal_destination second"
+proof (cases "reversal_destination first = 0"; cases "reversal_destination second = 0")
+  assume "reversal_destination first = 0" "reversal_destination second = 0"
+  then show ?thesis by simp
+next
+  assume ZERO: "reversal_destination first = 0" and OTHER: "reversal_destination second \<noteq> 0"
+  have "reversal_destination second \<noteq> custody_prior_holder custody"
+    using release_destination_differs_from_custodian_and_prior_holder[OF assms(2,4,6,7) OTHER]
+    by simp
+  then show ?thesis using assms(8) ZERO OTHER by (simp add: release_effective_destination_def)
+next
+  assume OTHER: "reversal_destination first \<noteq> 0" and ZERO: "reversal_destination second = 0"
+  have "reversal_destination first \<noteq> custody_prior_holder custody"
+    using release_destination_differs_from_custodian_and_prior_holder[OF assms(1,3,5,7) OTHER]
+    by simp
+  then show ?thesis using assms(8) ZERO OTHER by (simp add: release_effective_destination_def)
+next
+  assume "reversal_destination first \<noteq> 0" "reversal_destination second \<noteq> 0"
+  then show ?thesis using assms(8) by (simp add: release_effective_destination_def)
+qed
+
+text \<open>A RELEASE to another account differs from the RELEASE to the declared prior
+  holder only in the balances: every other field of the two success states is equal.\<close>
+
+theorem release_destination_changes_only_balances:
+  "reversal_success_state state command witness =
+     (reversal_success_state state (command\<lparr>reversal_destination := 0\<rparr>) witness)
+       \<lparr>physical_balances := physical_balances (reversal_success_state state command witness)\<rparr>"
+  by (cases "reversal_kind command")
+     (auto simp: reversal_success_state_def reversal_original_def reversal_nonce_key_def
+        release_effective_destination_def Let_def split: option.splits)
+
+theorem release_receipt_names_the_effective_destination:
+  assumes "receipt_matches_reversal command original witness"
+      and "reversal_kind command = TRUST_RELEASE"
+      and "custody_prior_holder custody = abstract_source original"
+  shows "compositional_subject (reversal_witness_receipt witness) = abstract_subject original \<and>
+         compositional_source (reversal_witness_receipt witness) = abstract_custodian original \<and>
+         compositional_destination (reversal_witness_receipt witness) =
+           release_effective_destination command custody"
+  using assms
+  by (simp add: receipt_matches_reversal_def reversal_receipt_source_def
+      reversal_receipt_destination_def release_effective_destination_def Let_def)
+
+theorem rebind_without_a_read_records_no_holder_judgment:
+  "\<not> identity_judges_holders (rebind_dependency state TRUST_IDENTITY binding root) \<and>
+   (kind \<noteq> TRUST_IDENTITY \<longrightarrow>
+      identity_judges_holders (rebind_dependency state kind binding root) =
+        identity_judges_holders state)"
+  by (simp add: identity_judges_holders_def rebind_dependency_def)
 
 theorem reversal_success_marks_the_original_reversed:
   assumes "reversal_original state command = Some original"
@@ -1279,6 +1505,7 @@ record trust_transaction_abstraction =
   abstraction_forward_witness :: "trust_success_witness option"
   abstraction_reversal_witness :: "trust_reversal_witness option"
   abstraction_effect_logs :: "trust_raw_log list"
+  abstraction_holding_witness :: "trust_holding_witness option"
 
 definition typed_decoder_sound :: "trust_transaction_bridge \<Rightarrow> bool" where
   "typed_decoder_sound bridge \<longleftrightarrow>
@@ -1286,7 +1513,8 @@ definition typed_decoder_sound :: "trust_transaction_bridge \<Rightarrow> bool" 
        bridge_decode_calldata bridge calldata = Some command \<longrightarrow>
        length calldata =
          (case command of TRUST_Forward _ \<Rightarrow> action_calldata_length
-          | TRUST_Reverse _ \<Rightarrow> reversal_calldata_length))"
+          | TRUST_Reverse _ \<Rightarrow> reversal_calldata_length
+          | TRUST_Holding _ \<Rightarrow> holding_calldata_length))"
 
 definition forward_admitted ::
   "trust_compositional_state \<Rightarrow> trust_address \<Rightarrow> nat \<Rightarrow> trust_forward_command \<Rightarrow>
@@ -1417,6 +1645,7 @@ theorem malformed_length_has_no_typed_command:
   assumes "typed_decoder_sound bridge"
       and "length calldata \<noteq> action_calldata_length"
       and "length calldata \<noteq> reversal_calldata_length"
+      and "length calldata \<noteq> holding_calldata_length"
   shows "bridge_decode_calldata bridge calldata = None"
 proof (cases "bridge_decode_calldata bridge calldata")
   case None
@@ -1426,9 +1655,10 @@ next
   from assms(1) Some have
     "length calldata =
        (case command of TRUST_Forward _ \<Rightarrow> action_calldata_length
-        | TRUST_Reverse _ \<Rightarrow> reversal_calldata_length)"
+        | TRUST_Reverse _ \<Rightarrow> reversal_calldata_length
+        | TRUST_Holding _ \<Rightarrow> holding_calldata_length)"
     unfolding typed_decoder_sound_def by blast
-  with assms(2,3) show ?thesis by (cases command; simp)
+  with assms(2,3,4) show ?thesis by (cases command; simp)
 qed
 
 theorem successful_transaction_uses_abstract_success_state:

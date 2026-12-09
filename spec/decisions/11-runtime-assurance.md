@@ -36,8 +36,10 @@ no release or deployment claim follows.
    class and subject, and with `--replay` recompiles and compares again. The anchor replay
    runs both on the TRUST 1.2 anchor commit, and the candidate release workflow runs both on
    the frozen source.
-4. An independent implementer who read only the kernel machine source, the generated
-   prose and ABI, and the conformance vectors wrote `scripts/independent-reproduction-v3.mjs`;
+4. An independent implementer, instructed to read only the kernel machine source, the
+   generated prose and ABI, and the conformance vectors, wrote
+   `scripts/independent-reproduction-v3.mjs` (how it was written is the implementer's report,
+   not a property the program checks);
    it reproduces every identifier, hash, calldata, and receipt hash of the vectors and records
    `evidence/independent-reproduction-v3.json`. Continuous integration reruns it against the
    committed vectors and requires the committed receipt to match. The implementer's report

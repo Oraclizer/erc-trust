@@ -29,6 +29,9 @@ record trust_runtime_manifest =
   manifest_dependency_root :: "current_trust_configuration \<Rightarrow> trust_hash"
   manifest_dependency_epoch :: "current_trust_configuration \<Rightarrow> nat"
   manifest_receipts :: "current_trust_configuration \<Rightarrow> trust_hash \<Rightarrow> compositional_receipt option"
+  manifest_issuer_authorities :: "current_trust_configuration \<Rightarrow> trust_authority_ref \<Rightarrow> compositional_authority option"
+  manifest_holding_consumed_nonces :: "current_trust_configuration \<Rightarrow> trust_nonce_key set"
+  manifest_holding_receipt_hashes :: "current_trust_configuration \<Rightarrow> trust_action_id \<Rightarrow> trust_hash option"
   manifest_layout_matches :: "current_trust_configuration \<Rightarrow> bool"
   manifest_footprint_complete :: "current_trust_configuration \<Rightarrow> bool"
   manifest_topology_well_formed :: "current_trust_configuration \<Rightarrow> bool"
@@ -95,7 +98,10 @@ where
       compositional_bindings = manifest_bindings manifest configuration,
       dependency_root = manifest_dependency_root manifest configuration,
       dependency_epoch = manifest_dependency_epoch manifest configuration,
-      compositional_receipts = manifest_receipts manifest configuration\<rparr>"
+      compositional_receipts = manifest_receipts manifest configuration,
+      issuer_authorities = manifest_issuer_authorities manifest configuration,
+      holding_consumed_nonces = manifest_holding_consumed_nonces manifest configuration,
+      holding_receipt_hashes = manifest_holding_receipt_hashes manifest configuration\<rparr>"
 
 definition alpha_current ::
   "trust_runtime_manifest \<Rightarrow> current_trust_configuration \<Rightarrow>
@@ -235,6 +241,9 @@ definition inhabitant_manifest :: "evm_bytes \<Rightarrow> trust_runtime_manifes
       manifest_dependency_root = (\<lambda>_. 0),
       manifest_dependency_epoch = (\<lambda>_. 1),
       manifest_receipts = (\<lambda>_ _. None),
+      manifest_issuer_authorities = (\<lambda>_ _. None),
+      manifest_holding_consumed_nonces = (\<lambda>_. {}),
+      manifest_holding_receipt_hashes = (\<lambda>_ _. None),
       manifest_layout_matches = (\<lambda>_. True),
       manifest_footprint_complete = (\<lambda>_. True),
       manifest_topology_well_formed = (\<lambda>_. True),

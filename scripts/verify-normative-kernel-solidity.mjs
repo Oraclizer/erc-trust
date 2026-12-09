@@ -14,7 +14,7 @@ import { resolvePinnedSolc } from "./lib/resolve-pinned-solc.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = "spec/generated/IERCTrustKernel.sol";
-const abiPath = "spec/generated/kernel-v2-abi.json";
+const abiPath = "spec/generated/kernel-v3-abi.json";
 const lock = JSON.parse(readFileSync(resolve(root, "formal/kevm/dependencies.lock.json"), "utf8"));
 const abi = JSON.parse(readFileSync(resolve(root, abiPath), "utf8"));
 const failures = [];
@@ -75,7 +75,7 @@ function compare(contractName, expectedSelectors, expectedId) {
 }
 
 compare("IERCTrustKernel", abi.selectors, abi.interfaceId);
-const schema = JSON.parse(readFileSync(resolve(root, "spec/erc-trust-kernel-v2.json"), "utf8"));
+const schema = JSON.parse(readFileSync(resolve(root, "spec/erc-trust-kernel-v3.json"), "utf8"));
 for (const [name, entry] of Object.entries(schema.profileInterfaces)) {
   const expected = Object.fromEntries(entry.functions.map((fn) => {
     const types = fn.inputs.map((param) => param.struct
@@ -86,6 +86,13 @@ for (const [name, entry] of Object.entries(schema.profileInterfaces)) {
     return [signature, compiledSelector === undefined ? "missing" : `0x${compiledSelector}`];
   }));
   compare(name, expected, abi.profileInterfaceIds[name]);
+  // The generator records each profile interface's selectors; the compiler must reproduce them.
+  const recorded = abi.profileInterfaces?.[name];
+  if (!recorded || recorded.interfaceId !== abi.profileInterfaceIds[name] || entry.interfaceId !== recorded.interfaceId) {
+    fail(`${name}: the ABI and the machine source record different interface identifiers`);
+  } else {
+    compare(name, recorded.selectors, recorded.interfaceId);
+  }
 }
 
 if (failures.length) {

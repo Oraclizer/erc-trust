@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.36;
 
-import {ITrustBoundDependency, TrustKernelTypes} from "./generated/IERCTrustKernel.sol";
+import {ITrustBoundDependency, ITrustHolderJudgment, TrustKernelTypes} from "./generated/IERCTrustKernel.sol";
 import {TrustNativeTypes} from "./TrustNativeTypes.sol";
 import {TrustConsultationGasShortfall} from "./TrustErrors.sol";
 
@@ -9,7 +9,7 @@ import {TrustConsultationGasShortfall} from "./TrustErrors.sol";
 /// @dev Reason codes follow reasonClasses: 100 to 103 for a completed denial, 200 to 204 for an
 ///      unavailable, changed, unreachable, malformed, or mismatched dependency.
 ///
-///      Gas. Every call to a dependency (`configurationDigest` and `assess`) is a STATICCALL that
+///      Gas. Every call to a dependency (`configurationDigest`, `judgesHolders`, and `assess`) is a STATICCALL that
 ///      forwards exactly STATICCALL_GAS. Before the call the endpoint requires at least
 ///      CONSULTATION_GAS_FLOOR gas left, enough for the dependency to receive the full amount whatever
 ///      the call charges first; otherwise it reverts with TrustConsultationGasShortfall. A failure is
@@ -51,10 +51,13 @@ library TrustDependencyBinding {
         bytes32 runtimeCodeId,
         bytes32 config,
         bytes32 schema,
+        bool judgesHolders,
         uint64 epoch
     ) internal pure returns (bytes32) {
         return keccak256(
-            abi.encode(TrustKernelTypes.DOMAIN, uint8(kind), dependency, runtimeCodeId, config, schema, epoch)
+            abi.encode(
+                TrustKernelTypes.DOMAIN, uint8(kind), dependency, runtimeCodeId, config, schema, judgesHolders, epoch
+            )
         );
     }
 
@@ -65,6 +68,16 @@ library TrustDependencyBinding {
         );
         if (!ok) return (false, bytes32(0));
         config = abi.decode(output, (bytes32));
+    }
+
+    /// @dev The holder-judgment declaration of an IDENTITY dependency, read when it is bound. True only
+    ///      for an exact 32-byte return equal to HOLDER_JUDGMENT_TAG; a missing function, a revert, a
+    ///      return of another length, or another value is false. A read that cannot be given the
+    ///      documented gas reverts with TrustConsultationGasShortfall, which reverts the bind.
+    function readHolderJudgment(address dependency) internal view returns (bool) {
+        (bool ok, bytes memory output) =
+            _consult(dependency, abi.encodeCall(ITrustHolderJudgment.judgesHolders, ()), CONFIGURATION_RETURN_LENGTH);
+        return ok && abi.decode(output, (bytes32)) == TrustKernelTypes.HOLDER_JUDGMENT_TAG;
     }
 
     /// @dev True while the bound dependency still has the bound runtime code and configuration.

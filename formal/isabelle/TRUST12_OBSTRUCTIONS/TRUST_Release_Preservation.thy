@@ -50,7 +50,7 @@ lemma release_source_view:
    compositional_consumed_nonces := insert (reversal_nonce_key cmd) (compositional_consumed_nonces st),
    compositional_receipts := (compositional_receipts st)(reversal_id cmd := Some (reversal_witness_receipt w)),
    action_records := (action_records st)(reversal_original_action_id cmd := Some (r\<lparr>abstract_lifecycle := Record_Reversed\<rparr>)),
-   physical_balances := move_balance (physical_balances st) (custody_custodian cu) (custody_prior_holder cu) (custody_amount cu),
+   physical_balances := move_balance (physical_balances st) (custody_custodian cu) (release_effective_destination cmd cu) (custody_amount cu),
    custody_backing := (custody_backing st)(custody_custodian cu := custody_backing st (custody_custodian cu) - custody_amount cu),
    custody_records := close_custody st (abstract_case r),
    case_records := (case_records st)(abstract_case r := closed_case (case_records st (abstract_case r)))\<rparr>"
@@ -329,11 +329,35 @@ proof -
    release_preserves_custody_case[OF CU AD KIND] unfolding regulatory_structure_wf_def by blast
 qed
 
+lemma release_destination_distinct:
+ assumes CU: "custody_case_wf st" and AD: "reversal_admissible st cmd"
+   and KIND: "reversal_kind cmd = TRUST_RELEASE"
+   and REC: "action_records st (reversal_original_action_id cmd) = Some r"
+   and CUREC: "custody_records st (abstract_case r) = Some cu"
+ shows "custody_custodian cu \<noteq> release_effective_destination cmd cu"
+proof (cases "reversal_destination cmd = 0")
+ case True
+ obtain r' cu' where REC': "action_records st (reversal_original_action_id cmd) = Some r'"
+   and CUREC': "custody_records st (abstract_case r') = Some cu'"
+   and DISTINCT: "custody_custodian cu' \<noteq> custody_prior_holder cu'"
+   using release_context[OF CU AD KIND] by auto
+ have SAME_R: "r' = r" using REC REC' by simp
+ have SAME_CU: "cu' = cu" using CUREC CUREC' SAME_R by simp
+ show ?thesis using DISTINCT True SAME_CU by (simp add: release_effective_destination_def)
+next
+ case False
+ have AWAY: "reversal_destination cmd \<noteq> custody_custodian cu"
+   using AD KIND REC CUREC False
+   by (auto simp: reversal_admissible_def reversal_original_def reversal_destination_rule_def)
+ show ?thesis using AWAY False by (auto simp: release_effective_destination_def)
+qed
+
 lemma release_preserves_accounting_state_wf:
  assumes WF: "state_wf A C st" and AD: "reversal_admissible st cmd" and KIND: "reversal_kind cmd = TRUST_RELEASE"
  shows "accounting_state_wf
    (A \<union> {abstract_source (record_at st (reversal_original_action_id cmd)),
-     abstract_custodian (record_at st (reversal_original_action_id cmd)), abstract_destination (record_at st (reversal_original_action_id cmd))})
+     abstract_custodian (record_at st (reversal_original_action_id cmd)), abstract_destination (record_at st (reversal_original_action_id cmd))}
+     \<union> reversal_destination_support cmd)
    (insert (abstract_case (record_at st (reversal_original_action_id cmd))) C) (reversal_success_state st cmd w)"
 proof -
  let ?post = "reversal_success_state st cmd w"
@@ -349,11 +373,13 @@ proof -
    using release_context[OF REF0 AD KIND] by auto
  let ?cust = "custody_custodian cu"
  let ?holder = "custody_prior_holder cu"
+ let ?dest = "release_effective_destination cmd cu"
  let ?amount = "custody_amount cu"
  let ?cid = "abstract_case r"
- let ?A = "A \<union> {abstract_source r, abstract_custodian r, abstract_destination r}"
+ let ?A = "A \<union> {abstract_source r, abstract_custodian r, abstract_destination r} \<union> reversal_destination_support cmd"
  let ?C = "insert ?cid C"
  note VIEW = release_source_view[OF REC CUREC KIND, of w]
+ have DISTINCT_DEST: "?cust \<noteq> ?dest" by (rule release_destination_distinct[OF REF0 AD KIND REC CUREC])
  have AT: "record_at st ?id = r" using REC by (simp add: record_at_def)
  have FIN_A: "finite A" using BAL0 by (simp add: balance_wf_def)
  have FIN_C: "finite C" using SCOPE0 by (simp add: case_scope_def)
@@ -370,14 +396,16 @@ proof -
      using CLOSE by (simp add: VIEW active_custody_sum_def)
  qed
  have BB: "\<forall>a. custody_backing ?post a \<le> physical_balances ?post a"
-   using release_preserves_backing_bound[OF BOUND0 DISTINCT, of ?amount] by (simp add: VIEW)
+   using release_preserves_backing_bound[OF BOUND0 DISTINCT_DEST, of ?amount] by (simp add: VIEW)
  have CONS: "custody_consistent ?C ?post" using FIN_C SUM EQ0 BB
    by (auto simp: custody_consistent_def VIEW split: if_splits)
- have EXPANDED: "balance_wf ?A st" by (rule balance_wf_expands_support[OF BAL0]) (use FIN_A in auto)
+ have EXPANDED: "balance_wf ?A st"
+   by (rule balance_wf_expands_support[OF BAL0]) (use FIN_A in \<open>auto simp: reversal_destination_support_def\<close>)
  have IN_CUST: "?cust \<in> ?A" using CUST by auto
- have IN_HOLDER: "?holder \<in> ?A" using SOURCE by auto
- have MOVED: "balance_wf ?A (st\<lparr>physical_balances := move_balance (physical_balances st) ?cust ?holder ?amount\<rparr>)"
-   by (rule move_balance_preserves_balance_wf[OF EXPANDED IN_CUST IN_HOLDER PAY])
+ have IN_DEST: "?dest \<in> ?A"
+   using SOURCE by (auto simp: release_effective_destination_def reversal_destination_support_def)
+ have MOVED: "balance_wf ?A (st\<lparr>physical_balances := move_balance (physical_balances st) ?cust ?dest ?amount\<rparr>)"
+   by (rule move_balance_preserves_balance_wf[OF EXPANDED IN_CUST IN_DEST PAY])
  have BAL: "balance_wf ?A ?post" using MOVED by (simp add: balance_wf_def VIEW)
  have SCOPE: "case_scope ?C ?post" using SCOPE0 by (auto simp: case_scope_def VIEW close_custody_def CUREC)
  have REF: "custody_case_wf ?post" by (rule release_preserves_custody_case[OF REF0 AD KIND])
@@ -388,7 +416,8 @@ theorem release_preserves_state_wf:
  assumes WF: "state_wf A C st" and AD: "reversal_admitted st sender time cmd w" and KIND: "reversal_kind cmd = TRUST_RELEASE"
  shows "state_wf
    (A \<union> {abstract_source (record_at st (reversal_original_action_id cmd)),
-     abstract_custodian (record_at st (reversal_original_action_id cmd)), abstract_destination (record_at st (reversal_original_action_id cmd))})
+     abstract_custodian (record_at st (reversal_original_action_id cmd)), abstract_destination (record_at st (reversal_original_action_id cmd))}
+     \<union> reversal_destination_support cmd)
    (insert (abstract_case (record_at st (reversal_original_action_id cmd))) C) (reversal_success_state st cmd w)"
 proof -
  have ADM: "reversal_admissible st cmd" using AD unfolding reversal_admitted_def by blast
@@ -401,10 +430,12 @@ theorem reversal_preserves_state_wf:
  assumes WF: "state_wf A C st" and AD: "reversal_admitted st sender time cmd w"
  shows "state_wf
    (A \<union> {abstract_subject (record_at st (reversal_original_action_id cmd)), abstract_source (record_at st (reversal_original_action_id cmd)),
-     abstract_destination (record_at st (reversal_original_action_id cmd)), abstract_custodian (record_at st (reversal_original_action_id cmd))})
+     abstract_destination (record_at st (reversal_original_action_id cmd)), abstract_custodian (record_at st (reversal_original_action_id cmd))}
+     \<union> reversal_destination_support cmd)
    (insert (abstract_case (record_at st (reversal_original_action_id cmd))) C) (reversal_success_state st cmd w)"
 proof -
- have FIN: "finite A \<and> finite C" using WF by (auto simp: state_wf_def accounting_state_wf_def balance_wf_def case_scope_def)
+ have FIN: "finite A \<and> finite C \<and> finite (reversal_destination_support cmd)" using WF
+   by (auto simp: state_wf_def accounting_state_wf_def balance_wf_def case_scope_def reversal_destination_support_def)
  show ?thesis
  proof (cases "reversal_kind cmd")
    case TRUST_UNFREEZE

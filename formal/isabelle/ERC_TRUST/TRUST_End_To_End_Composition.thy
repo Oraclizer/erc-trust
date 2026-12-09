@@ -301,12 +301,12 @@ theorem release_success_refines:
       and "reversal_kind command = TRUST_RELEASE"
       and "custody_records (abstraction_pre_state (runtime_abstraction execution))
              (abstract_case original) = Some custody"
-      and "custody_custodian custody \<noteq> custody_prior_holder custody"
+      and "custody_custodian custody \<noteq> release_effective_destination command custody"
   shows "terminal_case (abstraction_post_state (runtime_abstraction execution))
            (abstract_case original) \<and>
          reversal_admissible (abstraction_pre_state (runtime_abstraction execution)) command"
   using reversal_runtime_state[OF assms(1-5)]
-    release_success_returns_custody_and_closes_case[OF assms(6,7,8,9)]
+    release_success_moves_custody_to_effective_destination[OF assms(6,7,8,9)]
   by (simp add: reversal_admitted_def)
 
 theorem unrestrict_success_refines:

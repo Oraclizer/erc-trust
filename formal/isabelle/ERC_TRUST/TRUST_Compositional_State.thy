@@ -10,6 +10,12 @@
   an immutable action record; no separate hash of those fields is kept,
   because the record never changes after it is written.
 
+  Kernel version 3 adds a destination to the reversal request, a record of
+  whether a bound dependency judges holders to the binding, the typed holding
+  request, and three state fields the holding operations use: the issuer
+  authority register, the consumed holding nonces, and the holding receipt
+  hash stored under each applied operation identifier.
+
   The older single-mode trust_state remains the verified regulatory-action
   foundation.  This theory does not promote it to a reusable general
   framework: foundation_projection below is deliberately partial.
@@ -59,7 +65,7 @@ datatype trust_receipt_kind =
     Receipt_Action
   | Receipt_Reversal
 
-section \<open>Typed commands (kernel version 2 wire shape)\<close>
+section \<open>Typed commands (wire shapes of kernel versions 2 and 3)\<close>
 
 record trust_forward_command =
   forward_domain :: trust_hash
@@ -88,6 +94,7 @@ record trust_reversal_command =
   reversal_id :: trust_action_id
   reversal_original_action_id :: trust_action_id
   reversal_kind :: trust_reversal_kind
+  reversal_destination :: trust_address
   reversal_dependency_root :: trust_hash
   reversal_dependency_epoch :: nat
   reversal_provenance_commitment :: trust_hash
@@ -97,9 +104,47 @@ record trust_reversal_command =
   reversal_valid_after :: nat
   reversal_valid_before :: nat
 
+text \<open>
+  Kernel version 3: typed holding requests.  A holding operation is not a
+  regulatory action or reversal.  ISSUE credits an account and REDEEM debits
+  one; REKEY moves the whole balance of the account to the counterparty, which
+  the IDENTITY binding judges to be another wallet of the same holder (an
+  assumption of the model).  The counterparty is zero for ISSUE and REDEEM.
+  The amount is exact for ISSUE and REDEEM and a lower bound of the balance
+  moved for REKEY.
+\<close>
+
+datatype trust_holding_kind =
+    TRUST_ISSUE
+  | TRUST_REDEEM
+  | TRUST_REKEY
+
+record trust_holding_command =
+  holding_domain :: trust_hash
+  holding_operation_id :: trust_action_id
+  holding_operation :: trust_holding_kind
+  holding_account :: trust_address
+  holding_counterparty :: trust_address
+  holding_amount :: nat
+  holding_dependency_root :: trust_hash
+  holding_dependency_epoch :: nat
+  holding_reference_commitment :: trust_hash
+  holding_authority_ref :: trust_authority_ref
+  holding_authority_epoch :: nat
+  holding_nonce :: trust_word256
+  holding_valid_after :: nat
+  holding_valid_before :: nat
+
+text \<open>The evidence of the bindings a holding operation consulted.  The receipt of the
+  operation is computed from the state, the request, and this evidence.\<close>
+
+record trust_holding_witness =
+  holding_witness_evidence_hash :: trust_hash
+
 datatype trust_typed_command =
     TRUST_Forward trust_forward_command
   | TRUST_Reverse trust_reversal_command
+  | TRUST_Holding trust_holding_command
 
 section \<open>Records\<close>
 
@@ -152,6 +197,7 @@ record compositional_binding =
   binding_code_id :: trust_hash
   binding_configuration :: trust_hash
   binding_schema :: trust_hash
+  binding_judges_holders :: bool
   binding_epoch :: nat
   binding_hash :: trust_hash
 
@@ -196,6 +242,9 @@ record trust_compositional_state =
   dependency_root :: trust_hash
   dependency_epoch :: nat
   compositional_receipts :: "trust_hash \<Rightarrow> compositional_receipt option"
+  issuer_authorities :: "trust_authority_ref \<Rightarrow> compositional_authority option"
+  holding_consumed_nonces :: "trust_nonce_key set"
+  holding_receipt_hashes :: "trust_action_id \<Rightarrow> trust_hash option"
 
 definition empty_head :: compositional_effect_head where
   "empty_head = \<lparr>head_action = None, head_generation = 0\<rparr>"
@@ -368,7 +417,10 @@ proof -
       compositional_bindings = (\<lambda>_. None),
       dependency_root = 0,
       dependency_epoch = 0,
-      compositional_receipts = (\<lambda>_. None)\<rparr>"
+      compositional_receipts = (\<lambda>_. None),
+      issuer_authorities = (\<lambda>_. None),
+      holding_consumed_nonces = {},
+      holding_receipt_hashes = (\<lambda>_. None)\<rparr>"
   have "foundation_projection ?st 0 0 = None"
     by (simp add: foundation_projection_def foundation_coherent_def)
   then show ?thesis by blast

@@ -6,6 +6,9 @@ Status: frozen in kernel version 2 machine source (`structs.ProfileDescriptor`,
 (`09-erc3643-profile-wiring.md`) and the ERC-3643 hook adapter reported the Verified Full
 identifier (item 4); both were removed from `main` after that commit.
 
+Kernel version 3 (`16-kernel-version-3.md`) computes the profile identifiers
+from version 3 strings and adds the optional extension `IERCTrustHolding`.
+
 ## Decision
 
 1. Every endpoint, native token or profile adapter, implements the same

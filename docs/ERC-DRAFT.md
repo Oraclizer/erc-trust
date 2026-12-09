@@ -910,9 +910,9 @@ the Specification section must produce the listed result for every case.
 | Raw sensitive selector | call `setFrozenTokens` or `forcedTransfer` without a live ticket | revert |
 | Interface honesty | `supportsInterface(0xffffffff)` or an interface the endpoint does not implement completely | `false` |
 
-An independent program written from the kernel definition and the vectors
-alone reproduces every identifier, hash, calldata, and receipt hash of the
-vectors; it does not exercise the behavioural rows. The reference test suite
+An independent program, whose author was instructed to read only the kernel
+definition and the vectors, reproduces every identifier, hash, calldata, and
+receipt hash of the vectors; it does not exercise the behavioural rows. The reference test suite
 exercises the other behavioural rows. The two rows on requests outside
 canonical form are exercised by two probes that accompany the reference
 implementation, a malformed-input probe and a derived-identifier probe, which
@@ -926,39 +926,53 @@ receipt accompany the reference implementation.
 
 A native token and a TypeScript SDK accompany this proposal together with the
 machine-readable kernel definition from which the Solidity interface, the ABI,
-the SDK types, and the vectors are generated. At the anchor commit named
-below, the reference also carried an ERC-3643 partial adapter with its
-governor and an ERC-3643 hook adapter. Those materials are non-normative; passing their tests or proof
-harnesses does not establish conformance of another implementation or of any
-deployment.
+the SDK types, and the vectors are generated. The native token and the SDK
+implement kernel version 3 of the definition: the version 2 kernel that this
+text describes, with a destination in the reversal request by which a
+`RELEASE` returns seized tokens to another account of the declared prior
+holder, a holder-judgment declaration of the `IDENTITY` dependency, and the
+optional typed holding operations (issuance, redemption, and the replacement
+of a holder's wallet). The native token offers no holder burn. Until this text
+is revised for version 3, the machine source `spec/erc-trust-kernel-v3.json`
+states version 3. At the anchor commit named below, the reference also carried
+an ERC-3643 partial adapter with its governor and an ERC-3643 hook adapter.
+Those materials are non-normative; passing their tests or proof harnesses does
+not establish conformance of another implementation or of any deployment.
 
-The abstract model of the kernel is mechanically verified in Isabelle/HOL.
-The accompanying obligation ledger names the load-bearing conditions of that
-model and connects each of them to the code by a source consumer, a positive
-test, and a declared negative detector. A negative is a killed
-consumer-removal mutation when one source consumer can be removed; otherwise
-it is a bounded behavioral negative whose scope the ledger states. The ledger
-enumerates the conditions the review identified; the completeness of that
-enumeration is not proved. That connection is mapped implementation
-evidence; it is not an end-to-end refinement proof, and the assumptions under
-which a compiled runtime is abstracted to the model are stated as unproved
-locale assumptions.
+The abstract model of the kernel is mechanically verified in Isabelle/HOL. Its
+well-formedness invariant holds initially and is preserved by every operation
+the model defines, including a release to another account of the holder and
+the typed holding operations. Two properties of the `IDENTITY` dependency are
+premises of the model, not theorems: that it approves a consultation naming
+two accounts only when one holder holds both, and that it keeps judging a
+replaced wallet as its holder's. The accompanying obligation ledger names the
+load-bearing conditions of that model and connects each of them to the code by
+a source consumer, a positive test, and a declared negative detector. A
+negative is a killed consumer-removal mutation when one source consumer can be
+removed; otherwise it is a bounded behavioral negative whose scope the ledger
+states. The ledger enumerates the conditions the review identified; the
+completeness of that enumeration is not proved. That connection is mapped
+implementation evidence; it is not an end-to-end refinement proof, and the
+assumptions under which a compiled runtime is abstracted to the model are
+stated as unproved locale assumptions.
 
 Evidence at the bytecode level is bound to the runtimes of one anchor commit
 of the reference, `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`. For that commit,
 the runtime templates of the native token, the partial adapter, and its
 governor are byte-for-byte reproducible and agree with a pinned-compiler
 replay in six semantic projections, and the ledger connects each condition to
-a consumer in the compiled runtime. The anchor runtimes predate three rules of
-this draft: the `IDENTITY` consultation for `RELEASE`, the handling of a
-consultation that did not receive its gas, and the `canTransfer` rule for a
-source with nothing frozen or held in custody. For source that differs from
-the anchor commit, the reference claims an abstract model verified and bounded
-implementation evidence, and nothing at the bytecode level; bytecode-level
-evidence for the frozen source is recorded at the Last Call freeze. The
-reference is unaudited and not for production; it contains no verified
-deployment, proxy, migration, address, chain, signer, or key-management
-claim, and no external legal or factual truth is verified.
+a consumer in the compiled runtime. The anchor runtimes implement kernel
+version 2. They predate three rules of this draft (the `IDENTITY` consultation
+for `RELEASE`, the handling of a consultation that did not receive its gas,
+and the `canTransfer` rule for a source with nothing frozen or held in
+custody), and they have neither the release destination nor the typed holding
+operations. For source that differs from the anchor commit, the reference
+claims an abstract model verified and bounded implementation evidence, and
+nothing at the bytecode level; bytecode-level evidence for the frozen source
+is recorded at the Last Call freeze. The reference is unaudited and
+not for production; it contains no verified deployment, proxy, migration,
+address, chain, signer, or key-management claim, and no external legal or
+factual truth is verified.
 
 ## Security Considerations
 

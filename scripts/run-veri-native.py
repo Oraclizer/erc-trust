@@ -27,7 +27,7 @@ def main():
     artifacts = args.artifact_root or root/"out"
     token_art = Artifact(artifacts/"TrustToken.sol"/"TrustToken.json")
     dep_art = Artifact(artifacts/"MockBoundDependency.sol"/"MockBoundDependency.json")
-    normative = json.loads((root/"spec/erc-trust-kernel-v2.json").read_text())
+    normative = json.loads((root/"spec/erc-trust-kernel-v3.json").read_text())
     domain = normative["domain"]["keccak256"]
     zero = "0x"+"00"*32
     addr_zero = "0x"+"00"*20
@@ -170,8 +170,9 @@ def main():
                 require(actual_assess[:5] == [command_hash,0,owner,addr_zero,first],
                         "assessment calldata binding")
                 code_id=evm.keccak(bytes.fromhex(evm.rpc("eth_getCode",dep,"latest")[2:]))
-                binding_types=[{"type":t} for t in ("bytes32","uint8","address","bytes32","bytes32","bytes32","uint64")]
-                policy_binding=evm.keccak(encode(binding_types,[domain,0,dep,code_id,config,schema,1]))
+                binding_types=[{"type":t} for t in ("bytes32","uint8","address","bytes32","bytes32","bytes32","bool","uint64")]
+                # A POLICY binding records no holder judgment (kernel version 3).
+                policy_binding=evm.keccak(encode(binding_types,[domain,0,dep,code_id,config,schema,False,1]))
                 require(actual_assess[5:] == [policy_binding,1],"assessment binding hash or epoch")
 
                 assessed = decode(dep_art.entry("assess")["outputs"],assess[0]["output"])

@@ -19,7 +19,13 @@ This Isabelle/HOL session mechanizes the abstract regulatory-action semantics
 used by ERC-TRUST. It distinguishes six RCP legal-effect actions from the
 seven transition labels of the inherited regulatory state machine, specifies
 typed authorization and observable outcomes, and checks an executable
-manifest kernel against the abstract model. The session depends on
+manifest kernel against the abstract model. It also states the request
+shapes of kernel version 3 and its rules over the compositional state of the
+kernel model (\texttt{TRUST\_Compositional\_State}): the destination of a
+RELEASE, the consultations of the bound dependencies, and the typed holding
+operations ISSUE, REDEEM, and REKEY. The same-holder
+judgment of an IDENTITY dependency is an assumption of the theorems that use
+it, and the session does not prove it. The session depends on
 \texttt{Cross\_Domain\_State\_Preservation} as a parent Isabelle session.
 The result is model-level evidence only. It does not establish legal title,
 judicial validity, off-chain evidence truth, Solidity-bytecode conformance,
@@ -35,7 +41,8 @@ regulatory-action composition theory. ERC-TRUST imports those theories as
 formal dependencies without copying their source into this entry. The
 ERC-TRUST session owns only its regulatory execution semantics, compatibility
 boundary, privileged-governance model, executable kernel, simulation
-witnesses, claim boundary, and proof-trust audit.
+witnesses, claim boundary, the rules of kernel version 3, and proof-trust
+audit.
 
 \section{Normative Context}
 
@@ -52,7 +59,8 @@ declared model. They deliberately do not claim that an \texttt{Applied}
 outcome proves lawful forfeiture, actual sale completion, debt discharge,
 rightful ownership, or truth of an external policy or identity assertion.
 Implementation-level claims require separately bound Solidity, Certora, and
-Kontrol evidence.
+Kontrol evidence. No theory links the rules of kernel version 3 to compiled
+code.
 
 \input{session}
 

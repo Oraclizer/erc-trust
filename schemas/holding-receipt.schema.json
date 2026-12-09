@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "holding-receipt.schema.json",
+  "title": "ERC-TRUST kernel version 3 holding receipt",
+  "description": "Generated from spec/erc-trust-kernel-v3.json. The object contains every field of TrustKernelTypes.HoldingReceipt in declared order, as HoldingOperationApplied carries them. receiptHash is hashes.holdingReceiptHash over the domain, the holding receipt tag, and the first ten fields; stateCommitment is hashes.stateCommitment over the domain and the next six.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operationId",
+    "operation",
+    "account",
+    "counterparty",
+    "amount",
+    "referenceCommitment",
+    "authorityRef",
+    "dependencyRoot",
+    "assessmentEvidence",
+    "stateCommitment",
+    "accountBalanceBefore",
+    "accountBalanceAfter",
+    "counterpartyBalanceBefore",
+    "counterpartyBalanceAfter",
+    "totalSupplyBefore",
+    "totalSupplyAfter",
+    "receiptHash"
+  ],
+  "properties": {
+    "operationId": {
+      "$ref": "#/$defs/bytes32"
+    },
+    "operation": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "account": {
+      "$ref": "#/$defs/address"
+    },
+    "counterparty": {
+      "$ref": "#/$defs/address"
+    },
+    "amount": {
+      "$ref": "#/$defs/uintString"
+    },
+    "referenceCommitment": {
+      "$ref": "#/$defs/bytes32"
+    },
+    "authorityRef": {
+      "$ref": "#/$defs/bytes32"
+    },
+    "dependencyRoot": {
+      "$ref": "#/$defs/bytes32"
+    },
+    "assessmentEvidence": {
+      "$ref": "#/$defs/bytes32"
+    },
+    "stateCommitment": {
+      "$ref": "#/$defs/bytes32"
+    },
+    "accountBalanceBefore": {
+      "$ref": "#/$defs/uintString"
+    },
+    "accountBalanceAfter": {
+      "$ref": "#/$defs/uintString"
+    },
+    "counterpartyBalanceBefore": {
+      "$ref": "#/$defs/uintString"
+    },
+    "counterpartyBalanceAfter": {
+      "$ref": "#/$defs/uintString"
+    },
+    "totalSupplyBefore": {
+      "$ref": "#/$defs/uintString"
+    },
+    "totalSupplyAfter": {
+      "$ref": "#/$defs/uintString"
+    },
+    "receiptHash": {
+      "$ref": "#/$defs/bytes32"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "counterparty": {
+            "type": "string",
+            "const": "0x0000000000000000000000000000000000000000"
+          },
+          "counterpartyBalanceBefore": {
+            "type": "string",
+            "const": "0"
+          },
+          "counterpartyBalanceAfter": {
+            "type": "string",
+            "const": "0"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "type": "integer",
+            "const": 1
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "assessmentEvidence": {
+            "type": "string",
+            "const": "0x0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "type": "integer",
+            "const": 2
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "counterparty": {
+            "not": {
+              "const": "0x0000000000000000000000000000000000000000"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "bytes32": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{64}$"
+    },
+    "address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+    },
+    "uintString": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    }
+  }
+}

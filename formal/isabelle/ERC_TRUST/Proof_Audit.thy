@@ -12,6 +12,7 @@ theory Proof_Audit
     TRUST_Obligation_Ledger_Generated
     TRUST_M4_Action_Reversal_Row_Corollaries
     TRUST_Out_Of_Spec_Refinement
+    TRUST_Holding_Operations
 begin
 
 ML \<open>
@@ -36,7 +37,10 @@ ML \<open>
      "TRUST_End_To_End_Composition",
      "TRUST_Out_Of_Spec_Refinement",
      "TRUST_Obligation_Ledger_Generated",
-     "TRUST_M4_Action_Reversal_Row_Corollaries"];
+     "TRUST_M4_Action_Reversal_Row_Corollaries",
+     "TRUST_Kernel_V3_Abi",
+     "TRUST_Dependency_Consultation",
+     "TRUST_Holding_Operations"];
 
   fun explicit_root_name line =
     (case String.tokens Char.isSpace line of
