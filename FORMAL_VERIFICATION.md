@@ -1,7 +1,7 @@
 # ERC-TRUST verification and refinement map
 
 This is the repository-level entry point for the verification package of the
-successor (kernel version 2, working label `0.2.0-candidate.1`, on public
+successor (kernel version 3, working label `0.3.0-candidate.1`, on public
 `main`) and for the shipped candidate `0.1.0-candidate.2`, whose
 evidence is preserved as history. It separates the abstract Isabelle model, the
 native Solidity reference, and the preserved FREEZE pilot; the ERC-3643 profile
@@ -46,7 +46,7 @@ and operations require separate evidence.
 | Preserved FREEZE pilot | `pilot/` |
 | Exact result and release bindings | `evidence/` |
 | Isabelle/Solidity applicability | `evidence/isabelle-solidity-applicability.md` |
-| Successor obligation ledger (kernel version 2) | `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for this tree; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
+| Successor obligation ledger (kernel version 3) | `evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json` for this tree, replacing `obligation-ledger-v3-post-anchor.json`; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
 | Obligation ledger of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for byte; it also has the rows of the ERC-3643 Partial adapter and governor of that commit |
 | Runtime bridge generated from the three runtimes of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/runtime-bridge-v2/`; `formal/isabelle/ERC_TRUST/TRUST_Runtime_Bridge_Generated.thy`; `formal/kevm/generated/trust-runtime-bridge.k`; regenerated for the frozen source at the Last Call freeze |
 | Successor lane index | `evidence/current-profile-release-index-v3.json` under `evidence/evidence-mode.json`, written and checked by `scripts/verify-current-profile-release-v3.mjs` |
@@ -55,7 +55,7 @@ and operations require separate evidence.
 | Superseded candidate 2 formal artifacts | `evidence/candidate-2/formal/` |
 | Runtime binding of the TRUST 1.2 anchor commit (two layers, three runtimes) | `evidence/runtime-binding-v3.json` and `evidence/runtime-binding-v3/`, kept byte for byte; written and checked by `scripts/generate-runtime-binding-v3.mjs` and `scripts/verify-runtime-binding-v3.mjs`, which run on the anchor commit through the anchor replay and, for the frozen source, at the Last Call freeze |
 | Deterministic build of the TRUST 1.2 anchor commit (three runtimes) | `evidence/deterministic-build.json` (schema v3), kept byte for byte; a receipt for later source goes into a `successor/` folder under `evidence/` |
-| Independent specification-only reproduction | `evidence/independent-reproduction-v3.json`; `scripts/independent-reproduction-v3.mjs` |
+| Independent specification-only reproduction | `evidence/independent-reproduction-kernel-v3.json`; `scripts/independent-reproduction-kernel-v3.mjs` (kernel version 3); `evidence/independent-reproduction-v3.json`; `scripts/independent-reproduction-v3.mjs` (kernel version 2) |
 | Historical candidate 2 end-to-end evidence map | `evidence/candidate-2/end-to-end-refinement/README.md` |
 | Historical candidate 2 semantic decision | `evidence/candidate-2/end-to-end-refinement/semantic-alignment-decision.md` |
 | Historical candidate 2 theorem obligations | `evidence/candidate-2/end-to-end-refinement/theorem-obligations.md` |
@@ -150,11 +150,11 @@ implementation evidence" (the continuous checks). TRUST 1.2 completion,
 registered-execution, and runtime-binding statements remain statements about
 the anchor commit.
 
-## Successor refinement closure (kernel version 2)
+## Successor refinement closure (kernel version 3)
 
 The successor code under `implementation/` is connected to the abstract model by
 the central obligation ledger described in `spec/decisions/10-refinement-closure.md`.
-The Isabelle session models kernel version 2 directly; the runtime bridge was
+The Isabelle session models kernel version 3 directly; the runtime bridge was
 generated at the TRUST 1.2 anchor commit from the compiled artifacts of the
 native token, the ERC-3643 profile adapter, and the profile governor of that
 commit; and every closed ledger row names
@@ -219,8 +219,10 @@ release manifest, and the two-layer runtime binding
 sources under the pinned compiler and requires the six semantic projections to
 match the artifacts. The committed deterministic build and runtime binding are
 the receipts of the TRUST 1.2 anchor commit and cover its three runtimes; the
-release manifest binds the native runtime of this tree. An independent, specification-only implementation
-reproduces the conformance vectors (`evidence/independent-reproduction-v3.json`).
+release manifest binds the native runtime of this tree. A specification-only program, whose author was
+instructed to read only the kernel definition and the vectors and not the implementation, reproduces the
+conformance vectors of each kernel version (`evidence/independent-reproduction-kernel-v3.json`,
+`evidence/independent-reproduction-v3.json`); how the program was written is the author's report, not a property the program checks.
 None of this discharges the runtime link; it fixes which bytes the open
 obligation is about.
 
@@ -239,13 +241,17 @@ freeze:
 | Obligation ledger | 74 rows: 70 closed, 2 open (the runtime link), 2 not applicable; closure conditional | `evidence/end-to-end-refinement/obligation-ledger-summary-v3.json` |
 | Deterministic build | Two isolated clean builds of the native token (20,043 bytes), the adapter (19,480), and the governor (2,787), byte-identical | `evidence/deterministic-build.json` |
 | Runtime binding | Three runtimes agree with the pinned-compiler replay in ABI, semantic storage layout, creation and runtime bytecode, method identifiers, and immutable references; verifier self-mutation 18/18; stale receipts rejected | `evidence/runtime-binding-v3.json` |
-| Independent reproduction | 23 vectors, 401 assertions, reproduced from the machine source, the generated prose and ABI, and the vectors alone | `evidence/independent-reproduction-v3.json` |
+| Independent reproduction | 23 vectors, 401 assertions, reproduced by a program whose author was instructed to read only the machine source, the generated prose and ABI, and the vectors | `evidence/independent-reproduction-v3.json` |
 | Certora | 4/4 named ERC-3643 Partial rules PASS with advanced sanity; receipt binds the exact nine-file input root, provider run, toolchain, terminal result, and the adapter runtime of the anchor commit; evidence mode remains `successor-development` | [implementation/certora at the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/certora); `evidence/certora-results-v3.json`; `evidence/current-profile-release-index-v3.json` |
 
-Replay:
+Replay of the anchor-era reproduction (kernel version 2), and of the kernel
+version 3 reproduction that the lane index now reads
+(`evidence/independent-reproduction-kernel-v3.json`, 878 assertions; its
+author was instructed to read only the version 3 definition and the vectors):
 
 ```bash
 node scripts/independent-reproduction-v3.mjs --vectors vectors/conformance-v2.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v2.json --abi spec/generated/kernel-v2-abi.json --out independent.json
+node scripts/independent-reproduction-kernel-v3.mjs --vectors vectors/conformance-v3.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v3.json --abi spec/generated/kernel-v3-abi.json --out independent-kernel-v3.json
 ```
 
 The runtime binding replay (`node scripts/verify-runtime-binding-v3.mjs --replay`)
@@ -296,6 +302,121 @@ replaces the subjects it names.
 The sections that follow describe the shipped `0.1.0-candidate.2` package and
 its historical evidence; their numbers are candidate 2 measurements, not
 measurements of the successor.
+
+### Kernel version 3 in the model
+
+Kernel version 3 (`spec/decisions/16-kernel-version-3.md`) adds three things,
+and the model states each of them:
+
+- the release destination: a `RELEASE` moves the exact active custody from the
+  custodian to its effective destination, the request's destination when it is
+  nonzero and the declared prior holder otherwise, closes the custody record
+  and the case, and names the prior holder as the receipt subject and the
+  effective destination as the receipt destination
+  (`release_success_moves_custody_to_effective_destination`,
+  `release_receipt_names_the_effective_destination`); a nonzero destination is
+  admitted only on `RELEASE`, differs from the custodian and the prior holder,
+  and needs a holder-judging `IDENTITY` binding
+  (`release_destination_rule_is_exact`);
+- the holder judgment: the declaration is read when an `IDENTITY` dependency is
+  bound, counts only for the exact tag, is recorded for no other kind, and is
+  part of the binding hash, so a change of it is a rebind that changes the
+  root; whether the read received its gas is an abstract observation of the
+  model, which reverts the bind when it did not
+  (`TRUST_Dependency_Consultation.thy`). The consultation gas rule itself, the
+  floor checked before each call and what a call charges, is outside the
+  model and is checked by the gas tests (`TrustConsultationGas.t.sol`);
+- the typed holding operations: the issuer register and its separation from
+  the command register, the domain and the derived operation identifier (a
+  holding operation is admitted only with the kernel domain and an identifier
+  equal to its derivation from the domain, the tag, the endpoint address, a
+  chain identifier, and the request, so the identifier of an admitted
+  operation never equals a command identifier;
+  `admitted_holding_carries_the_domain_and_a_derived_identifier`,
+  `identified_holding_identifier_is_apart_from_every_command_identifier`),
+  the identifier and nonce replay keys, the field, role, state, and amount
+  rules, the exact effects with the whole-balance
+  replacement, the regulatory frame (no case, head, frozen target, restriction
+  flag, custody record, custody backing, action record, or command receipt
+  changes, and every reversal stays admissible exactly when it was), the
+  consultations, and the receipt and state commitment
+  (`TRUST_Holding_Operations.thy`); the well-formedness invariant is preserved
+  by a holding operation and by a release to another account
+  (`TRUST_Holding_Preservation.thy` and `TRUST_Release_Preservation.thy` in
+  `TRUST12_Accounting_Obstruction`); and the version 3 request shapes, 13
+  words for a reversal and 14 for a holding request, with dirty high bits and
+  other lengths rejected (`TRUST_Kernel_V3_Abi.thy`).
+
+Two properties of the `IDENTITY` dependency are premises of those theorems and
+are not proved: that a dependency that declares the holder judgment approves a
+consultation naming two accounts only when one holder holds both
+(`identity_holder_judgment_sound`), and that, for a retired account (the old
+wallet of a `REKEY`), it keeps approving a consultation whose subject is that
+account and whose destination is an account of the same holder, so that a
+release can reach the new wallet (`identity_holder_judgment_keeps_retired`).
+The second is required of the retired account only, not of every pair of
+accounts of one holder. The obligation ledger records them as the assumptions
+`A-HOLDER-JUDGMENT-SOUND` and `A-HOLDER-JUDGMENT-RETAINS`.
+
+The model does not claim:
+
+- the chain identifier of a holding operation identifier: the model has none,
+  so its derivation quantifies the chain identifier existentially; that an
+  identifier derived for another chain at the same endpoint address is
+  rejected rests on the native derivation, which the conformance vectors pin
+  under their chain identifier, and on the identifier check that the tests
+  exercise (reason 2);
+- a link to the compiled code: as for kernel version 2, `runtime_link` is not
+  discharged, and the runtime bridge still describes the runtimes of the
+  TRUST 1.2 anchor commit;
+- the end balances of an arbitrary sequence of operations: the theorem that
+  a holding operation moves no tokens between holders
+  (`holding_moves_no_tokens_between_holders`) states one operation, a
+  sequence such as a redemption followed by an issuance can reach another
+  holder's account, and the model does not
+  claim to prevent the end balances that an issuer authority reaches by
+  chaining operations (`redeem_then_issue_reaches_the_balances_of_a_rekey`
+  shows such a sequence reaching the balances of a replacement). The end
+  balances of the procedure for replacing a wallet that a freeze or a
+  restriction holds are stated: its general theorem
+  (`encumbered_wallet_replacement_imposes_the_effects_again_in_turn`)
+  concludes that the new wallet holds both balances and the old wallet none,
+  with the effects imposed again on the new wallet, and it takes each
+  request's own preparation conditions (freshness, authority, root, window)
+  as premises rather than deriving them from the first state;
+- what each holder holds in total over a whole run: the theorems about which
+  holder a `RELEASE` reaches take its consultation as a premise and state a
+  single `RELEASE`, and the reversal step of a linked run carries no
+  consultation answers, as in kernel version 2;
+- which failure an implementation reports first when a request fails several
+  rules, or the reason code it reports; the order and the codes are fixed by
+  the specification and checked by the tests, not by the model;
+- properties of one transaction that bundles several calls: a run is a
+  sequence of steps, and its atomicity is the EVM's;
+- the consultation gas rule: the gas a consultation needs and the floor the
+  endpoint checks before it calls are checked by the gas tests, and the model
+  only records, as an abstract observation, whether a read received its gas.
+
+The obligation ledger of the current tree is a new generation
+(`evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json`). It
+keeps every row and assumption of the post-anchor ledger it replaces, which
+stays byte for byte, declares each changed field with its reason, and adds the
+rows and assumptions of kernel version 3. Its row `NAT-REV-06` cites both
+`release_success_returns_custody_and_closes_case`, which now carries the
+premise that the destination is zero and so states the zero-destination case,
+and `release_success_moves_custody_to_effective_destination`, the statement
+for any effective destination.
+
+The TRUST 1.2 anchor records name `model_transaction_step`, `linked_run`, and
+`run_observations` and three linked-run theorems
+(`evidence/trust12/obligation-ledger.json`, `evidence/trust12/model-results.json`,
+`evidence/trust12/README.md`, and `scripts/record-trust12-model-results.mjs`).
+Those names still resolve in this tree, but the step relation and the linked
+run now take the endpoint address as an argument, and every such theorem holds
+for every address; the step also has the holding branch, exclusive of the
+command branches (`kernel_and_holding_branches_are_exclusive`). The anchor
+records keep their bytes and describe the anchor commit; the ledger row
+`NAT-RUN-01` records the current meaning.
 
 ## Native Full financial-core refinement scope
 
@@ -385,8 +506,8 @@ changes, local semantic rules, and forbidden computation-reflection shortcuts.
 ## Model-to-implementation refinement map
 
 This table is the candidate 2 map. The successor map is the obligation ledger
-of this tree (`evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`);
-the ledger of the TRUST 1.2 anchor commit is
+of this tree (`evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json`,
+which replaces `obligation-ledger-v3-post-anchor.json`); the ledger of the TRUST 1.2 anchor commit is
 `evidence/end-to-end-refinement/obligation-ledger-v3.json`.
 
 | Obligation | Abstract anchor | Reference-implementation anchor | Current evidence boundary |

@@ -4,6 +4,10 @@ Status: kernel version 2 machine source (`hashes.encoding.canonicality`,
 `interface.eventOrder`, `shapeRules.order`, `shapeRules.appliesTo`,
 `domain.description`), 2026-09-24.
 
+Kernel version 3 (`16-kernel-version-3.md`) adds `executeHoldingOperation` to
+the typed command functions and `deriveHoldingOperationId` to the identifier
+helpers of items 1 and 7.
+
 ## Decision
 
 1. The typed command functions are `executeRegulatoryAction` and

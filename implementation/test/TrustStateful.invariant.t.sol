@@ -240,7 +240,8 @@ contract TrustStatefulInvariantTest is TrustTestBase {
 
     function invariantInterfaceTruth() external view {
         _assert(token.supportsInterface(0x3edbb4c4), "erc7943 truth");
-        _assert(token.supportsInterface(0x2b020308), "kernel truth");
+        _assert(token.supportsInterface(0xebfbf04b), "kernel truth");
+        _assert(token.supportsInterface(0x4d3937e7), "holding truth");
         _assert(!token.supportsInterface(0xffffffff), "invalid interface");
     }
 }

@@ -2,6 +2,121 @@
 
 ## Unreleased
 
+- Implement kernel version 3 (`spec/decisions/16-kernel-version-3.md`). The
+  machine source is `spec/erc-trust-kernel-v3.json`: the domain is
+  `keccak256("ERC-TRUST/v3")`, the kernel interface identifier `0xebfbf04b`,
+  and the native route interface `0x6e88c14c`. The reversal request gains a
+  `destination` (13 words, 420 bytes): a `RELEASE` returns the seized tokens to
+  its effective destination, another account of the declared prior holder when
+  the destination is nonzero, which must differ from the custodian and the
+  prior holder and needs an `IDENTITY` binding that declares the holder
+  judgment; `UNFREEZE` and `UNRESTRICT` carry zero (reason 6). The `IDENTITY`
+  consultation of a `RELEASE` names the effective destination, and the receipt
+  and the case keep naming the prior holder. The declaration
+  (`ITrustHolderJudgment.judgesHolders()`, `0x2202353c`) is read once at bind
+  time, counts only for the exact tag, is recorded only for `IDENTITY`, and is
+  part of the binding hash. The optional extension `IERCTrustHolding`
+  (`0x4d3937e7`) adds `ISSUE`, `REDEEM`, and `REKEY` under an issuer authority
+  register kept apart from the command register, with holding nonces apart
+  from command nonces, field and role rules (reason 6), state and amount rules
+  (the new reasons 14 and 15), a whole-balance `REKEY`, and a seventeen-field
+  holding receipt whose hash commits to the balances and the supply before and
+  after and is emitted last by `HoldingOperationApplied`. Codes 1 to 49 of
+  class 1 and x00 to x49 of every other class are reserved for the proposal.
+  The native token implements all of it, offers no holder burn, and moves the
+  domain, window, authority, and dependency-pair checks into functions the
+  three request kinds share; its storage additions follow the existing slots.
+  The native runtime is 23,631 bytes, 945 bytes below the EIP-170 limit. The
+  kernel version 2 machine source and its generated ABI, prose, SDK module, and
+  vectors are kept byte for byte as history and are no longer generated. The
+  machine source also carries the definitions of the declared prior holder
+  (the `SEIZE` effect of `CT-9`) and of custody backing from the proposal
+  text, and the vector `NEG-HOLDING-TARGET` notes that a wallet whose custody
+  backing comes from being a custodian is refused first by the role rule. The
+  case table rows CT-3, CT-6, and CT-7 and step 5 of the validation order now
+  carry the proposal text (a `FREEZE` or `RESTRICT` of another subject in an
+  open case of its family is reason 10, a second `RESTRICT` of the subject in
+  its own case is reason 13, and the authority epoch is checked before the
+  registered account), which the machine source had transcribed incompletely
+  since kernel version 2; the native token already behaved so. The preState
+  and postState of a reversal receipt now observe the receipt's source and
+  destination (the subject twice for `UNFREEZE` and `UNRESTRICT`, the
+  custodian and the effective destination for `RELEASE`, also when the
+  destination is zero), where kernel version 2 observed the reversed action's
+  own source and destination; decision 08, item 8, states every observation
+  and evidence preimage of the native token, including the holding receipt's
+  `assessmentEvidence`, and a test recomputes the reversal observations.
+
+- Change the SDK package root to kernel version 3 (version
+  `0.3.0-candidate.1`). This is not compatible: the domain, the interface
+  identifier, the reversal request, and the binding hash differ. The kernel
+  version 2 helpers move to the explicit `@oraclizer/erc-trust-sdk/v2`
+  subpath, so a consumer of the version 2 root changes its import to keep the
+  earlier behavior; `./v1` is unchanged. The working label of `main` becomes
+  `0.3.0-candidate.1` in the citation file, the evidence mode, and the release
+  manifest; `0.2.0-candidate.1` was never tagged, and the receipts of the
+  TRUST 1.2 anchor keep the label they were recorded under.
+
+- Test kernel version 3: a unit suite with a positive and a negative case for
+  every row of the test table, the encumbered-wallet procedure in one
+  transaction through a contract registered in both registers, fuzz properties
+  for the supply accounting and the whole-balance replacement, and a holding
+  invariant suite that mirrors every balance, the supply, and the frozen
+  target under interleaved holding operations, transfers, and freezes. The
+  gas tests add the holder-judgment read of an `IDENTITY` rebind, assert that
+  the dependencies they rely on are cold before and after every sweep, run the
+  delegated command path against a token bound in setup so that the delegated
+  account and its target are cold, and `foundry.toml` pins the test gas limit
+  at 2^32. A separate author, instructed to read only the version 3 machine
+  source, its generated prose and ABI, and the vectors, and not the
+  implementation, the SDK, or the other scripts, wrote a specification-only
+  program (`scripts/independent-reproduction-kernel-v3.mjs`); it reproduces
+  the version 3 vectors in 878 assertions, and continuous integration reruns
+  it and the version 2 program.
+
+- Integrate a repair of the Isabelle model of kernel version 3. A typed
+  holding operation is admitted only with the kernel domain and an operation
+  identifier equal to its derivation (the model has no chain identifier, so
+  the derivation quantifies it existentially), and, under the model's
+  injective hash encoding, the identifier of an admitted operation differs
+  from every command identifier; the
+  field rule drops the nonzero identifier, which the derivation implies. The
+  completeness assumption on a holder-judging `IDENTITY` dependency is
+  required of the retired wallet of a `REKEY` only. A raw rebind records no
+  holder judgment, so the judgment comes only from a bind that reads the
+  declaration. The holding branch of the transaction abstraction carries no
+  command receipt. FREEZE and RESTRICT commands of different chains are
+  admitted in turn after a wallet replacement when each is admitted alone,
+  by a general theorem of which the frozen and restricted control is an
+  instance. The ledger follows: `NAT-HOLD-09` now covers the domain and the
+  derived identifier, `NAT-RUN-01` the receipt-free holding branch,
+  `NAT-HOLD-10` cites the general theorem, and `A-HOLDER-JUDGMENT-RETAINS`
+  states the narrower assumption; the generated ledger theory is
+  regenerated.
+- Retire five anchor faults of the mutation campaign, add 45, and start a new
+  generation of the obligation ledger. The campaign retires the five anchor
+  faults whose code moved into the shared checks, each with its reason, under
+  the existing retirement rule, so the succession baseline read from the anchor
+  commit does not change; it adds 45 faults: their four
+  replacements on the shared checks, faults on the release destination, the
+  holder judgment, and the holding operations, and faults on the native
+  consultation rules that had none (the `IDENTITY` consultation of a
+  `RELEASE`, the consultation gas floor and its call charges, the exact return
+  length, and the `canTransfer` rule); 100 faults in all. The ledger of the
+  current tree is `evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json`:
+  it keeps every row and assumption of the post-anchor ledger, which stays
+  byte for byte, declares the seven rows whose citations changed (among them
+  `NAT-REV-06`, which now also cites
+  `release_success_moves_custody_to_effective_destination`), and adds 18 rows
+  and the two assumptions the model does not prove: that a holder-judging
+  `IDENTITY` dependency approves two accounts only when one holder holds both,
+  and that it keeps judging a replaced wallet as its holder's. The ledger
+  verifier checks the chain of generations, accepts supporting facts from the
+  child session `TRUST12_Accounting_Obstruction` by name, and imports into the
+  generated theory every theory a row cites. `FORMAL_VERIFICATION.md` states
+  what the model of kernel version 3 does and does not claim, and the current
+  meaning of the linked-run names in the TRUST 1.2 anchor records.
+
 - Remove the ERC-3643 references from `main`: the Partial adapter with its
   governor, the TRUST 1.2 hook development reference, their tests and
   fixtures, the Certora harness, the onboarding theory, the T-REX 4.1.3

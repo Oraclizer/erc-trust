@@ -1,0 +1,1690 @@
+{
+  "schema": "erc-trust-kernel-abi",
+  "kernelVersion": 3,
+  "source": "spec/erc-trust-kernel-v3.json",
+  "domain": {
+    "string": "ERC-TRUST/v3",
+    "keccak256": "0xc1205eb517535009f0bdeb78ad58880f96ec74a4d0c4c2094e4256ebee1f334e"
+  },
+  "interfaceId": "0xebfbf04b",
+  "interfaceIdRule": "XOR of the selectors of every function listed below. The inherited supportsInterface(bytes4) selector is excluded. A conforming endpoint MUST return true for this identifier and false for 0xffffffff. The profile interfaces (IERCTrustNativeRoute, ITrustBoundDependency, ITrustHolderJudgment, IERCTrustHolding) are identified by the same rule applied to their own function lists; their identifiers are never part of the kernel identifier.",
+  "selectors": {
+    "executeRegulatoryAction((bytes32,bytes32,uint8,address,address,address,address,uint256,bytes32,bytes32,uint64,bytes32,bytes32,bytes32,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0x2f4e0773",
+    "executeRegulatoryReversal((bytes32,bytes32,bytes32,uint8,address,bytes32,uint64,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0xb797ff29",
+    "deriveActionId((bytes32,bytes32,uint8,address,address,address,address,uint256,bytes32,bytes32,uint64,bytes32,bytes32,bytes32,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0xfc6a9112",
+    "deriveReversalId((bytes32,bytes32,bytes32,uint8,address,bytes32,uint64,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0xafd67889",
+    "actionRecord(bytes32)": "0x330fcfde",
+    "receipt(bytes32)": "0x198a27aa",
+    "caseRecord(bytes32)": "0x2a408631",
+    "dependencyState()": "0x7bf8f8b6",
+    "trustProfile()": "0x5ba37779"
+  },
+  "profileInterfaceIds": {
+    "IERCTrustNativeRoute": "0x6e88c14c",
+    "ITrustBoundDependency": "0xb2306fd2",
+    "ITrustHolderJudgment": "0x2202353c",
+    "IERCTrustHolding": "0x4d3937e7"
+  },
+  "calldataLengths": {
+    "ActionRequest": 644,
+    "ReversalRequest": 420,
+    "HoldingRequest": 452
+  },
+  "abi": [
+    {
+      "type": "function",
+      "name": "executeRegulatoryAction",
+      "stateMutability": "nonpayable",
+      "inputs": [
+        {
+          "name": "request",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.ActionRequest",
+          "components": [
+            {
+              "name": "domain",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "actionId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "action",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ActionKind"
+            },
+            {
+              "name": "subject",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "source",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "custodian",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "caseId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "provenanceCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "settlementCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "proceedsCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "entitlementCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "validAfter",
+              "type": "uint48",
+              "internalType": "uint48"
+            },
+            {
+              "name": "validBefore",
+              "type": "uint48",
+              "internalType": "uint48"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "receiptHash",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "executeRegulatoryReversal",
+      "stateMutability": "nonpayable",
+      "inputs": [
+        {
+          "name": "request",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.ReversalRequest",
+          "components": [
+            {
+              "name": "domain",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "reversalId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "actionId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "reversal",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ReversalKind"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "provenanceCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "validAfter",
+              "type": "uint48",
+              "internalType": "uint48"
+            },
+            {
+              "name": "validBefore",
+              "type": "uint48",
+              "internalType": "uint48"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "receiptHash",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "deriveActionId",
+      "stateMutability": "view",
+      "inputs": [
+        {
+          "name": "request",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.ActionRequest",
+          "components": [
+            {
+              "name": "domain",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "actionId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "action",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ActionKind"
+            },
+            {
+              "name": "subject",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "source",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "custodian",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "caseId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "provenanceCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "settlementCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "proceedsCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "entitlementCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "validAfter",
+              "type": "uint48",
+              "internalType": "uint48"
+            },
+            {
+              "name": "validBefore",
+              "type": "uint48",
+              "internalType": "uint48"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "actionId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "deriveReversalId",
+      "stateMutability": "view",
+      "inputs": [
+        {
+          "name": "request",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.ReversalRequest",
+          "components": [
+            {
+              "name": "domain",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "reversalId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "actionId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "reversal",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ReversalKind"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "provenanceCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "nonce",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "validAfter",
+              "type": "uint48",
+              "internalType": "uint48"
+            },
+            {
+              "name": "validBefore",
+              "type": "uint48",
+              "internalType": "uint48"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "reversalId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "actionRecord",
+      "stateMutability": "view",
+      "inputs": [
+        {
+          "name": "actionId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "record",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.ActionRecord",
+          "components": [
+            {
+              "name": "action",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ActionKind"
+            },
+            {
+              "name": "lifecycle",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.Lifecycle"
+            },
+            {
+              "name": "subject",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "source",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "custodian",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "priorAmount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "priorFlag",
+              "type": "bool",
+              "internalType": "bool"
+            },
+            {
+              "name": "caseId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "dependencyEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            },
+            {
+              "name": "commandHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "evidenceHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "receipt",
+      "stateMutability": "view",
+      "inputs": [
+        {
+          "name": "commandId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "record",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.Receipt",
+          "components": [
+            {
+              "name": "receiptKind",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ReceiptKind"
+            },
+            {
+              "name": "commandId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "commandKind",
+              "type": "uint8",
+              "internalType": "uint8"
+            },
+            {
+              "name": "parentCommandId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "subject",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "source",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "caseId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "provenanceCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "assessmentEvidence",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "preState",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "postState",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "externalCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "caseRecord",
+      "stateMutability": "view",
+      "inputs": [
+        {
+          "name": "caseId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "record",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.CaseRecord",
+          "components": [
+            {
+              "name": "phase",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.CasePhase"
+            },
+            {
+              "name": "family",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.CaseFamily"
+            },
+            {
+              "name": "headActionId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "generation",
+              "type": "uint64",
+              "internalType": "uint64"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "dependencyState",
+      "stateMutability": "view",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        },
+        {
+          "name": "dependencyEpoch",
+          "type": "uint64",
+          "internalType": "uint64"
+        }
+      ]
+    },
+    {
+      "type": "function",
+      "name": "trustProfile",
+      "stateMutability": "view",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "descriptor",
+          "type": "tuple",
+          "internalType": "struct TrustKernelTypes.ProfileDescriptor",
+          "components": [
+            {
+              "name": "profileId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "profileKind",
+              "type": "uint8",
+              "internalType": "enum TrustKernelTypes.ProfileKind"
+            },
+            {
+              "name": "standardVersion",
+              "type": "uint8",
+              "internalType": "uint8"
+            },
+            {
+              "name": "actionMask",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "reversalMask",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "underlyingToken",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "manifestHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "full",
+              "type": "bool",
+              "internalType": "bool"
+            },
+            {
+              "name": "proxySupported",
+              "type": "bool",
+              "internalType": "bool"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "name": "RegulatoryActionApplied",
+      "anonymous": false,
+      "inputs": [
+        {
+          "name": "actionId",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "action",
+          "type": "uint8",
+          "internalType": "uint8",
+          "indexed": true
+        },
+        {
+          "name": "caseId",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "receiptHash",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": false
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "name": "RegulatoryReversalApplied",
+      "anonymous": false,
+      "inputs": [
+        {
+          "name": "reversalId",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "reversal",
+          "type": "uint8",
+          "internalType": "uint8",
+          "indexed": true
+        },
+        {
+          "name": "actionId",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "receiptHash",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": false
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "name": "TrustDependencyChanged",
+      "anonymous": false,
+      "inputs": [
+        {
+          "name": "kind",
+          "type": "uint8",
+          "internalType": "uint8",
+          "indexed": true
+        },
+        {
+          "name": "previousBinding",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "currentBinding",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": false
+        },
+        {
+          "name": "dependencyEpoch",
+          "type": "uint64",
+          "internalType": "uint64",
+          "indexed": false
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "name": "TrustAuthorityChanged",
+      "anonymous": false,
+      "inputs": [
+        {
+          "name": "authorityRef",
+          "type": "bytes32",
+          "internalType": "bytes32",
+          "indexed": true
+        },
+        {
+          "name": "account",
+          "type": "address",
+          "internalType": "address",
+          "indexed": true
+        },
+        {
+          "name": "epoch",
+          "type": "uint64",
+          "internalType": "uint64",
+          "indexed": false
+        },
+        {
+          "name": "active",
+          "type": "bool",
+          "internalType": "bool",
+          "indexed": false
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "TrustRejected",
+      "inputs": [
+        {
+          "name": "commandId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        },
+        {
+          "name": "reason",
+          "type": "uint16",
+          "internalType": "uint16"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "TrustOperationalFailure",
+      "inputs": [
+        {
+          "name": "commandId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        },
+        {
+          "name": "reason",
+          "type": "uint16",
+          "internalType": "uint16"
+        },
+        {
+          "name": "dependencyRef",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "TrustUnauthorized",
+      "inputs": [
+        {
+          "name": "caller",
+          "type": "address",
+          "internalType": "address"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "TrustReplay",
+      "inputs": [
+        {
+          "name": "key",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "TrustInvalidCommand",
+      "inputs": [
+        {
+          "name": "commandId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        },
+        {
+          "name": "reason",
+          "type": "uint16",
+          "internalType": "uint16"
+        }
+      ]
+    },
+    {
+      "type": "error",
+      "name": "TrustTerminal",
+      "inputs": [
+        {
+          "name": "caseId",
+          "type": "bytes32",
+          "internalType": "bytes32"
+        }
+      ]
+    }
+  ],
+  "profileInterfaces": {
+    "IERCTrustNativeRoute": {
+      "interfaceId": "0x6e88c14c",
+      "selectors": {
+        "executeERC7943Action((bytes32,bytes32,uint8,address,address,address,address,uint256,bytes32,bytes32,uint64,bytes32,bytes32,bytes32,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0x40a9c893",
+        "executeERC7943Reversal((bytes32,bytes32,bytes32,uint8,address,bytes32,uint64,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0x2e2109df"
+      },
+      "topics": {},
+      "abi": [
+        {
+          "type": "function",
+          "name": "executeERC7943Action",
+          "stateMutability": "nonpayable",
+          "inputs": [
+            {
+              "name": "request",
+              "type": "tuple",
+              "internalType": "struct TrustKernelTypes.ActionRequest",
+              "components": [
+                {
+                  "name": "domain",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "actionId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "action",
+                  "type": "uint8",
+                  "internalType": "enum TrustKernelTypes.ActionKind"
+                },
+                {
+                  "name": "subject",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "source",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "destination",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "custodian",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "caseId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "dependencyRoot",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "dependencyEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "provenanceCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "settlementCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "proceedsCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "entitlementCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityRef",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "executeERC7943Reversal",
+          "stateMutability": "nonpayable",
+          "inputs": [
+            {
+              "name": "request",
+              "type": "tuple",
+              "internalType": "struct TrustKernelTypes.ReversalRequest",
+              "components": [
+                {
+                  "name": "domain",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "reversalId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "actionId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "reversal",
+                  "type": "uint8",
+                  "internalType": "enum TrustKernelTypes.ReversalKind"
+                },
+                {
+                  "name": "destination",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "dependencyRoot",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "dependencyEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "provenanceCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityRef",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        },
+        {
+          "type": "error",
+          "name": "TrustRouteMismatch",
+          "inputs": [
+            {
+              "name": "routeKey",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        }
+      ]
+    },
+    "ITrustBoundDependency": {
+      "interfaceId": "0xb2306fd2",
+      "selectors": {
+        "configurationDigest()": "0x3f1fe95d",
+        "assess(bytes32,uint8,address,address,uint256,bytes32,uint64)": "0x8d2f868f"
+      },
+      "topics": {},
+      "abi": [
+        {
+          "type": "function",
+          "name": "configurationDigest",
+          "stateMutability": "view",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "digest",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "assess",
+          "stateMutability": "view",
+          "inputs": [
+            {
+              "name": "commandHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "operation",
+              "type": "uint8",
+              "internalType": "uint8"
+            },
+            {
+              "name": "subject",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "destination",
+              "type": "address",
+              "internalType": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256"
+            },
+            {
+              "name": "bindingHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "bindingEpoch",
+              "type": "uint64",
+              "internalType": "uint64"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "outcome",
+              "type": "uint8",
+              "internalType": "uint8"
+            },
+            {
+              "name": "commandEcho",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "bindingEcho",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            },
+            {
+              "name": "evidenceHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        }
+      ]
+    },
+    "ITrustHolderJudgment": {
+      "interfaceId": "0x2202353c",
+      "selectors": {
+        "judgesHolders()": "0x2202353c"
+      },
+      "topics": {},
+      "abi": [
+        {
+          "type": "function",
+          "name": "judgesHolders",
+          "stateMutability": "view",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "tag",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        }
+      ]
+    },
+    "IERCTrustHolding": {
+      "interfaceId": "0x4d3937e7",
+      "selectors": {
+        "executeHoldingOperation((bytes32,bytes32,uint8,address,address,uint256,bytes32,uint64,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0x90eeda17",
+        "deriveHoldingOperationId((bytes32,bytes32,uint8,address,address,uint256,bytes32,uint64,bytes32,bytes32,uint64,uint256,uint48,uint48))": "0x5257d7cb",
+        "holdingReceiptHash(bytes32)": "0x8f803a3b"
+      },
+      "topics": {
+        "HoldingOperationApplied(bytes32,uint8,address,address,uint256,bytes32,bytes32,bytes32,bytes32,bytes32,uint256,uint256,uint256,uint256,uint256,uint256,bytes32)": "0x38088ccec1a4dc8f84a1ad135663fd633f4b478a4093ac465c972977855150f3",
+        "TrustIssuerAuthorityChanged(bytes32,address,uint64,bool)": "0x0018e301171ea6fb2b92c5589e759bb00bce10877c8f886961f019ab9e2e08ce"
+      },
+      "abi": [
+        {
+          "type": "function",
+          "name": "executeHoldingOperation",
+          "stateMutability": "nonpayable",
+          "inputs": [
+            {
+              "name": "request",
+              "type": "tuple",
+              "internalType": "struct TrustKernelTypes.HoldingRequest",
+              "components": [
+                {
+                  "name": "domain",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "operationId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "operation",
+                  "type": "uint8",
+                  "internalType": "enum TrustKernelTypes.HoldingKind"
+                },
+                {
+                  "name": "account",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "counterparty",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "dependencyRoot",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "dependencyEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "referenceCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityRef",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "deriveHoldingOperationId",
+          "stateMutability": "view",
+          "inputs": [
+            {
+              "name": "request",
+              "type": "tuple",
+              "internalType": "struct TrustKernelTypes.HoldingRequest",
+              "components": [
+                {
+                  "name": "domain",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "operationId",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "operation",
+                  "type": "uint8",
+                  "internalType": "enum TrustKernelTypes.HoldingKind"
+                },
+                {
+                  "name": "account",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "counterparty",
+                  "type": "address",
+                  "internalType": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "dependencyRoot",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "dependencyEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "referenceCommitment",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityRef",
+                  "type": "bytes32",
+                  "internalType": "bytes32"
+                },
+                {
+                  "name": "authorityEpoch",
+                  "type": "uint64",
+                  "internalType": "uint64"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256",
+                  "internalType": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint48",
+                  "internalType": "uint48"
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "operationId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        },
+        {
+          "type": "function",
+          "name": "holdingReceiptHash",
+          "stateMutability": "view",
+          "inputs": [
+            {
+              "name": "operationId",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32"
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "name": "HoldingOperationApplied",
+          "anonymous": false,
+          "inputs": [
+            {
+              "name": "operationId",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": true
+            },
+            {
+              "name": "operation",
+              "type": "uint8",
+              "internalType": "uint8",
+              "indexed": true
+            },
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address",
+              "indexed": true
+            },
+            {
+              "name": "counterparty",
+              "type": "address",
+              "internalType": "address",
+              "indexed": false
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "referenceCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "assessmentEvidence",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "stateCommitment",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "accountBalanceBefore",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "accountBalanceAfter",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "counterpartyBalanceBefore",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "counterpartyBalanceAfter",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "totalSupplyBefore",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "totalSupplyAfter",
+              "type": "uint256",
+              "internalType": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "type": "event",
+          "name": "TrustIssuerAuthorityChanged",
+          "anonymous": false,
+          "inputs": [
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "internalType": "bytes32",
+              "indexed": true
+            },
+            {
+              "name": "account",
+              "type": "address",
+              "internalType": "address",
+              "indexed": true
+            },
+            {
+              "name": "epoch",
+              "type": "uint64",
+              "internalType": "uint64",
+              "indexed": false
+            },
+            {
+              "name": "active",
+              "type": "bool",
+              "internalType": "bool",
+              "indexed": false
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

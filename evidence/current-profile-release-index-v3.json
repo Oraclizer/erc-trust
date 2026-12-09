@@ -1,5 +1,5 @@
 {
-  "candidate": "0.2.0-candidate.1",
+  "candidate": "0.3.0-candidate.1",
   "historicalBaseline": {
     "path": "evidence/candidate-2/current-profile-release-index-v2.json",
     "sha256": "be7e3933bce1b35e97d64efb3a5e91d7c72bf9b9babfa5e275bc4f80e4e631f6"
@@ -40,7 +40,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Proof_Audit.thy",
-          "sha256": "03ae6d90c1c617ec4b7e9a63c7d8a4086759cf4f7d4437d902e3a1af0f20a515"
+          "sha256": "722b2149c1108b24ff3029c1379ada34da217095a19cf022e98b03df5e626682"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/RCP_Action_Mapping.thy",
@@ -48,7 +48,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/ROOT",
-          "sha256": "48659dd054611362b016949b5a0efa0856f81dc49db39d50351d772deccf3f95"
+          "sha256": "90c425cdc2d98e3c6bc38218f8962243d76da221d1893993414b6e123e18e51c"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Regulatory_Execution_Semantics.thy",
@@ -68,7 +68,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Compositional_State.thy",
-          "sha256": "ecb28da66b0ea1d1e1e4d05255a00246294d5ec9b5aafd320866af92c3ac880a"
+          "sha256": "2ee2476392d500d34ef6a8d485e6e469ab82f0b3644d609590765dad60f3c462"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Concrete_Configuration.thy",
@@ -79,8 +79,20 @@
           "sha256": "e19b61acc6748a6059ae0194dd0ea4144612d36562873869fdf54af385e037ae"
         },
         {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_Dependency_Consultation.thy",
+          "sha256": "af2cd5366153c1fbc6dea536cd6c5cca9f66f96934f61c54522d1d81f2f67ea9"
+        },
+        {
           "path": "formal/isabelle/ERC_TRUST/TRUST_End_To_End_Composition.thy",
-          "sha256": "dde2f9c95d702cf4f394dc3bde7e0e000203ba95698cfd7a8ba6569e59f8ccc5"
+          "sha256": "01fc455a8e54ececf2583de18edd5dbe2f883eeda841ceee135af7b4e85af3b1"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_Holding_Operations.thy",
+          "sha256": "a6a0dc7dba5d4bf56764e7c53aa48fe3d792c5c6229934dbe5970542988dc58d"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_Kernel_V3_Abi.thy",
+          "sha256": "a505c97bbd6e27cff35a6c8a2f2ecc1f306ddb421180aaa5514b111a3d0002d5"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_M4_Action_Reversal_Row_Corollaries.thy",
@@ -88,15 +100,15 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-          "sha256": "d8532fe2e39016f016e7b84d3d725f34e53308a35bb940cd6a6de542c52e3b46"
+          "sha256": "4edbfca4a46981e981db20bee99acb6c5ebfd28734e7a1cacdadc90d6f599ede"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Out_Of_Spec_Refinement.thy",
-          "sha256": "6c159584f9f88ce9cf37b6d40bf03aca6b41b9ca678e52176ed57febbacd13a0"
+          "sha256": "924c614c52c72674c0ca755a95b55d53481bee4569f933aaf9dc835f275e6ea2"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Retrieve_Relation.thy",
-          "sha256": "5fe73a17b58d636ca2f489a02e42a442309f8f42f99cb99e72de678090475587"
+          "sha256": "b62508ced08d79b9c83f1a23c3951b2cf74a6ce62f7d3e99aa5b18a8eac5e9e2"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Reusable_Summaries.thy",
@@ -112,7 +124,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Transaction_Refinement.thy",
-          "sha256": "b49b9d7a71455e547bf5185fcd66195597b185bbb5d50441b281e37eabf60149"
+          "sha256": "93afcfff46a9daa0d6366557df95451550f4dcec84c91fcb042b42be2d70d459"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Token_Compatibility.thy",
@@ -128,31 +140,43 @@
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/ROOT",
-          "sha256": "93a8ce9c52f9a2bc1b60952fabcb3625b580d4817babfec92db6b6d908a78d5d"
+          "sha256": "d833ca81912ca55c4582d27c84880475930d680fcae57e90367185116c689fae"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST12_Obstruction_Proof_Audit.thy",
-          "sha256": "e073c4787c450f41eaeb437e6e630995e082b3a2bf749958a0bc8e69208a9e68"
+          "sha256": "0ebf5f676413834bbe7683102ef2e96ac7191eef21675a4fbf8f3685d898acf9"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Accounting_Invariant_Obstruction.thy",
-          "sha256": "b9ba46b12ecb03baffd3f4cc0521219c6100fbb31820ad2d15b4a324a12b91fe"
+          "sha256": "7e776539c1276924d75ddc78f277eba58825629c3d20171e70f7c6fa11f97660"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Custody_Accounting.thy",
           "sha256": "bee1f0f5cbf68f91fa9c3ca92fb5851020dd272a61b13ce5db18ccc8c8044ce9"
         },
         {
+          "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Holding_Preservation.thy",
+          "sha256": "cd5b507ab56b1028e803e37552b1049bbfae6ec7130ec38928a5a35c912bb49e"
+        },
+        {
+          "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Kernel_V3_Controls.thy",
+          "sha256": "2a7038dde3bc60bb835f249153c9ba778cc0d9e2e2fad8d844e225556e1fea45"
+        },
+        {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Linked_Run.thy",
-          "sha256": "47813adc486ad97b256df3721baf792f0a59d6edd4906babf1eca4c1a0d88f68"
+          "sha256": "eeff76948d6f4b76a604bc5c2b2a80de7263ba82d16050bc55ecb2b356d21b6a"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Regulatory_Preservation.thy",
           "sha256": "77a5ccac16322ea85c35d968a40f53d786d2911254ddb7e6697659bea797b4fb"
         },
         {
+          "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Rekey_Controls.thy",
+          "sha256": "94436be17fd027280c520cb04e28ea072e7a3d3d57b94b0f596d0965536e052f"
+        },
+        {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Release_Preservation.thy",
-          "sha256": "bbab722b3115ef246d9b083d6b3a405a9d3fa3ba675ad870c66278b39e9554de"
+          "sha256": "e275ff0d2c7fa94dd896eda8685ca4f25651129abdc1d9279717ffcfd2867d3c"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Reversal_Preservation.thy",
@@ -160,15 +184,15 @@
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_State_Interaction_Controls.thy",
-          "sha256": "68c740c4e75fb0b95facc1c3bd174fb9959e6c0fbf3a74179d2f255d100afc4e"
+          "sha256": "b79c4462f83fe9d4f9f26fcbb94426a4b28310ffe5480f1e834045f0d7ec6a80"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_State_Invariants.thy",
-          "sha256": "1f05719150c9c1eac15ca417eb0516b738150077589da0fa827acb19cdc792fe"
+          "sha256": "edbf9ef7ac4ced48213aef5949a1264dcc29b4edec8573a755b77a1533805044"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Structure_Invariant_Controls.thy",
-          "sha256": "d9c5603ae6343151448e3fc97d2448fd0eda0c764d8868610f9bf5742e527bdc"
+          "sha256": "55892c0cbfdef92a1f303b95c34baa17d791609dc9b75581475cc05ae5c5c81e"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Unfreeze_Preservation.thy",
@@ -200,16 +224,16 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "7863875610fbb28a754f845274f5d68507fb2a67d5f4b25837960fbb42e24f9d",
+      "rootSha256": "f1b9d3c55254b84d6c5eb96d125e2523ea3e8794b7230e2920b488cc96a00ca6",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"
       ],
-      "theoryFiles": 33
+      "theoryFiles": 39
     },
-    "kontrolInputsSha256": "d268321d6dd2ebdb5d3f59cb3e876f6d447ec32c20827b5525badb23bbe4f0a8",
+    "kontrolInputsSha256": "6c5cefdfda704c4a6b3cda903ce3d500fb0a1890f3331c366428a67b12efe031",
     "sourceRootAlgorithm": "sha256-raw-files-case-sensitive-path-order-v1",
-    "sourceRootSha256": "996d1515132922fdc9b7abd3be4ac7a58d76ed7e6ca3a4edefcc20bf4152c49d"
+    "sourceRootSha256": "7c44bc22660c8369086b37d5d85f9e4ac159aad897eb842e0d15801196b9f026"
   },
   "kind": "ERC_TRUST_CURRENT_PROFILE_RELEASE_INDEX_V3",
   "lanes": {
@@ -243,14 +267,14 @@
       "status": "PENDING"
     },
     "independentReproduction": {
-      "assertions": 401,
-      "basis": "the receipt is the output of scripts/independent-reproduction-v3.mjs; the sdk-and-package job reruns the program against the committed vectors and requires the committed receipt to match byte for byte",
-      "findings": 2,
+      "assertions": 878,
+      "basis": "the receipt is the output of scripts/independent-reproduction-kernel-v3.mjs, written from the kernel version 3 definition alone; the sdk-and-package job reruns it, and the kernel version 2 program scripts/independent-reproduction-v3.mjs, against their committed vectors and requires each committed receipt to match byte for byte",
+      "findings": 0,
       "historicalFindingsResolved": 7,
-      "notEvaluable": 4,
+      "notEvaluable": 6,
       "receipt": {
-        "path": "evidence/independent-reproduction-v3.json",
-        "sha256": "2fb34df22533e709b8bf604d0f076db91acfefdfc2a5ac395b7e0a6de45f2020"
+        "path": "evidence/independent-reproduction-kernel-v3.json",
+        "sha256": "63c17635999f81ec1fee2fcdfdb5d99a62ddcb8fd6bc5a63b4cae56226a2b048"
       },
       "status": "PASS"
     },
@@ -282,7 +306,7 @@
       "status": "PENDING"
     },
     "kontrolInputs": {
-      "inputsRootSha256": "d268321d6dd2ebdb5d3f59cb3e876f6d447ec32c20827b5525badb23bbe4f0a8",
+      "inputsRootSha256": "6c5cefdfda704c4a6b3cda903ce3d500fb0a1890f3331c366428a67b12efe031",
       "owner": "bound together with the Kontrol receipt",
       "receipt": null,
       "status": "PENDING"
@@ -305,10 +329,10 @@
       "receipt": null,
       "rows": {
         "closed": 4,
-        "closedPendingReceipt": 46,
+        "closedPendingReceipt": 64,
         "currentMandatory": 0,
         "notApplicable": 2,
-        "rows": 53,
+        "rows": 71,
         "separateProfile": 0,
         "successorMandatory": 1
       },

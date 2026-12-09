@@ -58,7 +58,9 @@ where
       \<lparr>authority_account = authority, authority_epoch = 1, authority_active = True\<rparr>
       else None), compositional_consumed_nonces = {},
     compositional_bindings = (\<lambda>k. Some (bindings k)), dependency_root = root,
-    dependency_epoch = 1, compositional_receipts = (\<lambda>_. None)\<rparr>"
+    dependency_epoch = 1, compositional_receipts = (\<lambda>_. None),
+    issuer_authorities = (\<lambda>_. None), holding_consumed_nonces = {},
+    holding_receipt_hashes = (\<lambda>_. None)\<rparr>"
 
 theorem native_initial_accounting_state_wf:
   "accounting_state_wf {holder} {}

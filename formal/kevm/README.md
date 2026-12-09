@@ -22,7 +22,7 @@ abstract TRUST transition
 
 What exists today for the successor runtimes is the first arrow (the Isabelle session
 `ERC_TRUST`) and the obligation ledger that connects its conditions to the source
-(`evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for the current tree,
+(`evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json` for the current tree,
 decision 10). The second arrow is
 the locale assumption `pinned_runtime_refinement.runtime_link` in
 `TRUST_End_To_End_Composition.thy`; it is not discharged. The four bounded Kontrol proofs

@@ -14,7 +14,7 @@ begin
 definition obstruction_binding :: compositional_binding where
   "obstruction_binding =
     \<lparr>binding_endpoint = 0, binding_code_id = 0, binding_configuration = 0,
-     binding_schema = 0, binding_epoch = 1, binding_hash = 0\<rparr>"
+     binding_schema = 0, binding_judges_holders = False, binding_epoch = 1, binding_hash = 0\<rparr>"
 
 definition obstruction_seize :: trust_forward_command where
   "obstruction_seize =

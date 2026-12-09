@@ -16,8 +16,14 @@
       "status": "NONCLAIM"
     },
     {
+      "generationAmended": [
+        {
+          "field": "statement",
+          "reason": "kernel version 3 adds the holding preimages and the holder judgment in the binding hash."
+        }
+      ],
       "id": "A-KECCAK",
-      "statement": "keccak-256 is collision resistant for the identifier, receipt hash, dependency root, nonce key, and case identifier preimages.",
+      "statement": "keccak-256 is collision resistant for the identifier, receipt hash, dependency root, binding hash, nonce key, and case identifier preimages, and for the holding operation identifier, holding receipt hash, state commitment, and holding nonce key preimages.",
       "status": "ASSUMED"
     },
     {
@@ -50,9 +56,19 @@
       "id": "A-MUTATION",
       "statement": "A KILLED mutation shows that the named detector depends on the named consumer; it does not show behavioral equivalence of the code and the model beyond the detector.",
       "status": "BOUNDED"
+    },
+    {
+      "id": "A-HOLDER-JUDGMENT-SOUND",
+      "statement": "identity_holder_judgment_sound: an IDENTITY dependency that declares the holder judgment approves a consultation that names two accounts only when one holder holds both. The endpoint cannot check it; the model takes it as a premise of the theorems that a RELEASE to another account and a REKEY keep tokens with their holder, and proves nothing about a dependency that breaks it.",
+      "status": "ASSUMED"
+    },
+    {
+      "id": "A-HOLDER-JUDGMENT-RETAINS",
+      "statement": "identity_holder_judgment_keeps_retired: for a retired account, the old wallet of a REKEY, such a dependency keeps approving a consultation whose subject is that account and whose destination is a receivable account of the same holder, so that a RELEASE of a custody case opened against the old wallet can reach the new one. It is required of the retired account only, not of every pair of accounts of one holder. The model takes it as a premise of the theorem that a release reaches the new wallet after a replacement; a dependency that forgets the old wallet blocks that release and the custody remains (testForgettingTheReplacedWalletBlocksTheRelease).",
+      "status": "ASSUMED"
     }
   ],
-  "candidate": "0.2.0-candidate.1",
+  "candidate": "0.3.0-candidate.1",
   "claim": {
     "current": "mapped implementation evidence; end-to-end refinement incomplete",
     "currentMeaning": "Every load-bearing abstract condition that this ledger names has a named source consumer in the final code, a test that exercises its positive branch, a declared negative detector, and a compiled or downstream consumer. When one source consumer can be removed, the negative is a mutation recorded as KILLED by the current receipt. When no single-consumer removal is meaningful, the row names a bounded behavioral negative and its scope. The ledger is the enumeration of the conditions the review identified; the completeness of that enumeration is not proved. The abstract model is machine-checked. The link between the compiled runtime and the abstract transition system (the locale assumption pinned_runtime_refinement.runtime_link) is not discharged, so no theorem states that the compiled runtime implements the model.",
@@ -68,10 +84,10 @@
   },
   "counts": {
     "closed": 4,
-    "closedPendingReceipt": 46,
+    "closedPendingReceipt": 64,
     "currentMandatory": 0,
     "notApplicable": 2,
-    "rows": 53,
+    "rows": 71,
     "separateProfile": 0,
     "successorMandatory": 1
   },
@@ -79,7 +95,8 @@
     "bridgeBindsRuntime": false,
     "bridgeSchemaSha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6",
     "deterministicBuildRuntimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
-    "ledgerSha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8",
+    "ledgerSha256": "855e6cff2d419be6da0adbfabaa2e2f73d64652c987d5103e782762328f1d1bd",
+    "replacedLedgerSha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8",
     "runtimes": {
       "native": {
         "bytes": 20043,
@@ -97,9 +114,9 @@
   },
   "kind": "ERC_TRUST_CENTRAL_REFINEMENT_CLOSURE_V3",
   "preservation": {
-    "coverage": "native: authorization, authority epoch, nonce and identifier freshness, dependency currency and rebind, shape rules, canonical calldata, case transition table, custody backing, dispositions, reversal relation, ordinary transfers, dependency assessment, receipts, failure stutter, route closure, retrieve projections.",
+    "coverage": "native: authorization, authority epoch, nonce and identifier freshness, dependency currency and rebind, shape rules, canonical calldata, case transition table, custody backing, dispositions, reversal relation, ordinary transfers, dependency assessment, receipts, failure stutter, route closure, retrieve projections, release destination, holder judgment, consultation gas, typed holding operations (issuer authority, replay, field, role, state, and amount rules, effects, frame, consultations, receipts, identifiers), wallet replacement, version 3 request shapes, and canTransfer.",
     "direction": "abstract model to final code",
-    "statement": "Each abstract admissibility condition, success state, failure stutter, and receipt projection in TRUST_Transaction_Refinement, TRUST_Bound_Dependency_Assume_Guarantee, and TRUST_Retrieve_Relation is carried by at least one CLOSED row whose source consumer is in the final code of the native token."
+    "statement": "Each abstract admissibility condition, success state, failure stutter, and receipt projection in TRUST_Transaction_Refinement, TRUST_Bound_Dependency_Assume_Guarantee, TRUST_Retrieve_Relation, TRUST_Dependency_Consultation, TRUST_Holding_Operations, and TRUST_Kernel_V3_Abi is carried by at least one CLOSED row whose source consumer is in the final code of the native token."
   },
   "receiptIdentity": [
     {
@@ -454,6 +471,78 @@
     {
       "effectiveStatus": "NOT-APPLICABLE",
       "id": "SHR-ROW-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-DEST-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-DEST-02"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-DEST-03"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HJ-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-GAS-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-02"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-03"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-04"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-05"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-06"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-07"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-08"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-09"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-HOLD-10"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-RUN-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "SHR-ABI-02"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-XFER-03"
     }
   ],
   "schema": "erc-trust-central-refinement-closure-v3",

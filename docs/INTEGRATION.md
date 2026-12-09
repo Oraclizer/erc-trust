@@ -83,8 +83,8 @@ addresses, roles, constructor inputs, bindings, and evidence package.
 ## 3. Construct a typed request
 
 Every value of the wire format is defined by the machine-readable kernel
-source (`spec/erc-trust-kernel-v2.json`) and rendered in
-`spec/generated/kernel-v2.md`. An action request contains:
+source (`spec/erc-trust-kernel-v3.json`, kernel version 3) and rendered in
+`spec/generated/kernel-v3.md`. An action request contains:
 
 | Field group | Purpose |
 | --- | --- |
@@ -96,18 +96,38 @@ source (`spec/erc-trust-kernel-v2.json`) and rendered in
 | `authorityRef`, `authorityEpoch` | The authority and its current epoch |
 | `nonce`, `validAfter`, `validBefore` | Replay and validity controls |
 
-A reversal request carries the reversed `actionId`, the reversal kind, the
-dependency pair, the provenance commitment, the authority, the nonce, and the
-validity window. Start from a vector in
-[`vectors/conformance-v2.json`](../vectors/conformance-v2.json), not from a
+A reversal request carries the reversed `actionId`, the reversal kind, a
+`destination`, the dependency pair, the provenance commitment, the authority,
+the nonce, and the validity window (13 words, 420 bytes of calldata). The
+`destination` is zero for `UNFREEZE` and `UNRESTRICT`. For `RELEASE`, zero
+returns the seized tokens to the declared prior holder, and a nonzero value
+names another account of the same holder; the endpoint admits it only when it
+differs from the custodian and the declared prior holder and the endpoint's
+`IDENTITY` binding declares that it judges holders, and the `IDENTITY`
+binding is then consulted about that account. The receipt and the case keep
+naming the declared prior holder as the subject.
+
+A holding request, on an endpoint that implements `IERCTrustHolding`, carries:
+
+| Field group | Purpose |
+| --- | --- |
+| `domain`, `operationId`, `operation` | Protocol separation, deterministic identity, and `ISSUE`, `REDEEM`, or `REKEY` |
+| `account`, `counterparty`, `amount` | The account issued to or redeemed from, or the old wallet; the new wallet of a `REKEY` (zero otherwise); the amount, which for a `REKEY` is the least balance the old wallet must hold, since the whole balance moves |
+| `dependencyRoot`, `dependencyEpoch` | The endpoint's current dependency state |
+| `referenceCommitment` | The off-chain instruction the operation executes |
+| `authorityRef`, `authorityEpoch` | The issuer authority and its current epoch, from the issuer register |
+| `nonce`, `validAfter`, `validBefore` | Replay and validity controls; holding nonces are apart from command nonces |
+
+Start from a vector in
+[`vectors/conformance-v3.json`](../vectors/conformance-v3.json), not from a
 partially populated object: the field rules require some fields to be zero
 and others to be nonzero, and a request that is not in canonical form (a
 wrong calldata length, a field with bits outside its declared width, an enum
 value out of range, or a nonzero call value) is rejected, and the revert data
 of that rejection is not specified.
 
-The generated TypeScript helpers in `sdk/src/kernel-v2.ts` derive
-identifiers, hashes, and calldata for kernel version 2:
+The generated TypeScript helpers in `sdk/src/kernel-v3.ts` derive
+identifiers, hashes, and calldata for kernel version 3:
 
 ```ts
 import {
@@ -129,10 +149,13 @@ const request = { ...unsigned, actionId };
 const calldata = encodeAction(request);
 ```
 
-The package root exports the kernel version 2 helpers. Historical kernel
-version 1 helpers remain available only from the explicit
-`@oraclizer/erc-trust-sdk/v1` subpath. A pack-install smoke verifies the
-installed package root against the version 2 conformance vectors.
+The package root exports the kernel version 3 helpers, including
+`deriveHoldingOperationId`, `encodeHoldingOperation`, and
+`holdingReceiptHash`. The kernel version 2 helpers are available from the
+explicit `@oraclizer/erc-trust-sdk/v2` subpath and the historical kernel
+version 1 helpers from `@oraclizer/erc-trust-sdk/v1`. A pack-install smoke
+verifies the installed package root against the version 3 conformance vectors
+and the `./v2` subpath against the version 2 vectors.
 The SDK does not decide authority, obtain facts, manage keys, submit a
 transaction, or validate a deployment.
 
@@ -143,6 +166,7 @@ transaction, or validate a deployment.
 | Native action | `executeRegulatoryAction` |
 | Native reversal | `executeRegulatoryReversal` |
 | Native ERC-7943 exact-use route | `executeERC7943Action`, `executeERC7943Reversal` |
+| Typed holding operation (`IERCTrustHolding`) | `executeHoldingOperation` |
 
 Never call `setFrozenTokens` or `forcedTransfer` as an operator shortcut. The
 native reference rejects raw calls unless a canonical wrapper has created an
@@ -160,7 +184,13 @@ Before submission, independently confirm:
   active custody record for `RELEASE` or a custody disposition, and no
   terminal case;
 - all action-specific commitments and the exact address and amount shape;
-- that the profile still satisfies its Full or Partial declaration.
+- that the profile still satisfies its Full or Partial declaration;
+- for a holding operation: the account registered for the issuer authority
+  and its epoch in the issuer register, an unused holding nonce, and the
+  wallet state the operation requires. A wallet that a freeze or a
+  restriction holds is replaced only by lifting the effect, replacing the
+  wallet, and imposing the effect again on the new wallet in one
+  transaction from an account registered in both registers.
 
 ## 5. Interpret failures
 
@@ -171,8 +201,8 @@ and a zero call value before interpreting an error.
 
 | Failure | Meaning | Operator response |
 | --- | --- | --- |
-| `TrustInvalidCommand` (reason class 1) | Domain, identifier, window, authority epoch, dependency pair, field rule, or a case, custody, entitlement, pairing, live-head, freeze-direction, or no-change rule failed; the reason names the earliest failing check | Rebuild from the current state; do not retry unchanged |
-| `TrustUnauthorized`, `TrustReplay` | The caller is not the registered authority, or the command identifier or nonce tuple was already consumed | Investigate authority state; never bypass |
+| `TrustInvalidCommand` (reason class 1) | Domain, identifier, window, authority epoch, dependency pair, field rule, or a case, custody, entitlement, pairing, live-head, freeze-direction, or no-change rule failed; the reason names the earliest failing check. Reason 6 also covers a destination rule of a reversal and the field and role rules of a holding operation; reason 14 is a holding target that carries regulatory state the operation forbids, and reason 15 a holding amount that is not available | Rebuild from the current state; do not retry unchanged |
+| `TrustUnauthorized`, `TrustReplay` | The caller is not the registered authority (the issuer authority for a holding operation), or the command or operation identifier or the nonce tuple was already consumed | Investigate authority state; never bypass |
 | `TrustRejected` (class 100) | A completed assessment denied the command | Treat as denied |
 | `TrustOperationalFailure` (classes 200, 300, 400) | A bound dependency, the sealed topology, or an upstream call was unavailable, malformed, stale, or inconsistent | Stop and repair the dependency or topology |
 | `TrustConsultationGasShortfall` (native) | At a call to a bound dependency (a consultation), the gas left was below `gasRequired`, the 109,588 gas the endpoint needs at that point to give the dependency its documented 100,000. `gasRequired` is measured at the consultation, not at the start of the transaction; the transaction needs more, because it also pays for the work before the consultation. No dependency was found at fault and nothing changed. The `trustProfile()` view consults every dependency and reverts with this error when it is called with too little gas | Retry with more gas |
@@ -200,13 +230,24 @@ On success:
 4. Confirm that the applied event is the final protocol log of the command,
    that its `receiptHash` equals the stored value and the execute return
    value, and that `parentCommandId` of a reversal receipt names the reversed
-   action.
+   action. The destination of a `RELEASE` receipt is the account that received
+   the tokens.
 5. Retain the request, the deployment manifest, the dependency root and epoch
    the command was validated against, the transaction hash, the block
    context, and the recomputed receipt together.
 
+For a holding operation, `HoldingOperationApplied` is the final event and
+carries every field of the holding receipt. Recompute the state commitment
+(the domain and the account and counterparty balances and the total supply
+before and after) and then the holding receipt hash (the domain, the holding
+receipt tag, and the first ten fields) with `stateCommitment` and
+`holdingReceiptHash`, and compare it with the event, the execute return value,
+and `holdingReceiptHash(operationId)`.
+
 A matching receipt shows that the endpoint committed to the observed fields.
-It does not prove off-chain legal authority or factual truth.
+It does not prove off-chain legal authority or factual truth; a holding
+receipt does not prove that an issuance or a redemption is lawful, paid, or
+settled, or that two wallets belong to one holder.
 
 ## 7. Integration exit criteria
 

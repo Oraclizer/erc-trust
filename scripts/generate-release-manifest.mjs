@@ -47,6 +47,7 @@ const singleFiles = [
   "sdk/tsconfig.json",
   "evidence/README.md",
   "evidence/independent-reproduction-v3.json",
+  "evidence/independent-reproduction-kernel-v3.json",
   "evidence/claim-matrix.md",
   "evidence/known-limitations.md",
   "evidence/clean-room-provenance.md",
@@ -103,13 +104,13 @@ const runtime = Buffer.from(runtimeHex.slice(2), "hex");
 
 const manifest = {
   schema: "erc-trust-release-manifest-v1",
-  candidate: "0.2.0-candidate.1",
+  candidate: "0.3.0-candidate.1",
   status: "unaudited-not-for-production",
   git: {
     bindingMode: "tracked-source-tree",
   },
   profile: {
-    native: "ERC-TRUST/v2/native-full",
+    native: "ERC-TRUST/v3/native-full",
     proxySupported: false,
     migrationSupported: false,
   },

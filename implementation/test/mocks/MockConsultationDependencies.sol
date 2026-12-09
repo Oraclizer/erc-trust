@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.36;
 
-import {ITrustBoundDependency} from "../../src/generated/IERCTrustKernel.sol";
+import {ITrustBoundDependency, ITrustHolderJudgment, TrustKernelTypes} from "../../src/generated/IERCTrustKernel.sol";
 
 /// @notice A healthy dependency that needs every unit of the gas the endpoint documents as forwarded.
 /// @dev Each function reads `gasleft()` as its first statement and compares it with the value the same
@@ -76,5 +76,37 @@ contract MockExpectedConsultationDependency is ITrustBoundDependency {
         bool expected = operation == expectedOperation && subject == expectedSubject
             && destination == expectedDestination && amount == expectedAmount;
         return (expected ? 0 : 1, commandHash, bindingHash, keccak256(abi.encode(config, commandHash)));
+    }
+}
+
+/// @notice A holder-judging IDENTITY dependency whose declaration, like its other reads, needs every unit of
+///         the gas the endpoint documents as forwarded. An instance with zero thresholds is the gauge: it
+///         returns what its first statement read instead of checking it.
+contract MockFullGasHolderJudgment is MockFullGasDependency, ITrustHolderJudgment {
+    uint256 public immutable judgmentEntryGas;
+
+    constructor(bytes32 config_, uint256 configurationEntryGas_, uint256 assessmentEntryGas_, uint256 judgmentEntryGas_)
+        MockFullGasDependency(config_, configurationEntryGas_, assessmentEntryGas_)
+    {
+        judgmentEntryGas = judgmentEntryGas_;
+    }
+
+    function judgesHolders() external view returns (bytes32 tag) {
+        uint256 entry = gasleft();
+        if (judgmentEntryGas == 0) return bytes32(entry);
+        if (entry < judgmentEntryGas) revert("holder judgment read needs the forwarded gas");
+        return TrustKernelTypes.HOLDER_JUDGMENT_TAG;
+    }
+}
+
+/// @notice MockExpectedConsultationDependency that also declares the holder judgment, so an endpoint admits
+///         a REKEY and a RELEASE to another account and a test observes the arguments of those consultations.
+contract MockExpectedHolderJudgment is MockExpectedConsultationDependency, ITrustHolderJudgment {
+    constructor(bytes32 config_, uint8 operation, address subject, address destination, uint256 amount)
+        MockExpectedConsultationDependency(config_, operation, subject, destination, amount)
+    {}
+
+    function judgesHolders() external pure returns (bytes32 tag) {
+        return TrustKernelTypes.HOLDER_JUDGMENT_TAG;
     }
 }

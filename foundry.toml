@@ -14,7 +14,11 @@ ast = true
 build_info = true
 extra_output = ["storageLayout"]
 ffi = false
-fs_permissions = [{ access = "read", path = "./vectors/conformance-v2.json" }]
+fs_permissions = [{ access = "read", path = "./vectors/conformance-v3.json" }]
+# The consultation gas sweeps spend up to about 2.1 billion gas in one test (the two-binding ISSUE sweep).
+# The limit is pinned so that they keep a fourfold margin whatever the Foundry default; it does not change
+# any compiled byte.
+gas_limit = 8589934592
 
 [profile.kontrol]
 test = "implementation/kontrol"

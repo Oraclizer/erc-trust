@@ -1,7 +1,7 @@
 {
   "schema": "erc-trust-mutation-campaign-v1",
   "algorithm": "sha256-canonical-json-sorted-keys-v1",
-  "campaignDefinitionSha256": "9c2f82fa9afd95df395c6fad0df1536a45e36b4f9409d2aaf24cccbb49424eca",
+  "campaignDefinitionSha256": "bf953b46926cf58b97f318ba9d6c3c564d9ded9aaf0bd4d854df5b59b7939f54",
   "definitions": [
     {
       "id": "MUT-01-FROZEN-FLOOR",
@@ -144,19 +144,6 @@
       "detector": {
         "contract": "TrustActionsUnitTest",
         "test": "testDispositionOnOpenOverlayCaseIsRejectedAndTerminalCasesRejectReversals"
-      }
-    },
-    {
-      "id": "MUT-14-DEPENDENCY-ROOT-COMPARISON",
-      "fault": "Compare only the dependency epoch and ignore the root",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "if (request.dependencyRoot != _dependencyRoot || request.dependencyEpoch != _dependencyEpoch) {\n            revert TrustInvalidCommand(request.actionId, REASON_DEPENDENCY_BINDING);",
-      "new": "if (request.dependencyEpoch != _dependencyEpoch) {\n            revert TrustInvalidCommand(request.actionId, REASON_DEPENDENCY_BINDING);",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testRootAndEpochAreCheckedIndependently"
       }
     },
     {
@@ -342,19 +329,6 @@
       }
     },
     {
-      "id": "MUT-54-AUTHORITY-ROTATION-EPOCH",
-      "fault": "Rotate the authority without advancing its epoch",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "authorityConfig.epoch += 1;",
-      "new": "authorityConfig.epoch += 0;",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testReplayNonceAndAuthorityRotation"
-      }
-    },
-    {
       "id": "MUT-55-ACTION-ID-REPLAY",
       "fault": "Accept an action identifier that already has a record",
       "file": "implementation/src/TrustToken.sol",
@@ -391,19 +365,6 @@
       "detector": {
         "contract": "TrustActionsUnitTest",
         "test": "testReplayNonceAndAuthorityRotation"
-      }
-    },
-    {
-      "id": "MUT-58-REVERSAL-DEPENDENCY-ROOT",
-      "fault": "Compare only the dependency epoch of a reversal and ignore the root",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "if (request.dependencyRoot != _dependencyRoot || request.dependencyEpoch != _dependencyEpoch) {\n            revert TrustInvalidCommand(request.reversalId, REASON_DEPENDENCY_BINDING);",
-      "new": "if (request.dependencyEpoch != _dependencyEpoch) {\n            revert TrustInvalidCommand(request.reversalId, REASON_DEPENDENCY_BINDING);",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testRootAndEpochAreCheckedIndependently"
       }
     },
     {
@@ -693,32 +654,6 @@
       }
     },
     {
-      "id": "MUT-81-TIME-WINDOW",
-      "fault": "Accept an action outside its validity window",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "if (block.timestamp < request.validAfter || request.validBefore == 0 || block.timestamp > request.validBefore) {\n            revert TrustInvalidCommand(request.actionId, REASON_TIME);\n        }",
-      "new": "",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testDirectDispositionsAndShapeRules"
-      }
-    },
-    {
-      "id": "MUT-82-DOMAIN",
-      "fault": "Accept an action whose domain is not the kernel domain",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "if (request.domain != TrustKernelTypes.DOMAIN) revert TrustInvalidCommand(request.actionId, REASON_DOMAIN);",
-      "new": "",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testDirectDispositionsAndShapeRules"
-      }
-    },
-    {
       "id": "MUT-83-IDENTIFIER",
       "fault": "Accept an action whose identifier is not the derived identifier",
       "file": "implementation/src/TrustToken.sol",
@@ -782,6 +717,613 @@
         "contract": "TrustActionsUnitTest",
         "test": "testSixActionsAndThreeReversalsWithReceipts"
       }
+    },
+    {
+      "id": "MUT-122-DEPENDENCY-ROOT-COMPARISON",
+      "fault": "Compare only the dependency epoch of a command and ignore the root",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (root != _dependencyRoot || epoch != _dependencyEpoch) {",
+      "new": "if (epoch != _dependencyEpoch) {",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testRootAndEpochAreCheckedIndependently"
+      }
+    },
+    {
+      "id": "MUT-123-AUTHORITY-ROTATION-EPOCH",
+      "fault": "Rotate an authority without advancing its epoch",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "epoch = entry.epoch + 1;",
+      "new": "epoch = entry.epoch;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testReplayNonceAndAuthorityRotation"
+      }
+    },
+    {
+      "id": "MUT-124-TIME-WINDOW",
+      "fault": "Accept a command outside its validity window",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (block.timestamp < validAfter || validBefore == 0 || block.timestamp > validBefore) {\n            revert TrustInvalidCommand(commandId, REASON_TIME);\n        }",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testDirectDispositionsAndShapeRules"
+      }
+    },
+    {
+      "id": "MUT-125-DOMAIN",
+      "fault": "Accept a command whose domain is not the kernel domain",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (domain != TrustKernelTypes.DOMAIN) revert TrustInvalidCommand(commandId, REASON_DOMAIN);",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testDirectDispositionsAndShapeRules"
+      }
+    },
+    {
+      "id": "MUT-126-RELEASE-EFFECTIVE-DESTINATION",
+      "fault": "Credit a RELEASE to the declared prior holder whatever its destination",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "? (pending.destination == address(0) ? custody.declaredPriorHolder : pending.destination)",
+      "new": "? custody.declaredPriorHolder",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseToAnotherAccountOfTheHolder"
+      }
+    },
+    {
+      "id": "MUT-127-RELEASE-CONSULTED-DESTINATION",
+      "fault": "Consult about the declared prior holder instead of the effective destination of a RELEASE",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "release ? (request.destination == address(0) ? original.source : request.destination) : original.subject;",
+      "new": "release ? original.source : original.subject;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseConsultsIdentityAboutTheEffectiveDestination"
+      }
+    },
+    {
+      "id": "MUT-128-DESTINATION-COMMON-RULE",
+      "fault": "Accept a nonzero destination on UNFREEZE and UNRESTRICT",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "\n                || (destination != address(0) && request.reversal != TrustKernelTypes.ReversalKind.RELEASE)",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseDestinationShapeAndOrder"
+      }
+    },
+    {
+      "id": "MUT-129-DESTINATION-ROLES",
+      "fault": "Accept the custodian or the declared prior holder as a nonzero RELEASE destination",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "destination == custody.custodian || destination == custody.declaredPriorHolder\n                    || ",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseDestinationShapeAndOrder"
+      }
+    },
+    {
+      "id": "MUT-130-RELEASE-DESTINATION-JUDGMENT",
+      "fault": "Admit a nonzero RELEASE destination without a holder-judging IDENTITY binding",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "\n                    || !_bindings[TrustKernelTypes.BindingKind.IDENTITY].judgesHolders\n            ) {\n                revert TrustInvalidCommand(request.reversalId, REASON_SHAPE);",
+      "new": "\n            ) {\n                revert TrustInvalidCommand(request.reversalId, REASON_SHAPE);",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseDestinationAndRekeyNeedAHolderJudgingIdentity"
+      }
+    },
+    {
+      "id": "MUT-131-HOLDER-JUDGMENT-IDENTITY-ONLY",
+      "fault": "Record a holder judgment for a binding other than IDENTITY",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "kind == TrustKernelTypes.BindingKind.IDENTITY && TrustDependencyBinding.readHolderJudgment(dependency);",
+      "new": "TrustDependencyBinding.readHolderJudgment(dependency);",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHolderJudgmentIsReadAtBindAndBoundByTheRoot"
+      }
+    },
+    {
+      "id": "MUT-132-HOLDER-JUDGMENT-IN-BINDING-HASH",
+      "fault": "Leave the holder judgment out of the binding hash",
+      "file": "implementation/src/TrustDependencyBinding.sol",
+      "old": "TrustKernelTypes.DOMAIN, uint8(kind), dependency, runtimeCodeId, config, schema, judgesHolders, epoch",
+      "new": "TrustKernelTypes.DOMAIN, uint8(kind), dependency, runtimeCodeId, config, schema, epoch",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHolderJudgmentIsReadAtBindAndBoundByTheRoot"
+      }
+    },
+    {
+      "id": "MUT-133-HOLDER-JUDGMENT-EXACT-TAG",
+      "fault": "Take any successful return as a holder-judgment declaration",
+      "file": "implementation/src/TrustDependencyBinding.sol",
+      "old": "return ok && abi.decode(output, (bytes32)) == TrustKernelTypes.HOLDER_JUDGMENT_TAG;",
+      "new": "return ok;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseDestinationAndRekeyNeedAHolderJudgingIdentity"
+      }
+    },
+    {
+      "id": "MUT-134-HOLDING-CALLDATA-LENGTH",
+      "fault": "Accept holding calldata outside the canonical length",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_requireCalldataLength(HOLDING_CALLDATA_LENGTH);",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingRequestsOutsideCanonicalFormAreRejected"
+      }
+    },
+    {
+      "id": "MUT-135-HOLDING-ID-TAG",
+      "fault": "Derive the holding identifier without the holding operation tag",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "mstore(add(ptr, 0x20), tag)\n            mstore(add(ptr, 0x40), address())",
+      "new": "mstore(add(ptr, 0x20), 0)\n            mstore(add(ptr, 0x40), address())",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelVectorsTest",
+        "test": "testHoldingVectorsReproduce"
+      }
+    },
+    {
+      "id": "MUT-136-HOLDING-ID-REPLAY",
+      "fault": "Accept an applied holding request again by its identifier",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (_holdingReceipts[operationId] != bytes32(0)) revert TrustReplay(operationId);",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingReplayKeysAndNonceSeparation"
+      }
+    },
+    {
+      "id": "MUT-137-ISSUER-REGISTER",
+      "fault": "Authorize a holding operation from the command authority register",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_requireAuthority(_issuerAuthorities, operationId,",
+      "new": "_requireAuthority(_authorities, operationId,",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssuerRegisterIsSeparateFromTheCommandRegister"
+      }
+    },
+    {
+      "id": "MUT-138-HOLDING-NONCE-FRESHNESS",
+      "fault": "Accept a used holding nonce",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (_usedHoldingNonces[request.authorityRef][request.authorityEpoch][request.nonce]) {",
+      "new": "if (false) {",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingReplayKeysAndNonceSeparation"
+      }
+    },
+    {
+      "id": "MUT-139-HOLDING-NONCE-CONSUMPTION",
+      "fault": "Leave the holding nonce unconsumed",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_usedHoldingNonces[request.authorityRef][request.authorityEpoch][request.nonce] = true;",
+      "new": "_usedHoldingNonces[request.authorityRef][request.authorityEpoch][request.nonce] = false;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingReplayKeysAndNonceSeparation"
+      }
+    },
+    {
+      "id": "MUT-140-HOLDING-REFERENCE-COMMITMENT",
+      "fault": "Accept a holding operation without a reference commitment",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "request.referenceCommitment == bytes32(0) || ",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingFieldAndRoleRules"
+      }
+    },
+    {
+      "id": "MUT-141-HOLDING-COUNTERPARTY-ZERO",
+      "fault": "Accept a counterparty on ISSUE and REDEEM",
+      "file": "implementation/src/TrustToken.sol",
+      "old": ": counterparty != address(0))",
+      "new": ": false)",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingFieldAndRoleRules"
+      }
+    },
+    {
+      "id": "MUT-142-REKEY-ROLE-ENDPOINT",
+      "fault": "Accept the endpoint as either wallet of a REKEY",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "|| counterparty == account || account == address(this)\n                        || counterparty == address(this)",
+      "new": "|| counterparty == account",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingFieldAndRoleRules"
+      }
+    },
+    {
+      "id": "MUT-143-REKEY-ROLE-CUSTODIAN",
+      "fault": "Accept the custodian of an active custody record as either wallet of a REKEY",
+      "file": "implementation/src/TrustToken.sol",
+      "old": " || _custodyBacking[account] != 0\n                        || _custodyBacking[counterparty] != 0",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingFieldAndRoleRules"
+      }
+    },
+    {
+      "id": "MUT-144-REKEY-HOLDER-JUDGMENT",
+      "fault": "Accept a REKEY without a holder-judging IDENTITY binding",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "\n                        || !_bindings[TrustKernelTypes.BindingKind.IDENTITY].judgesHolders\n                        : counterparty != address(0))",
+      "new": "\n                        : counterparty != address(0))",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseDestinationAndRekeyNeedAHolderJudgingIdentity"
+      }
+    },
+    {
+      "id": "MUT-145-REKEY-NEW-WALLET-STATE",
+      "fault": "Replace a wallet into one that carries regulatory state",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "rekey ? _holdsRegulatoryState(account) || _holdsRegulatoryState(counterparty) : _restricted[account]",
+      "new": "rekey ? _holdsRegulatoryState(account) : _restricted[account]",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingTargetRules"
+      }
+    },
+    {
+      "id": "MUT-146-ISSUE-RESTRICTED-ACCOUNT",
+      "fault": "Issue to or redeem from a restricted account",
+      "file": "implementation/src/TrustToken.sol",
+      "old": ": _restricted[account]) {",
+      "new": ": false) {",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingTargetRules"
+      }
+    },
+    {
+      "id": "MUT-147-ISSUE-SUPPLY-LIMIT",
+      "fault": "Issue beyond the uint256 supply limit without reason 15",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "? amount > type(uint256).max - _totalSupply",
+      "new": "? false",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingAmountRules"
+      }
+    },
+    {
+      "id": "MUT-148-REDEEM-ORDINARY-CAPACITY",
+      "fault": "Redeem above the ordinary capacity of the account",
+      "file": "implementation/src/TrustToken.sol",
+      "old": ": rekey ? moved < amount : amount > _ordinaryAvailable(account)) {",
+      "new": ": rekey ? moved < amount : amount > _balances[account]) {",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingAmountRules"
+      }
+    },
+    {
+      "id": "MUT-149-REKEY-AMOUNT-FLOOR",
+      "fault": "Replace a wallet that holds less than the request amount",
+      "file": "implementation/src/TrustToken.sol",
+      "old": ": rekey ? moved < amount :",
+      "new": ": rekey ? false :",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingAmountRules"
+      }
+    },
+    {
+      "id": "MUT-150-REKEY-WHOLE-BALANCE",
+      "fault": "Move only the request amount on a REKEY",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "moved = rekey ? _balances[account] : amount;",
+      "new": "moved = amount;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testRekeyMovesTheWholeBalanceAtExecution"
+      }
+    },
+    {
+      "id": "MUT-151-ISSUE-POLICY-CONSULTATION",
+      "fault": "Issue without consulting the POLICY binding",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "evidence =\n                _assessBinding(operationId, TrustKernelTypes.BindingKind.POLICY, digest, code, account, account, moved);",
+      "new": "evidence = bytes32(0);",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueEligibilityDenialConsumesNothing"
+      }
+    },
+    {
+      "id": "MUT-152-REKEY-CONSULTED-AMOUNT",
+      "fault": "Consult about the request amount instead of the balance a REKEY moves",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "operationId, TrustKernelTypes.BindingKind.IDENTITY, digest, code, account, request.counterparty, moved",
+      "new": "operationId, TrustKernelTypes.BindingKind.IDENTITY, digest, code, account, request.counterparty, request.amount",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingConsultationArguments"
+      }
+    },
+    {
+      "id": "MUT-153-ISSUE-SUPPLY",
+      "fault": "Issue without adding to the total supply",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_totalSupply += moved;",
+      "new": "_totalSupply += 0;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueRedeemAndRekeyApplyWithConsistentReceipts"
+      }
+    },
+    {
+      "id": "MUT-154-REDEEM-SUPPLY",
+      "fault": "Redeem without removing from the total supply",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_totalSupply -= moved;",
+      "new": "_totalSupply -= 0;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueRedeemAndRekeyApplyWithConsistentReceipts"
+      }
+    },
+    {
+      "id": "MUT-155-HOLDING-RECEIPT-STORED",
+      "fault": "Leave the holding receipt hash unstored",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_holdingReceipts[record.operationId] = receiptHash;",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueRedeemAndRekeyApplyWithConsistentReceipts"
+      }
+    },
+    {
+      "id": "MUT-156-STATE-COMMITMENT-PREIMAGE",
+      "fault": "Leave the supply after the operation out of the state commitment",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "mstore(add(record, 0x120), keccak256(ptr, 0xe0))",
+      "new": "mstore(add(record, 0x120), keccak256(ptr, 0xc0))",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueRedeemAndRekeyApplyWithConsistentReceipts"
+      }
+    },
+    {
+      "id": "MUT-157-HOLDING-RECEIPT-TAG",
+      "fault": "Hash the holding receipt without the holding receipt tag",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "mstore(add(ptr, 0x20), tag)\n            mcopy(add(ptr, 0x40), record, 0x140)\n            receiptHash := keccak256(ptr, 0x180)",
+      "new": "mcopy(add(ptr, 0x20), record, 0x140)\n            receiptHash := keccak256(ptr, 0x160)",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueRedeemAndRekeyApplyWithConsistentReceipts"
+      }
+    },
+    {
+      "id": "MUT-158-HOLDING-EVENT-DATA",
+      "fault": "Emit the holding event without its receipt hash",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "log4(add(record, 0x60), 0x1c0,",
+      "new": "log4(add(record, 0x60), 0x1a0,",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testIssueRedeemAndRekeyApplyWithConsistentReceipts"
+      }
+    },
+    {
+      "id": "MUT-159-RELEASE-IDENTITY-CONSULTATION",
+      "fault": "Release without consulting the IDENTITY binding",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (release) {\n            evidence = _chainEvidence(",
+      "new": "if (false) {\n            evidence = _chainEvidence(",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testReleaseConsultsIdentityAboutThePriorHolder"
+      }
+    },
+    {
+      "id": "MUT-160-REVERSAL-OPERATION-TAG",
+      "fault": "Consult about a reversal without the reversal operation tag",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "uint8 operation = REVERSAL_OPERATION_TAG | uint8(request.reversal);",
+      "new": "uint8 operation = uint8(request.reversal);",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testReleaseConsultsIdentityAboutThePriorHolder"
+      }
+    },
+    {
+      "id": "MUT-161-EVIDENCE-CHAIN-ORDER",
+      "fault": "Chain the assessment evidence in the reverse order",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "return keccak256(abi.encode(accumulated, next));",
+      "new": "return keccak256(abi.encode(next, accumulated));",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testReleaseConsultsIdentityAboutThePriorHolder"
+      }
+    },
+    {
+      "id": "MUT-162-CONSULTATION-CALL-OVERHEAD",
+      "fault": "Leave the call charges out of the consultation gas floor",
+      "file": "implementation/src/TrustDependencyBinding.sol",
+      "old": "STATICCALL_GAS + STATICCALL_GAS / 63 + 1 + CALL_OVERHEAD_GAS;",
+      "new": "STATICCALL_GAS + STATICCALL_GAS / 63 + 1;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustConsultationGasTest",
+        "test": "testDelegatedDependencyRebindNeverReportsAStarvedDependency"
+      }
+    },
+    {
+      "id": "MUT-163-CONSULTATION-GAS-FLOOR",
+      "fault": "Consult without checking the gas floor",
+      "file": "implementation/src/TrustDependencyBinding.sol",
+      "old": "if (gasleft() < CONSULTATION_GAS_FLOOR) revert TrustConsultationGasShortfall(CONSULTATION_GAS_FLOOR);",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustConsultationGasTest",
+        "test": "testStarvedConsultationIsNeverReportedAsADependencyFault"
+      }
+    },
+    {
+      "id": "MUT-164-CONSULTATION-RETURN-LENGTH",
+      "fault": "Accept a consultation return of another length",
+      "file": "implementation/src/TrustDependencyBinding.sol",
+      "old": "if iszero(eq(returndatasize(), expectedLength)) { ok := 0 }",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testReleaseDestinationAndRekeyNeedAHolderJudgingIdentity"
+      }
+    },
+    {
+      "id": "MUT-165-CANTRANSFER-BACKING-BINDS",
+      "fault": "Leave custody backing out of the bound units of canTransfer",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (_frozen[from] == 0 && _custodyBacking[from] == 0) return true;",
+      "new": "if (_frozen[from] == 0) return true;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testCanTransferLeavesTheBalanceComparisonToTheBaseStandard"
+      }
+    },
+    {
+      "id": "MUT-166-CANTRANSFER-NOTHING-BOUND",
+      "fault": "Compare the amount with the balance when nothing is bound",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "if (_frozen[from] == 0 && _custodyBacking[from] == 0) return true;",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testCanTransferLeavesTheBalanceComparisonToTheBaseStandard"
+      }
+    }
+  ],
+  "retired": [
+    {
+      "id": "MUT-14-DEPENDENCY-ROOT-COMPARISON",
+      "reason": "The action path now uses the dependency pair check that actions, reversals, and holding operations share; MUT-122-DEPENDENCY-ROOT-COMPARISON mutates it."
+    },
+    {
+      "id": "MUT-58-REVERSAL-DEPENDENCY-ROOT",
+      "reason": "The reversal path now uses the dependency pair check that actions, reversals, and holding operations share; MUT-122-DEPENDENCY-ROOT-COMPARISON mutates it."
+    },
+    {
+      "id": "MUT-54-AUTHORITY-ROTATION-EPOCH",
+      "reason": "Authority rotation now goes through the update that the command and issuer registers share; MUT-123-AUTHORITY-ROTATION-EPOCH mutates its epoch advance."
+    },
+    {
+      "id": "MUT-81-TIME-WINDOW",
+      "reason": "The action path now uses the validity window check that actions, reversals, and holding operations share; MUT-124-TIME-WINDOW mutates it."
+    },
+    {
+      "id": "MUT-82-DOMAIN",
+      "reason": "The action path now uses the domain check that actions, reversals, and holding operations share; MUT-125-DOMAIN mutates it."
     }
   ]
 }

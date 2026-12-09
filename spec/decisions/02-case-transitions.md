@@ -4,6 +4,10 @@ Status: frozen in kernel version 2 machine source (`caseTransitions`).
 Native endpoint wired (`implementation/src/TrustToken.sol`, see
 `08-native-wiring.md`); the ERC-3643 profile adapter was wired at the TRUST 1.2 anchor commit and removed from `main` after it (`09-erc3643-profile-wiring.md`). Model wiring pending.
 
+Kernel version 3 (`16-kernel-version-3.md`) changes the effect of `CT-11`: a
+`RELEASE` returns the encumbered amount to its effective destination. Typed
+holding operations belong to no case.
+
 ## Decision
 
 A case is opened by its first applied command and is bound to that command's

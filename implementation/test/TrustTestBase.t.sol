@@ -38,6 +38,7 @@ interface Vm {
     function parseJsonUint(string calldata json, string calldata key) external pure returns (uint256);
     function parseJsonAddress(string calldata json, string calldata key) external pure returns (address);
     function parseJsonBytes(string calldata json, string calldata key) external pure returns (bytes memory);
+    function parseJsonBool(string calldata json, string calldata key) external pure returns (bool);
     function parseJsonString(string calldata json, string calldata key) external pure returns (string memory);
     function keyExistsJson(string calldata json, string calldata key) external view returns (bool);
     function toString(uint256 value) external pure returns (string memory);
@@ -47,6 +48,7 @@ abstract contract TrustTestBase {
     Vm internal constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     bytes32 internal constant DOMAIN = TrustKernelTypes.DOMAIN;
     bytes32 internal constant AUTHORITY_REF = keccak256("AUTHORITY");
+    bytes32 internal constant ISSUER_REF = keccak256("ISSUER");
     bytes32 internal constant SCHEMA = keccak256("SCHEMA-V2");
     bytes32 internal constant PROVENANCE = keccak256("ORDER-1");
     uint256 internal constant INITIAL_SUPPLY = 1_000_000 ether;
@@ -137,12 +139,22 @@ abstract contract TrustTestBase {
         view
         returns (TrustKernelTypes.ReversalRequest memory request)
     {
+        request = _reversalTo(actionId, reversal, nonce, address(0));
+    }
+
+    /// @dev A reversal with an explicit destination; only a RELEASE may carry a nonzero one.
+    function _reversalTo(bytes32 actionId, TrustKernelTypes.ReversalKind reversal, uint256 nonce, address destination)
+        internal
+        view
+        returns (TrustKernelTypes.ReversalRequest memory request)
+    {
         (bytes32 root, uint64 epoch) = token.dependencyState();
         request = TrustKernelTypes.ReversalRequest({
             domain: DOMAIN,
             reversalId: bytes32(0),
             actionId: actionId,
             reversal: reversal,
+            destination: destination,
             dependencyRoot: root,
             dependencyEpoch: epoch,
             provenanceCommitment: keccak256(abi.encode("REVERSAL-ORDER", nonce)),
@@ -153,6 +165,86 @@ abstract contract TrustTestBase {
             validBefore: type(uint48).max
         });
         request.reversalId = token.deriveReversalId(request);
+    }
+
+    /// @dev Registers this test contract as the issuer authority ISSUER_REF (epoch 1).
+    function _registerIssuer() internal {
+        token.configureIssuerAuthority(ISSUER_REF, address(this), true, keccak256("REGISTER-ISSUER"), 9_001);
+    }
+
+    /// @dev A typed holding request under ISSUER_REF at its current epoch, with its identifier derived.
+    function _holding(
+        TrustKernelTypes.HoldingKind operation,
+        address account,
+        address counterparty,
+        uint256 amount,
+        uint256 nonce
+    ) internal view returns (TrustKernelTypes.HoldingRequest memory request) {
+        (bytes32 root, uint64 epoch) = token.dependencyState();
+        request = TrustKernelTypes.HoldingRequest({
+            domain: DOMAIN,
+            operationId: bytes32(0),
+            operation: operation,
+            account: account,
+            counterparty: counterparty,
+            amount: amount,
+            dependencyRoot: root,
+            dependencyEpoch: epoch,
+            referenceCommitment: keccak256(abi.encode("INSTRUCTION", nonce)),
+            authorityRef: ISSUER_REF,
+            authorityEpoch: 1,
+            nonce: nonce,
+            validAfter: 0,
+            validBefore: type(uint48).max
+        });
+        request.operationId = token.deriveHoldingOperationId(request);
+    }
+
+    /// @dev Re-derives the identifier after a test edits a holding request.
+    function _rederive(TrustKernelTypes.HoldingRequest memory request)
+        internal
+        view
+        returns (TrustKernelTypes.HoldingRequest memory)
+    {
+        request.operationId = bytes32(0);
+        request.operationId = token.deriveHoldingOperationId(request);
+        return request;
+    }
+
+    /// @dev hashes.stateCommitment and hashes.holdingReceiptHash recomputed with the ABI coder from the
+    ///      fields of HoldingOperationApplied, as an indexer would.
+    function _recomputeHoldingReceipt(TrustKernelTypes.HoldingReceipt memory r)
+        internal
+        pure
+        returns (bytes32 stateCommitment, bytes32 receiptHash)
+    {
+        stateCommitment = keccak256(
+            abi.encode(
+                DOMAIN,
+                r.accountBalanceBefore,
+                r.accountBalanceAfter,
+                r.counterpartyBalanceBefore,
+                r.counterpartyBalanceAfter,
+                r.totalSupplyBefore,
+                r.totalSupplyAfter
+            )
+        );
+        receiptHash = keccak256(
+            abi.encode(
+                DOMAIN,
+                TrustKernelTypes.HOLDING_RECEIPT_TAG,
+                r.operationId,
+                uint8(r.operation),
+                r.account,
+                r.counterparty,
+                r.amount,
+                r.referenceCommitment,
+                r.authorityRef,
+                r.dependencyRoot,
+                r.assessmentEvidence,
+                stateCommitment
+            )
+        );
     }
 
     /// @dev Custody disposition of `seize` in the same case: source is the custodian, subject the prior holder.

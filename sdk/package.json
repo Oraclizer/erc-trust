@@ -1,6 +1,6 @@
 {
   "name": "@oraclizer/erc-trust-sdk",
-  "version": "0.2.0-candidate.1",
+  "version": "0.3.0-candidate.1",
   "description": "Unaudited, not-for-production typed request, receipt, and calldata helpers for the ERC-TRUST reference candidate",
   "license": "BSD-3-Clause",
   "packageManager": "pnpm@11.9.0",
@@ -12,6 +12,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./v2": {
+      "types": "./dist/v2.d.ts",
+      "import": "./dist/v2.js"
+    },
     "./v1": {
       "types": "./dist/v1.d.ts",
       "import": "./dist/v1.js"
@@ -21,6 +25,10 @@
   "files": [
     "dist/index.js",
     "dist/index.d.ts",
+    "dist/kernel-v3.js",
+    "dist/kernel-v3.d.ts",
+    "dist/v2.js",
+    "dist/v2.d.ts",
     "dist/kernel-v2.js",
     "dist/kernel-v2.d.ts",
     "dist/v1.js",
@@ -46,7 +54,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "pnpm run build && node --test dist/index.test.js dist/kernel-v2.test.js dist/v1.test.js",
+    "test": "pnpm run build && node --test dist/index.test.js dist/kernel-v3.test.js dist/kernel-v2.test.js dist/v1.test.js",
     "smoke:package": "pnpm run build && node ../scripts/verify-sdk-package-consumer.mjs"
   },
   "dependencies": {

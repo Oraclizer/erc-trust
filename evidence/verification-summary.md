@@ -1,7 +1,8 @@
 # ERC-TRUST verification summary
 
 This summary states the exact checks behind the successor on public `main`
-(kernel version 2, working label `0.2.0-candidate.1`) and keeps the
+(kernel version 3, working label `0.3.0-candidate.1`; the anchor receipts
+below were recorded for kernel version 2) and keeps the
 shipped candidate `0.1.0-candidate.2` as history. Every number below is a
 measurement of the named bytes and nothing else.
 
@@ -55,7 +56,7 @@ states, lane by lane, whether the current tree inherits the anchor receipt.
 | Isabelle/HOL | sessions `ERC_TRUST` (23 theories) and `TRUST12_Accounting_Obstruction` (11 theories), recorded clean build with `record_proofs`; proof audit 675 explicit roots, 693 qualified facts, 0 oracle dependencies, 0 banned source forms | `isabelle-results-v3.json` |
 | Obligation ledger | 74 rows: 70 CLOSED, 2 SUCCESSOR-MANDATORY (the runtime link), 2 NOT-APPLICABLE, 0 CURRENT-MANDATORY; verifier PASS, closure CONDITIONAL | `end-to-end-refinement/obligation-ledger-summary-v3.json`; `central-closure-v3.json` |
 | Runtime bridge | generated from the compiled artifacts of the three anchor runtimes; determinism checked by the anchor replay and, for the frozen source, by the candidate release workflow | `end-to-end-refinement/runtime-bridge-v2/` |
-| Independent reproduction | 23 vectors, 401 assertions reproduced by a program written from the machine source, the generated prose and ABI, and the vectors alone; rerun and compared in continuous integration | `independent-reproduction-v3.json` |
+| Independent reproduction | 23 vectors, 401 assertions reproduced by a program whose author was instructed to read only the machine source, the generated prose and ABI, and the vectors; rerun and compared in continuous integration | `independent-reproduction-v3.json` |
 | Certora | 4/4 named rules PASS with advanced sanity; exact nine-file input root `3cd3ece0bf234c1d295e90cd4ac1124cd6061f78217f6be9f02d0d61f8873faf`, Certora CLI/server 8.19.1, solc 0.8.36, provider run `60639df5f152420997b1ae09c5dc12a1`, and the adapter runtime of the anchor commit bound | `certora-results-v3.json`; `evidence-expectations-v3.json` |
 | SDK | 13 source tests PASS plus a pack-install consumer smoke from the package root | continuous integration |
 

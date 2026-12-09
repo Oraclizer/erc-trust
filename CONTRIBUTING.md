@@ -81,6 +81,8 @@ node scripts/generate-vectors.mjs
 git diff --exit-code -- vectors/conformance-v1.json
 node scripts/generate-normative-kernel.mjs --check
 node scripts/verify-receipt-schema.mjs
+node scripts/independent-reproduction-kernel-v3.mjs --vectors vectors/conformance-v3.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v3.json --abi spec/generated/kernel-v3-abi.json --out /tmp/independent-reproduction-kernel-v3.json
+diff -q /tmp/independent-reproduction-kernel-v3.json evidence/independent-reproduction-kernel-v3.json
 node scripts/independent-reproduction-v3.mjs --vectors vectors/conformance-v2.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v2.json --abi spec/generated/kernel-v2-abi.json --out /tmp/independent-reproduction-v3.json
 diff -q /tmp/independent-reproduction-v3.json evidence/independent-reproduction-v3.json
 forge build
@@ -161,16 +163,21 @@ obligation ledger cites, re-render the ledger summary and the central closure
 record with `node scripts/verify-obligation-ledger-v3.mjs --write` and commit
 them in the same pull request; `node scripts/verify-obligation-ledger-v3.mjs`
 checks them on every change. The ledger of this tree is
-`evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`. The
-ledger of the anchor commit keeps its bytes, and the verifier requires the
-rows of this ledger to be its rows without the retired rows of the ERC-3643
-Partial adapter and profile governor. Each kept row must equal its anchor row
-except for citations of the targets that the ledger lists under
-`removedTargets`, which records what was removed together with the ERC-3643
-references; any other change to a kept row is listed in that row's `amended`
-field with the field path and the reason. The assumptions of this ledger are
-those of the anchor ledger under the same rule: each keeps its anchor content
-unless its own `amended` field lists the change.
+`evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json`, the
+generation of kernel version 3. It replaces the post-anchor ledger
+`evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`, which
+keeps its bytes as the record of the kernel version 2 tree, and the ledger of
+the anchor commit keeps its bytes too. The verifier checks the chain. The rows
+of the post-anchor ledger are the anchor rows without the retired rows of the
+ERC-3643 Partial adapter and profile governor; each kept row equals its anchor
+row except for citations of the targets listed under `removedTargets`, which
+records what was removed together with the ERC-3643 references, and any other
+difference is listed in that row's `amended` field with the field path and the
+reason. The current ledger names the ledger it replaces with its sha256 and
+keeps every row and assumption of it, each equal to the replaced entry except
+for the fields listed in its own `generationAmended` field, and lists every
+row and assumption it adds, with its reason, under `generation`. The
+assumptions follow the same rules as the rows.
 
 A change that rewrites code a declared fault mutates, so that the fault's
 anchor text no longer occurs as its definition expects, retires the fault in
@@ -179,18 +186,22 @@ and lists the fault's identifier with the reason under `retired` in the same
 file, adds the replacement fault under a new identifier and recomputes
 `campaignDefinitionSha256`, and updates every ledger row that cites the retired
 fault, or whose source snippet the change rewrote, through that row's `amended`
-field. A fault whose anchor text is still in its target cannot be changed or
-retired this way.
+field (`generationAmended` in the current generation). A fault whose anchor
+text is still in its target cannot be changed or retired this way.
 
 Three kinds of change need a new generation of the ledger or the campaign,
 because the succession checks compare both with the records of the TRUST 1.2
 anchor commit: adding an obligation row or an assumption, retiring a native or
 shared row, and changing or retiring a fault whose anchor text is still in its
 target. A new ledger generation is a new ledger file that
-`scripts/verify-obligation-ledger-v3.mjs` compares with the ledger it replaces
-instead of the anchor ledger; the same change updates the ledger path that
+`scripts/verify-obligation-ledger-v3.mjs` compares with the ledger it replaces,
+as it compares the kernel version 3 generation with the post-anchor ledger;
+the same change points the verifier at the new file, keeps the replaced file
+byte for byte, and updates the ledger path that
 `scripts/verify-current-profile-release-v3.mjs` requires and the documents that
-name the ledger. A new campaign generation changes the succession baseline that
+name the ledger. A row may name supporting facts of the child session
+`TRUST12_Accounting_Obstruction`; the verifier checks them by name and does not
+render them into the generated theory, which belongs to the parent session. A new campaign generation changes the succession baseline that
 `scripts/test-mutation-definition-binding.mjs` and `scripts/verify-release.mjs`
 read from the anchor commit and pass to `scripts/lib/mutation-campaign.mjs`.
 
@@ -223,9 +234,10 @@ bounded implementation evidence.
 
 Several of the every-change checks compare regenerated files against the committed ones, so
 when your change touches a protected release input, commit the regenerated
-outputs of the kernel generator (`spec/generated/`, `sdk/src/kernel-v2.ts`,
-`vectors/conformance-v2.json`, `schemas/receipt.schema.json`), the independent
-reproduction receipt, the lane index when a lane moves, and
+outputs of the kernel generator (`spec/generated/`, `sdk/src/kernel-v3.ts`,
+`vectors/conformance-v3.json`, `schemas/receipt.schema.json`,
+`schemas/holding-receipt.schema.json`), the independent reproduction receipts,
+the lane index when a lane moves, and
 `evidence/release-manifest.json` in the same pull request; otherwise the determinism checks fail with a diff showing
 exactly what moved. Protected inputs include implementation and verification
 source, replay evidence, schemas, vectors, toolchain locks, SDK source and

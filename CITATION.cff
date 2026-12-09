@@ -6,7 +6,7 @@ authors:
   - family-names: "Kim"
     given-names: "Jinwook"
     orcid: "https://orcid.org/0009-0004-4993-8005"
-version: "0.2.0-candidate.1"
+version: "0.3.0-candidate.1"
 license: BSD-3-Clause
 repository-code: "https://github.com/Oraclizer/erc-trust"
 url: "https://github.com/Oraclizer/erc-trust"

@@ -81,16 +81,27 @@ the underlying legal facts.
 
 ## Candidate at a glance
 
-The wire format is kernel version 2, defined once in the machine-readable
-source `spec/erc-trust-kernel-v2.json`, from which the Solidity interface,
+The wire format is kernel version 3, defined once in the machine-readable
+source `spec/erc-trust-kernel-v3.json`, from which the Solidity interface,
 the ABI, the SDK types, the human-readable rendering, and the conformance
-vectors are generated. The immutable native reference implements:
+vectors are generated. Version 3 is version 2 with a destination in the
+reversal request, a holder-judgment declaration of the `IDENTITY` dependency,
+and the optional typed holding operations; the version 2 machine source and
+its generated artifacts are kept byte for byte as history. The immutable
+native reference implements:
 
 - the six typed actions `FREEZE`, `SEIZE`, `CONFISCATE`, `LIQUIDATE`,
   `RESTRICT`, and `RECOVER`, and the separate `UNFREEZE`, `RELEASE`, and
-  `UNRESTRICT` reversals;
+  `UNRESTRICT` reversals, where a `RELEASE` may return the seized tokens to
+  another account of the declared prior holder when the `IDENTITY` binding
+  declares that it judges holders;
+- the typed holding operations `ISSUE`, `REDEEM`, and `REKEY` (the
+  replacement of a holder's wallet) of `IERCTrustHolding` (`0x4d3937e7`),
+  submitted by an issuer authority registered apart from the command
+  authorities; they belong to no case, change no regulatory state, and carry
+  their own receipt;
 - ERC-20, ERC-165, the ERC-7943 fungible interface, and the kernel
-  interface `0x2b020308`;
+  interface `0xebfbf04b`;
 - exactly-once command identifiers and authority nonce tuples, with stale
   and replayed commands reported before any state-dependent rule;
 - a case transition table with one live overlay head per subject and
@@ -284,7 +295,7 @@ version 2, working label `0.2.0-candidate.1`), lane by lane in
 | Obligation ledger | 74 rows: 70 closed, 2 open (the undischarged runtime link), 2 not applicable; closure conditional |
 | Deterministic build | Two isolated clean builds of the three runtimes, byte-identical |
 | Runtime binding | Three runtimes agree with the pinned-compiler replay in six semantic projections; verifier self-mutation 18/18 |
-| Independent reproduction | 23 vectors, 401 assertions reproduced from the specification alone |
+| Independent reproduction | 23 vectors, 401 assertions reproduced by a program whose author was instructed to work from the specification alone |
 | Certora | 4/4 named rules PASS with advanced sanity, exact nine-file input root, provider provenance, and the Partial adapter runtime of the anchor commit |
 | SDK | 13 source tests plus a pack-install consumer smoke from the package root |
 | TRUST 1.2 | Complete within the registered-execution scope at the anchor commit: kernel-checked registered executions of Native, Partial, and Hook bound to their exact compiled runtimes, one registered-scope central closure that names its retained assumptions, and a fresh independent assurance by an internal reviewer who took no part in building the runtime link (not a third-party audit); general runtime-to-model correspondence is deferred research |
@@ -301,6 +312,24 @@ the [verification summary](evidence/verification-summary.md); the exact runs,
 hashes, harnesses, and replay commands of both are in that summary,
 [`FORMAL_VERIFICATION.md`](FORMAL_VERIFICATION.md), and the
 [release manifest](evidence/release-manifest.json).
+
+The model of the current tree covers kernel version 3: a `RELEASE` to its
+effective destination with the destination rules, the holder-judgment
+declaration and its place in the binding hash, the typed holding operations
+with their validation, effects, regulatory frame, consultations, replay keys,
+and receipts, and the version 3 request shapes. Two properties of the
+`IDENTITY` dependency are premises of those theorems, not theorems: that it
+approves a consultation naming two accounts only when one holder holds both,
+and that it keeps judging a replaced wallet as its holder's. The model does
+not connect to the compiled code, does not state the end balances of an
+arbitrary sequence of operations (it does state those of the procedure that
+replaces a wallet a freeze or a restriction holds), does not state what each
+holder holds in total over a whole run, does not fix which failure an
+implementation reports first or its reason code, and does not state
+properties of one transaction that bundles several calls. The obligation ledger of the current tree
+(`evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json`) maps
+each of those conditions to the code, tests, and mutations;
+[`FORMAL_VERIFICATION.md`](FORMAL_VERIFICATION.md) states the scope.
 
 These results do not establish:
 
@@ -331,7 +360,7 @@ deterministic builds, and provenance.
 | [Integration](docs/INTEGRATION.md) | Build, request lifecycle, receipt handling, and failure behavior |
 | [Profiles](docs/PROFILES.md) | Native and ERC-3643 conformance declarations |
 | [Formal verification](FORMAL_VERIFICATION.md) | Model ownership and model-to-implementation evidence |
-| [Obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json) | The abstract-condition-by-condition connection of the current native code |
+| [Obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json) | The abstract-condition-by-condition connection of the current native code |
 | [Anchor obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3.json) | The same connection at the TRUST 1.2 anchor commit, including the rows of the ERC-3643 Partial adapter and governor of that commit |
 | [TRUST-REF matrix](evidence/trust-ref-matrix.md) | The shipped candidate's obligation-by-obligation evidence (history) |
 | [Public claim matrix](evidence/claim-matrix.md) | Allowed and forbidden claims |
@@ -367,7 +396,7 @@ regulatory and formal-methods context.
 | `schemas/` | Canonical receipt schema generated from the kernel machine source |
 | `vectors/` | Positive and negative conformance vectors |
 | `evidence/` | Claim, provenance, mutation, proof, and release manifests |
-| `formal/isabelle/ERC_TRUST/` | Abstract kernel version 2 model, the generated runtime bridge and obligation ledger theories |
+| `formal/isabelle/ERC_TRUST/` | Abstract kernel version 3 model, the generated runtime bridge and obligation ledger theories |
 | `pilot/` | Preserved Native FREEZE vertical slice |
 
 ### Tooling and language map
@@ -389,8 +418,9 @@ local environment state do not belong in the tracked public tree.
 ## Version and release policy
 
 `0.1.0-candidate.2` identifies the shipped unaudited reference candidate;
-`0.2.0-candidate.1` is the working label of the successor on public `main`,
-which has no tag or release. The historical `v0.1.0-candidate.1` tag
+`0.3.0-candidate.1` is the working label of the successor on public `main`
+(kernel version 3), which has no tag or release. The earlier working label
+`0.2.0-candidate.1` (kernel version 2) was never tagged. The historical `v0.1.0-candidate.1` tag
 remains immutable. A candidate 2 tag and a
 GitHub Release are separate maintainer actions whose current state is shown by
 the repository's tags and Releases pages; this README does not infer either.

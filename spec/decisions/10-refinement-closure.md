@@ -41,9 +41,11 @@ stronger.
    the candidate release workflow runs it on the frozen source; between freezes the bridge
    describes the anchor runtimes and is not regenerated.
 4. The central obligation ledger carries one row per load-bearing abstract condition of each
-   endpoint: `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json` for the
-   current tree, and `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for
-   byte, for the TRUST 1.2 anchor commit. A row names the
+   endpoint: `evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json` for the
+   current tree, which replaces the post-anchor ledger
+   `evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json`, and
+   `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for byte, for the
+   TRUST 1.2 anchor commit. A row names the
    abstract facts, the normative receiver in the kernel machine source, the exact source
    consumer lines with their occurrence counts, the positive activation tests, the
    declared negative detectors (a killed consumer-removal mutation when one source consumer can

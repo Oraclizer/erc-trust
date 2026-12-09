@@ -5,6 +5,9 @@ At the TRUST 1.2 anchor commit the ERC-3643 profile adapter consumed the same
 generated copy (see `09-erc3643-profile-wiring.md`); it was removed from `main`
 after that commit.
 
+The native token consumes the generated copy of kernel version 3
+(`16-kernel-version-3.md`).
+
 ## Decision
 
 1. The generator writes a second, byte-identical copy of the Solidity rendering
@@ -57,17 +60,35 @@ after that commit.
    non-hash fields of the memory struct, which are laid out as sixteen
    consecutive words and therefore equal the canonical ABI encoding of
    decision 04. The tests recompute every stored receipt with the ABI coder.
-8. Profile-defined preimages of the native token: `assessmentEvidence` is the
-   policy evidence, chained by `keccak256(abi.encode(previous, next))` with the
-   identity evidence when a destination is present, the settlement evidence for
-   `LIQUIDATE`, and the entitlement evidence for `RECOVER`; a reversal binds the
-   policy evidence of its own assessment, chained in the same way with the
-   identity evidence for `RELEASE`, which credits the declared prior holder and
-   so consults `IDENTITY` about that account as every crediting action does.
-   `preState` and `postState` commit to
-   the total supply, the subject's balance, stored frozen target, and restriction
-   flag, the source's and destination's balance and custody backing, the case's
-   custody record, the subject's overlay heads, and the case record.
+8. Profile-defined preimages of the native token, as kernel version 3 states
+   them (`16-kernel-version-3.md`):
+   - `assessmentEvidence` of an action receipt is the policy evidence, chained
+     by `keccak256(abi.encode(previous, next))` with the identity evidence when
+     a destination is present, the settlement evidence for `LIQUIDATE`, and the
+     entitlement evidence for `RECOVER`. A reversal binds the policy evidence of
+     its own assessment, chained in the same way with the identity evidence for
+     `RELEASE`, which consults both bindings about its effective destination:
+     the request's `destination` when it is nonzero, and the declared prior
+     holder otherwise.
+   - `assessmentEvidence` of a holding receipt is
+     `keccak256(abi.encode(policyEvidence, identityEvidence))` for `ISSUE`, the
+     identity evidence for `REKEY`, and `bytes32(0)` for `REDEEM`, which
+     consults no binding.
+   - `preState` and `postState` are, read before and after the effect,
+     `keccak256(abi.encode(totalSupply, subject, balance(subject),
+     frozenTarget(subject), restricted(subject), source, balance(source),
+     custodyBacking(source), destination, balance(destination),
+     custodyBacking(destination), custodyRecord(caseId),
+     freezeHead(subject), restrictionHead(subject), caseRecord(caseId)))`,
+     where the frozen target is the stored one, each record and head is its
+     stored struct, and `source` and `destination` are those of the receipt:
+     for an action, the request's `source` and `destination` (the custodian for
+     `SEIZE`); for a reversal, the subject twice for `UNFREEZE` and
+     `UNRESTRICT`, and the custodian and the effective destination for
+     `RELEASE`. Kernel version 2 observed a reversal at the reversed action's
+     own `source` and `destination`; kernel version 3 observes it where the
+     receipt says the tokens moved, also for a `RELEASE` with a zero
+     destination.
 9. `getFrozenTokens` saturates the stored target at the current balance
    (decision 02, cross-case rule); `FREEZE` amendments and `UNFREEZE`
    restoration operate on the stored target. Ordinary transfer capacity first

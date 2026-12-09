@@ -33,7 +33,7 @@ lemma one_of_two_custody_releases_admitted:
  by (simp add: custody_interaction_compute reversal_control_admission)
 
 theorem shared_custodian_release_control_linked:
- "linked_run sc_initial_100
+ "linked_run endpoint sc_initial_100
    [sc_forward_step sc_initial_100 (sc_seize_case 1 40 1), sc_forward_step sc_custody_first (sc_seize_case 2 60 2),
     sc_reverse_step sc_custody_two (sc_reverse 3 1 TRUST_RELEASE)] sc_custody_one_released"
  using forward_control_is_model_step[OF first_shared_custodian_seize_admitted]
@@ -135,7 +135,7 @@ lemma new_case_after_two_pops_admitted:
  by (simp add: forward_control_admission history_interaction_compute)
 
 theorem crossed_supply_two_pops_new_case_linked:
- "linked_run sc_initial_100
+ "linked_run endpoint sc_initial_100
    [sc_forward_step sc_initial_100 (sc100_freeze 1 60 1), sc_forward_step sc100_first (sc100_freeze 2 140 1),
     sc_reverse_step sc100_second (sc_reverse 3 2 TRUST_UNFREEZE), sc_reverse_step sc100_parent (sc_reverse 4 1 TRUST_UNFREEZE),
     sc_forward_step sc100_clear (sc100_freeze 5 80 5)] sc100_restart"
