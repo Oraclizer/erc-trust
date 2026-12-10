@@ -16,4 +16,6 @@ session TRUST12_Accounting_Obstruction = ERC_TRUST +
     TRUST_State_Interaction_Controls
     TRUST_Kernel_V3_Controls
     TRUST_Rekey_Controls
+    TRUST_ERC3643_Unit_Run
+    TRUST_ERC3643_Controls
     TRUST12_Obstruction_Proof_Audit

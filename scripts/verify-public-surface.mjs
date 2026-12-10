@@ -224,11 +224,9 @@ for (const path of ["README.md", "docs/ERC-DRAFT.md", "docs/COMMUNITY-REVIEW.md"
   }
 }
 
-// No endpoint in this tree reports an ERC-3643 profile. The generated kernel copy defines the
-// ERC-3643 profile identifiers; any other source that uses one, by its constant name, by its
-// 32-byte value, or by the string it hashes (read from the kernel machine sources of version 3 and
-// of the version 2 history), is a profile endpoint, which must bring its own surface check into this
-// script before it is added.
+// The T-REX adapter reports a Full flag only while its sealed topology is live.
+// Keep the binding library's profile identifiers aligned with the descriptor.
+// Any additional identifier use needs a corresponding surface check.
 {
   const profileIds = [];
   for (const version of ["v3", "v2"]) {
@@ -244,18 +242,36 @@ for (const path of ["README.md", "docs/ERC-DRAFT.md", "docs/COMMUNITY-REVIEW.md"
   const usesErc3643ProfileIdentifier = (text) => {
     const lower = text.toLowerCase();
     return /\bPROFILE_ERC3643_/.test(text)
-      || profileIds.some((id) => lower.includes(id.keccak256.slice(2)) || text.includes(id.string));
+      || profileIds.some((id) => lower.includes(id.keccak256.slice(2))
+        || text.includes(JSON.stringify(id.string)) || text.includes("'" + id.string + "'"));
   };
   // Negative control: the 32-byte value alone, in capital letters, is recognized.
   if (profileIds.length === 0
     || !usesErc3643ProfileIdentifier(`bytes32 internal constant ID = 0x${profileIds[0].keccak256.slice(2).toUpperCase()};`)) {
     failures.push("ERC-3643 profile identifier control: a source that writes the 32-byte value was not recognized");
   }
+  const adapterPath = "implementation/src/profiles/ERC3643V5Adapter.sol";
+  const sealingPath = "implementation/src/profiles/TrexV5Sealing.sol";
+  const adapter = readFileSync(resolve(root, adapterPath), "utf8");
+  const descriptor = adapter.match(/\bfunction trustProfile\(\)[^{]+\{([\s\S]*?)\n    \}/)?.[1] ?? "";
+  if (!/\bprofileId:\s*_profileId\(\)/.test(descriptor)
+      || !/\bfull:\s*isVerifiedFull\s*&&\s*_sealedTopologyLive\(\)/.test(descriptor)) {
+    failures.push("ERC-3643 Full descriptor must check the live seal: " + adapterPath);
+  }
+  const profileSelection = (flag) => new RegExp(
+    "\\b" + flag + "\\s*\\?\\s*TrustKernelTypes\\.PROFILE_ERC3643_VERIFIED_FULL\\s*:\\s*TrustKernelTypes\\.PROFILE_ERC3643_PARTIAL\\b",
+  );
   for (const absolute of walk(resolve(root, "implementation", "src"))) {
     const path = relative(root, absolute).replaceAll("\\", "/");
     if (!path.endsWith(".sol") || path.startsWith("implementation/src/generated/")) continue;
-    if (usesErc3643ProfileIdentifier(readFileSync(absolute, "utf8"))) {
-      failures.push(`ERC-3643 profile endpoint without a surface check: ${path}`);
+    const text = readFileSync(absolute, "utf8");
+    if (path === adapterPath || path === sealingPath) {
+      const selection = profileSelection(path === adapterPath ? "isVerifiedFull" : "verifiedFull");
+      if (!selection.test(text) || usesErc3643ProfileIdentifier(text.replace(selection, ""))) {
+        failures.push("unexpected ERC-3643 profile identifier selection: " + path);
+      }
+    } else if (usesErc3643ProfileIdentifier(text)) {
+      failures.push("ERC-3643 profile identifier without a surface check: " + path);
     }
   }
 }

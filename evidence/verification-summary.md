@@ -74,15 +74,16 @@ states, lane by lane, whether the current tree inherits the anchor receipt.
 - This package has not received an independent security audit and is not a
   production recommendation.
 - At the TRUST 1.2 anchor commit, the ERC-3643 result was a fixture-bound
-  Partial reference that reported `profileKind = PARTIAL`, `full = false`; the
-  current tree contains no ERC-3643 profile endpoint. A real deployment
-  requires a new exact code identity, ownership, Agent, Identity Registry,
-  Compliance, initial state, and complete mutator inventory review. Declared
-  import entries did not prove completeness, and the adapted frozen target had
-  the inbound-growth window stated in `docs/PROFILES.md` at that commit.
+  Partial reference that reported `profileKind = PARTIAL` and `full = false`.
+  Declared import entries did not prove completeness, and the adapted frozen
+  target had the inbound-growth window stated in `docs/PROFILES.md` at that commit.
   Forced transfers rechecked actual source and destination restriction flags,
   and receipts bound the actual restriction flags of subject, source, and
   destination.
+- The T-REX 5.0.1 reference uses the kernel version 3 profiles and requires
+  its own deployment-bound evidence, including the pinned artifacts, seal
+  transaction, initial state, and roles. The profile guide states its
+  deployment conditions. [T-REX 5.0.1 adapter profiles](../docs/ERC3643-V5.md)
 - Dependency responses and recorded commitments do not establish legal,
   policy, identity, settlement, proceeds, entitlement, or ownership truth.
 - Proxy, migration, deployed-address, chain, gas-economics, MEV, key

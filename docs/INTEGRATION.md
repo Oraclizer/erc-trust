@@ -47,7 +47,7 @@ node scripts/verify-repository-health.mjs
 ```
 
 `forge build --sizes` is a release gate. The release manifest records the
-runtimes and EIP-170 margins of the current tree; the deterministic build
+native TrustToken runtime and its EIP-170 margin. The deterministic build
 receipt (`evidence/deterministic-build.json`) binds those of the TRUST 1.2
 anchor commit. Every change reruns the size gate, the tests, the
 abstract-model proofs, the mutation anchors, the obligation ledger, and the
@@ -65,14 +65,14 @@ Do not infer a profile from a token name or an interface probe. Read
   read-only dependencies.
 - An ERC-3643 Partial endpoint reports the exact Partial profile identifier,
   `profileKind = PARTIAL`, and `full = false`.
-- ERC-3643 Verified Full is the TRUST 1.2 class requiring atomic fresh
-  deployment, a complete initial-state gate, and same-transaction transfer or
-  Compliance-hook enforcement; confirm the evidence bound to a deployment
-  before relying on the declaration. Existing T-REX imports are Partial.
+- ERC-3643 Verified Full requires a fresh T-REX 5.0.1 suite, atomically sealed
+  by its governor with the pinned implementations, empty identity factory, and
+  TRUST modules. Confirm the evidence bound to a deployment before relying on
+  the declaration. Existing T-REX suite imports are Partial.
 
-This tree contains no ERC-3643 profile endpoint. The ERC-3643 Partial adapter
-and the hook development reference of the TRUST 1.2 anchor commit, with their
-entrypoints, are described in
+The current deployment and entry points are described in
+[T-REX 5.0.1 adapter profiles](ERC3643-V5.md). The earlier Partial and hook
+implementations of the TRUST 1.2 anchor are described in
 [this guide at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/docs/INTEGRATION.md).
 
 This repository provides no deployable address or deployment manifest. An

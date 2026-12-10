@@ -108,9 +108,12 @@ validated wrapper path.
 
 ## ERC-3643 profiles
 
-The proposal defines an ERC-3643 Partial profile and an ERC-3643 Verified Full
-profile, and the kernel machine source defines their identifiers. This tree
-contains no ERC-3643 profile endpoint.
+The T-REX 5.0.1 reference implements the ERC-3643 Partial and Verified Full
+identifiers in the kernel machine source. The adapter owns the kernel state
+and reads the upstream token and identity registry. The TRUST rule governs
+ordinary movements, and the tracker checks exact recorded typed movements.
+The reference governor seals an isolated suite for the Full profile.
+[T-REX 5.0.1 adapter profiles](ERC3643-V5.md) describes both deployments.
 
 At the TRUST 1.2 anchor commit the repository carried an ERC-3643 Partial
 reference, in which `ERC3643TrustAdapter` owned the kernel state over a sealed

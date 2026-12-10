@@ -6,11 +6,13 @@ theory TRUST_Obligation_Ledger_Generated
     TRUST_Decoder_Guard_Words
     TRUST_M4_Action_Reversal_Row_Corollaries
     TRUST_Dependency_Consultation
-    TRUST_Holding_Operations
+    TRUST_ERC3643_Adapter
+    TRUST_ERC3643_Applied_Operations
+    TRUST_ERC3643_Partial_Adoption
 begin
 
 definition obligation_ledger_sha256 :: string where
-  "obligation_ledger_sha256 = ''855e6cff2d419be6da0adbfabaa2e2f73d64652c987d5103e782762328f1d1bd''"
+  "obligation_ledger_sha256 = ''9ad04e9c1f307a766c0c581daa7638aae57f935e4113c9f0da1ac781e2ba472b''"
 
 definition obligation_ledger_bridge_schema_sha256 :: string where
   "obligation_ledger_bridge_schema_sha256 = ''8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6''"
@@ -90,7 +92,25 @@ definition obligation_ledger_row_ids :: "string list" where
      ''NAT-HOLD-10'',
      ''NAT-RUN-01'',
      ''SHR-ABI-02'',
-     ''NAT-XFER-03'']"
+     ''NAT-XFER-03'',
+     ''TREX-V5-01'',
+     ''TREX-V5-02'',
+     ''TREX-V5-03'',
+     ''TREX-V5-04'',
+     ''TREX-V5-05'',
+     ''TREX-V5-06'',
+     ''TREX-V5-07'',
+     ''TREX-V5-08'',
+     ''TREX-V5-09'',
+     ''TREX-V5-10'',
+     ''TREX-V5-11'',
+     ''TREX-V5-12'',
+     ''TREX-V5-13'',
+     ''TREX-V5-14'',
+     ''TREX-V5-15'',
+     ''TREX-V5-16'',
+     ''TREX-V5-17'',
+     ''TREX-V5-18'']"
 
 definition obligation_ledger_current_mandatory_rows :: "string list" where
   "obligation_ledger_current_mandatory_rows =
@@ -172,6 +192,22 @@ lemmas obligation_row_NAT_HOLD_10 = effects_applied_after_a_replacement_reach_th
 lemmas obligation_row_NAT_RUN_01 = expected_holding_state_def expected_holding_state_is_an_admitted_holding_operation kernel_and_holding_branches_are_exclusive holding_branch_carries_no_kernel_receipt
 lemmas obligation_row_SHR_ABI_02 = reversal_shape_v3_def holding_shape_v3_def version_3_calldata_lengths shape_canonicality_is_exact_guard_conjunction noncanonical_reversal_length_is_rejected_v3 noncanonical_holding_length_is_rejected dirty_reversal_destination_high_bits_are_rejected dirty_holding_account_high_bits_are_rejected dirty_holding_counterparty_high_bits_are_rejected dirty_holding_kind_is_rejected dirty_holding_epoch_high_bits_are_rejected dirty_holding_window_high_bits_are_rejected version_3_selectors_are_pairwise_distinct no_words_are_canonical_under_two_version_3_shapes decoded_class_follows_selector_and_shape unknown_selector_is_rejected_v3 request_under_the_selector_of_another_class_is_rejected
 lemmas obligation_row_NAT_XFER_03 = erc7943_nothing_bound_leaves_balance_check_to_base_standard erc7943_bound_units_admit_an_amount_within_capacity
+lemmas obligation_row_TREX_V5_01 = sealed_unit_is_live
+lemmas obligation_row_TREX_V5_02 = adapter_forward_applies adapter_reversal_applies adapter_supply_applies
+lemmas obligation_row_TREX_V5_03 = ordinary_transfer_through_the_rule_module zero_transfer_changes_no_balance
+lemmas obligation_row_TREX_V5_04 = tracker_admits_only_recorded tracker_refuses_unrecorded_privileged_movement tracker_refuses_every_delegation
+lemmas obligation_row_TREX_V5_05 = sealed_permissions_fixed sealed_issuer_role_administration sealed_atomic_transaction_keeps_the_seal
+lemmas obligation_row_TREX_V5_06 = verified_full_privileged_surface live_conditions_do_not_establish_the_surface
+lemmas obligation_row_TREX_V5_07 = live_full_is_conjunction full_refuses_each_changed_proxy_code full_refuses_each_changed_beacon full_refuses_changed_connections full_refuses_missing_trust_binding
+lemmas obligation_row_TREX_V5_08 = adapter_resync_effect resync_rejects_an_address_freeze_mismatch adapter_redeem_keeps_the_frozen_amount_during_burn
+lemmas obligation_row_TREX_V5_09 = adapter_identity_judgment_sound seize_records_a_nonzero_identity sealed_execution_keeps_recorded_custody_identity accepted_release_uses_original_seizure_identity
+lemmas obligation_row_TREX_V5_10 = adapter_rekey_checks_both_wallets rekey_via_recovery_frame adapter_supply_request_is_identified
+lemmas obligation_row_TREX_V5_11 = recover_same_identity_not_admitted
+lemmas obligation_row_TREX_V5_13 = pause_stops_forced_movements_and_rekey
+lemmas obligation_row_TREX_V5_14 = issuer_gate_module_rebinds_once issuer_gate_rule_values_rebind_once unit_rebound_kernel_stales_current_requests
+lemmas obligation_row_TREX_V5_15 = upstream_movement_failure_rolls_back_unit_operation
+lemmas obligation_row_TREX_V5_16 = partial_adopt_rejects_either_upstream_mismatch partial_adopt_imports_a_synthetic_applied_head partial_adopt_preserves_transactions empty_partial_manifest_leaves_a_legacy_freeze_unclaimed partial_unowned_account_refuses_a_typed_touch
+lemmas obligation_row_TREX_V5_17 = unit_step_projects_to_the_kernel
 
 theorem obligation_ledger_rows_are_distinct:
   "distinct obligation_ledger_row_ids"

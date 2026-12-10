@@ -27,6 +27,13 @@ session ERC_TRUST = Cross_Domain_State_Preservation +
     TRUST_Kernel_V3_Abi
     TRUST_Dependency_Consultation
     TRUST_Holding_Operations
+    TRUST_ERC3643_Upstream
+    TRUST_ERC3643_Adapter
+    TRUST_ERC3643_Operations
+    TRUST_ERC3643_Partial_Adoption
+    TRUST_ERC3643_Unit_Steps
+    TRUST_ERC3643_Sealed_Unit
+    TRUST_ERC3643_Applied_Operations
     Proof_Audit
   document_files
     "root.tex"
