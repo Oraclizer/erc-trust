@@ -2,7 +2,7 @@
   "schema": "erc-trust-obligation-ledger-v3",
   "kind": "ERC_TRUST_CENTRAL_OBLIGATION_LEDGER_V3",
   "candidate": "0.3.0-candidate.1",
-  "purpose": "Bidirectional obligation ledger between the Isabelle abstract model of kernel version 3 and the final source of the native token in this tree. It is the generation that replaces the post-anchor ledger (evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json, kept byte for byte as the record of the kernel version 2 tree), which itself keeps the native and shared rows of the ledger of the TRUST 1.2 anchor commit. It keeps every row and assumption of the replaced ledger, declares each field it changes with its reason, and adds the rows and assumptions of kernel version 3 under `generation`. Each row names one load-bearing abstract condition and the evidence that connects it to the final code.",
+  "purpose": "Bidirectional obligation ledger between the Isabelle abstract model of kernel version 3 and the final source of the native token in this tree. It is the generation that replaces the post-anchor ledger (evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json, kept byte for byte as the record of the kernel version 2 tree), which itself keeps the native and shared rows of the ledger of the TRUST 1.2 anchor commit. It keeps every row and assumption of the replaced ledger, declares each field it changes with its reason, and adds the rows and assumptions of kernel version 3 under `generation`. Each row names one load-bearing abstract condition and the evidence that connects it to the final code. The T-REX rows trace the two version 5 profiles through the profile model, reference implementation, and bounded checks.",
   "generation": {
     "kernelVersion": 3,
     "replaces": {
@@ -82,6 +82,78 @@
       {
         "id": "NAT-XFER-03",
         "reason": "the canTransfer rule of the native token, which had no row"
+      },
+      {
+        "id": "TREX-V5-01",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-02",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-03",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-04",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-05",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-06",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-07",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-08",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-09",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-10",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-11",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-12",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-13",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-14",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-15",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-16",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-17",
+        "reason": "T-REX 5.0.1 profile redevelopment"
+      },
+      {
+        "id": "TREX-V5-18",
+        "reason": "T-REX 5.0.1 profile redevelopment"
       }
     ],
     "addedAssumptions": [
@@ -5065,6 +5137,1006 @@
       ],
       "assumptions": [],
       "status": "CLOSED"
+    },
+    {
+      "id": "TREX-V5-01",
+      "endpoint": "profileAdapter",
+      "title": "The descriptor distinguishes Partial adoption and a sealed Verified Full suite",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Sealed_Unit",
+        "facts": [
+          "sealed_unit_is_live"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.seal",
+        "profiles.erc3643-verified-full.seal",
+        "profiles.erc3643-partial.full",
+        "profiles.erc3643-verified-full.full"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "full: isVerifiedFull && _sealedTopologyLive()"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialImportChecksDeclaredStateBeforeOpeningCase"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal",
+          "note": "Before sealing or with a broken binding, the Full flag is false."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialImportChecksDeclaredStateBeforeOpeningCase"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The pin record and the deployment transaction bind the observable seal to the deployed suite."
+    },
+    {
+      "id": "TREX-V5-02",
+      "endpoint": "profileAdapter",
+      "title": "Successful typed actions, reversals and holdings project to their kernel effects",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Applied_Operations",
+        "facts": [
+          "adapter_forward_applies",
+          "adapter_reversal_applies",
+          "adapter_supply_applies"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.upstreamEffects",
+        "profiles.erc3643-verified-full.upstreamEffects"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _applyHolding("
+        },
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _verifyAndSync("
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce",
+          "note": "A movement with a wrong balance reverts before finalization."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The success direction requires upstream movement processing and the module observations to accept. The adapter verifies balances and frozen state on the accounts the operation touches."
+    },
+    {
+      "id": "TREX-V5-03",
+      "endpoint": "profileAdapter",
+      "title": "Ordinary movements obey sender capacity and restrictions at both wallet ends",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Unit_Steps",
+        "facts": [
+          "ordinary_transfer_through_the_rule_module",
+          "zero_transfer_changes_no_balance"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.upstreamEffects",
+        "profiles.erc3643-verified-full.upstreamEffects"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5TrustModules.sol",
+          "snippet": "function allowedAmount(",
+          "occurrences": 2
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testRuleUsesSenderCapacityAndBothRestrictions"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testRuleUsesSenderCapacityAndBothRestrictions",
+          "note": "Restrictions at either wallet and insufficient sender capacity limit the amount."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testRuleUsesSenderCapacityAndBothRestrictions"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The RULE uses the saturated target and custody backing during an upstream freeze-display lag."
+    },
+    {
+      "id": "TREX-V5-04",
+      "endpoint": "profileAdapter",
+      "title": "The tracker consumes one exact record and refuses unrecorded privileged movements",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Adapter",
+        "facts": [
+          "tracker_admits_only_recorded",
+          "tracker_refuses_unrecorded_privileged_movement",
+          "tracker_refuses_every_delegation"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.postState",
+        "profiles.erc3643-verified-full.postState"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function consumeMovement("
+        },
+        {
+          "path": "implementation/src/profiles/TrexV5TrustModules.sol",
+          "snippet": "function afterTransfer(",
+          "occurrences": 2
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testTrackerConsumesOneExactRecord"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testTrackerConsumesOneExactRecord",
+          "note": "A wrong movement tuple cannot consume the pending entry."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testTrackerConsumesOneExactRecord"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The matching tuple binds the current typed transaction and the reported movement."
+    },
+    {
+      "id": "TREX-V5-05",
+      "endpoint": "profileGovernor",
+      "title": "Sealed authority assignments and beacon identities survive permitted administration",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Sealed_Unit",
+        "facts": [
+          "sealed_permissions_fixed",
+          "sealed_issuer_role_administration",
+          "sealed_atomic_transaction_keeps_the_seal"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-verified-full.permissions"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5SuiteWiring.sol",
+          "snippet": "manager.setRoleAdmin(locked, locked)"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "TrexV5SuiteWiringTest",
+          "test": "testIssuerAdministrationIsLimitedToOperatingRoles"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "TrexV5SuiteWiringTest",
+          "test": "testIssuerAdministrationIsLimitedToOperatingRoles",
+          "note": "The administrator of each locked permission is distinct from the issuer administrator and has no grant."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "TrexV5SuiteWiringTest",
+          "test": "testIssuerAdministrationIsLimitedToOperatingRoles"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The role-wiring test checks assignments. The exact sealing transaction supplies deployment evidence for the protected permissions."
+    },
+    {
+      "id": "TREX-V5-06",
+      "endpoint": "profileGovernor",
+      "title": "The ordinary and recorded routes bound privileged effects in a sealed suite",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Sealed_Unit",
+        "facts": [
+          "verified_full_privileged_surface",
+          "live_conditions_do_not_establish_the_surface"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-verified-full.permissions"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5SuiteGovernor.sol",
+          "snippet": "function liveSeal(address candidate)"
+        },
+        {
+          "path": "implementation/src/profiles/TrexV5SuiteWiring.sol",
+          "snippet": "manager.setTargetFunctionRole(target, single"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        },
+        {
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testTrackerConsumesOneExactRecord"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testTrackerConsumesOneExactRecord",
+          "note": "A movement outside the recorded tuple cannot use the adapter route."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "TrexV5TrustModulesTest",
+          "test": "testTrackerConsumesOneExactRecord"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The source correspondence covers the upstream ABI. The abstract theorem starts with a sealed suite; local tests check its observed seal and exact tracker route."
+    },
+    {
+      "id": "TREX-V5-07",
+      "endpoint": "profileAdapter",
+      "title": "The live Full flag checks the five proxy pins, beacons, token links, and TRUST bindings",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Adapter",
+        "facts": [
+          "live_full_is_conjunction",
+          "full_refuses_each_changed_proxy_code",
+          "full_refuses_each_changed_beacon",
+          "full_refuses_changed_connections",
+          "full_refuses_missing_trust_binding"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-verified-full.full"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5SuiteGovernor.sol",
+          "snippet": "_proxies[i].codehash != _proxyHashes[i]"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal",
+          "note": "The Full flag follows the governor seal and the tracker binding."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The model checks each proxy and beacon position, while the compiled fixture checks the flag's consumption of seal observations."
+    },
+    {
+      "id": "TREX-V5-08",
+      "endpoint": "profileAdapter",
+      "title": "The adapter mirrors owned freeze state and REDEEM preserves the frozen floor",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Operations",
+        "facts": [
+          "adapter_resync_effect",
+          "resync_rejects_an_address_freeze_mismatch",
+          "adapter_redeem_keeps_the_frozen_amount_during_burn"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.ownedUpstreamState",
+        "profiles.erc3643-verified-full.ownedUpstreamState",
+        "profiles.erc3643-partial.resynchronise",
+        "profiles.erc3643-verified-full.resynchronise"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function resynchroniseFrozen(address account)"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialResyncRequiresBothOwnedFreezeValues"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialResyncRequiresBothOwnedFreezeValues",
+          "note": "A mismatched frozen amount or address freeze is refused without a write."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialResyncRequiresBothOwnedFreezeValues"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "supportingFacts": [
+        {
+          "session": "TRUST12_Accounting_Obstruction",
+          "theory": "TRUST_ERC3643_Unit_Run",
+          "facts": [
+            "bound_run_preserves_mirror_upper_bound",
+            "sealed_run_preserves_mirror"
+          ]
+        }
+      ],
+      "note": "Partial detects an external mutation when it reads the account for an owned-state operation."
+    },
+    {
+      "id": "TREX-V5-09",
+      "endpoint": "profileAdapter",
+      "title": "REKEY and an alternate RELEASE destination use the required registry identity",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Sealed_Unit",
+        "facts": [
+          "adapter_identity_judgment_sound",
+          "seize_records_a_nonzero_identity",
+          "sealed_execution_keeps_recorded_custody_identity",
+          "accepted_release_uses_original_seizure_identity"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.identityJudgment",
+        "profiles.erc3643-verified-full.identityJudgment"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _walletIdentity("
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement",
+          "note": "A replacement wallet with a different registry identity cannot receive the held amount through RELEASE."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "This claim uses the registry identity and the custody record's stored holder attribution."
+    },
+    {
+      "id": "TREX-V5-10",
+      "endpoint": "profileAdapter",
+      "title": "REKEY checks both wallets and transfers the whole eligible balance for one holder",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Operations",
+        "facts": [
+          "adapter_rekey_checks_both_wallets",
+          "rekey_via_recovery_frame",
+          "adapter_supply_request_is_identified"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.holding",
+        "profiles.erc3643-verified-full.holding",
+        "profiles.erc3643-partial.identityJudgment",
+        "profiles.erc3643-verified-full.identityJudgment"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5HoldingEngine.sol",
+          "snippet": "function _validateFields("
+        },
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "ITrexV5Token.recoveryAddress"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testRekeyChecksBothWalletRolesAndRegulation"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testRekeyChecksBothWalletRolesAndRegulation",
+          "note": "An endpoint role or an owned address restriction is refused on either side."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testRekeyChecksBothWalletRolesAndRegulation"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "REKEY keeps the supply and custody records and retires the old wallet's local registration."
+    },
+    {
+      "id": "TREX-V5-11",
+      "endpoint": "profileAdapter",
+      "title": "RECOVER requires a different registry identity in both direct and custodied paths",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Sealed_Unit",
+        "facts": [
+          "recover_same_identity_not_admitted"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.identityJudgment",
+        "profiles.erc3643-verified-full.identityJudgment"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "_walletIdentity(id, request.destination) == holder"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testRecoverRequiresAnotherHolderInBothPaths"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testRecoverRequiresAnotherHolderInBothPaths",
+          "note": "Both paths reject matching identities, including the stored custody identity."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testRecoverRequiresAnotherHolderInBothPaths"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The paired successful calls use a different destination identity."
+    },
+    {
+      "id": "TREX-V5-12",
+      "endpoint": "profileAdapter",
+      "title": "The implementation classifies typed wire, qualification, policy, and upstream failures",
+      "abstractCondition": "none",
+      "normativeReceiver": [
+        "profiles.erc3643-partial.upstreamFailures",
+        "profiles.erc3643-verified-full.upstreamFailures"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5HoldingEngine.sol",
+          "snippet": "if (request.domain != TrustKernelTypes.DOMAIN)"
+        },
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _requireMovementConsumed("
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testHoldingChecksDomainBeforeDerivedIdentifier"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssueSeparatesAssessmentDenialsAndFailures"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testTypedExecutionRejectsWhileTheMovementLockIsHeld"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testHoldingChecksDomainBeforeDerivedIdentifier",
+          "note": "The domain failure precedes the identifier check. A changed preimage or chain identifier makes the supplied ID invalid."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testHoldingChecksDomainBeforeDerivedIdentifier"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssueSeparatesAssessmentDenialsAndFailures"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testTypedExecutionRejectsWhileTheMovementLockIsHeld"
+        }
+      ],
+      "assumptions": [],
+      "status": "NOT-APPLICABLE",
+      "statusReason": "The exact error payload and ordering are implementation obligations.",
+      "note": "The executable controls check the selector and reason and retry where the underlying state allows it."
+    },
+    {
+      "id": "TREX-V5-13",
+      "endpoint": "profileAdapter",
+      "title": "Pause refuses forced movements and REKEY",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Sealed_Unit",
+        "facts": [
+          "pause_stops_forced_movements_and_rekey"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.upstreamFailures",
+        "profiles.erc3643-verified-full.upstreamFailures"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _requireUnpaused("
+        },
+        {
+          "path": "implementation/src/profiles/TrexV5HoldingEngine.sol",
+          "snippet": "abi.encodeCall(ITrexV5Token.paused"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable",
+          "note": "Paused REKEY preserves the wallet balances and leaves its receipt key free."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The paired request succeeds after unpausing."
+    },
+    {
+      "id": "TREX-V5-14",
+      "endpoint": "profileGovernor",
+      "title": "Issuer maintenance protects the endpoint and rebinds the affected dependency exactly once",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Unit_Steps",
+        "facts": [
+          "issuer_gate_module_rebinds_once",
+          "issuer_gate_rule_values_rebind_once",
+          "unit_rebound_kernel_stales_current_requests"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-verified-full.issuerGate"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5SuiteGovernor.sol",
+          "snippet": "if (wallet == endpoint) revert ProtectedWallet(wallet)"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testHoldingWaitsForStableIssuerGate"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testHoldingWaitsForStableIssuerGate",
+          "note": "Typed execution waits for the issuer gate to finish the change."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testHoldingWaitsForStableIssuerGate"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The sealing transaction sets the manager permissions for the issuer entry points."
+    },
+    {
+      "id": "TREX-V5-15",
+      "endpoint": "profileAdapter",
+      "title": "A rejected atomic transaction leaves its state available for a valid retry",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Applied_Operations",
+        "facts": [
+          "upstream_movement_failure_rolls_back_unit_operation"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.postState",
+        "profiles.erc3643-verified-full.postState"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _requireMovementConsumed("
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce",
+          "note": "A missing movement notification or inconsistent post-state rolls back the issuance."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPausedRekeyLeavesTheRequestAvailable"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "supportingFacts": [
+        {
+          "session": "TRUST12_Accounting_Obstruction",
+          "theory": "TRUST_ERC3643_Controls",
+          "facts": [
+            "upstream_issue_refusal_rolls_back_then_retries"
+          ]
+        }
+      ],
+      "note": "Upstream processing can reject before the tracking callback. Recovery of the external condition permits the same valid request and nonce to succeed."
+    },
+    {
+      "id": "TREX-V5-16",
+      "endpoint": "profileAdapter",
+      "title": "A Partial seal imports checked declared freeze state into synthetic case heads",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Partial_Adoption",
+        "facts": [
+          "partial_adopt_rejects_either_upstream_mismatch",
+          "partial_adopt_imports_a_synthetic_applied_head",
+          "partial_adopt_preserves_transactions",
+          "empty_partial_manifest_leaves_a_legacy_freeze_unclaimed",
+          "partial_unowned_account_refuses_a_typed_touch"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.seal"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/TrexV5Sealing.sol",
+          "snippet": "function _importEntries("
+        },
+        {
+          "path": "implementation/src/profiles/TrexV5Sealing.sol",
+          "snippet": "function _importCase("
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialImportChecksDeclaredStateBeforeOpeningCase"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialImportChecksDeclaredStateBeforeOpeningCase",
+          "note": "The address-freeze declaration is compared to the live token before a seal completes."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialImportChecksDeclaredStateBeforeOpeningCase"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "note": "The operator declares the entries; an underlying token can have other legacy restrictions."
+    },
+    {
+      "id": "TREX-V5-17",
+      "endpoint": "profileAdapter",
+      "title": "The unit run has a well-formed kernel projection and a separate reported-supply observation",
+      "abstractCondition": {
+        "theory": "TRUST_ERC3643_Unit_Steps",
+        "facts": [
+          "unit_step_projects_to_the_kernel"
+        ]
+      },
+      "normativeReceiver": [
+        "profiles.erc3643-partial.observation",
+        "profiles.erc3643-verified-full.observation"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "record.totalSupplyBefore",
+          "occurrences": 3
+        },
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "function _verifySupply("
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testIssuanceFailureRollsBackMovementAndNonce",
+          "note": "An inconsistent movement or post-state cannot finalize the holding receipt."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testReleaseToSameHolderAfterReplacement"
+        }
+      ],
+      "assumptions": [],
+      "status": "CLOSED",
+      "supportingFacts": [
+        {
+          "session": "TRUST12_Accounting_Obstruction",
+          "theory": "TRUST_ERC3643_Unit_Run",
+          "facts": [
+            "sealed_run_preserves_state_wf",
+            "sealed_run_privileged_surface"
+          ]
+        }
+      ],
+      "note": "The kernel balance projection uses the local ledger. T-REX reports supply including delegated holdings."
+    },
+    {
+      "id": "TREX-V5-18",
+      "endpoint": "profileAdapter",
+      "title": "The new profile obligations link normative rules, model facts, and source consumers",
+      "abstractCondition": "none",
+      "normativeReceiver": [
+        "profiles.erc3643-partial.endpoint",
+        "profiles.erc3643-verified-full.endpoint"
+      ],
+      "finalSourceConsumers": [
+        {
+          "path": "implementation/src/profiles/ERC3643V5Adapter.sol",
+          "snippet": "contract ERC3643V5Adapter"
+        }
+      ],
+      "positiveActivation": [
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        }
+      ],
+      "consumerRemovalNegative": [
+        {
+          "kind": "behavioral-negative",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal",
+          "note": "The observable seal distinguishes an admitted from a refused profile binding."
+        }
+      ],
+      "compiledConsumer": [
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testPartialHoldingEffectsAndReplay"
+        },
+        {
+          "kind": "bounded-runtime-execution",
+          "contract": "ERC3643V5AdapterTest",
+          "test": "testVerifiedFullDescriptorRequiresLiveSeal"
+        }
+      ],
+      "assumptions": [],
+      "status": "NOT-APPLICABLE",
+      "statusReason": "The obligation ledger is a traceability artifact checked by the repository verifier.",
+      "note": "The source consumer and test links are checked here. Current runtime receipts are governed by the successor evidence index."
     }
   ]
 }

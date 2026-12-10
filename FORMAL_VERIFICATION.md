@@ -3,10 +3,10 @@
 This is the repository-level entry point for the verification package of the
 successor (kernel version 3, working label `0.3.0-candidate.1`, on public
 `main`) and for the shipped candidate `0.1.0-candidate.2`, whose
-evidence is preserved as history. It separates the abstract Isabelle model, the
-native Solidity reference, and the preserved FREEZE pilot; the ERC-3643 profile
-adapter and governor of the TRUST 1.2 anchor commit are described with the
-anchor evidence and are not in this tree. A PASS below applies only to the named source, build,
+evidence is preserved as history. It covers the abstract Isabelle model, the
+native and T-REX 5.0.1 reference implementations, and the preserved FREEZE
+pilot. The earlier adapter and governor are documented with the TRUST 1.2
+anchor evidence. A PASS below applies to the named source, build,
 rule, and harness boundary; what none of it establishes is listed in
 `evidence/known-limitations.md`.
 
@@ -39,6 +39,7 @@ and operations require separate evidence.
 | Incremental proof CI and cache validation | `.github/workflows/proofs.yml`; `scripts/run-proof-ci.sh`; `scripts/proof-ci.mjs`; `scripts/test-proof-ci.mjs` |
 | Model replay and claim matrix | `formal/isabelle/ERC_TRUST/evidence/model-verification/` |
 | Native reference implementation | `implementation/src/TrustToken.sol` |
+| T-REX 5.0.1 model and reference profiles | `formal/isabelle/ERC_TRUST/TRUST_ERC3643_*.thy`, `formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_ERC3643_*.thy`, [profile guide](docs/ERC3643-V5.md) |
 | ERC-3643 Partial reference profile (TRUST 1.2 anchor commit only) | [implementation/src/profiles at the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/src/profiles) |
 | Unit, fuzz, and invariant evidence | `implementation/test/` |
 | Bounded CVL rules (candidate 2, history) | `evidence/candidate-2/implementation/certora/` |

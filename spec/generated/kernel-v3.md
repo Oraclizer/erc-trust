@@ -659,39 +659,62 @@ uint16 reason registry. Classes are normative. Codes 1 to 49 of class 1 and code
 | Property | Value |
 | --- | --- |
 | profileKind | PARTIAL |
-| endpoint | the adapter |
-| underlyingToken | the sealed ERC-3643 token |
+| endpoint | an adapter separate from the underlying T-REX 5.0.1 token |
 | actionMask | 0x3f |
 | reversalMask | 0x07 |
-| dependencies | sealed token runtime identity, Identity Registry, Compliance; the dependency root binds the sealed topology at seal epoch 1 |
-| onboarding | the import manifest verifies only each declared entry; it does not prove that all pre-existing frozen or restricted accounts were declared, and an empty manifest is not a completeness claim |
+| holding | REQUIRED IERCTrustHolding with ISSUE, REDEEM, and REKEY under a separate issuer register. The adapter checks the v3 domain and the derived operation identifier. |
+| dependencies | IDENTITY binds the registry and its rule values. POLICY binds the compliance contract and its modules. SETTLEMENT and ENTITLEMENT are zero and their required commitments remain bound. |
+| narrowing | SEIZE names the adapter as the only custodian (reason 6). |
+| identityJudgment | {"SEIZE":"record the subject's nonzero registry identity and require the adapter verified","RELEASE":"require the effective destination verified. A nonzero destination must also have the identity recorded at SEIZE","RECOVER":"require the destination verified and of a different identity from the direct source or the recorded custody holder","CONFISCATE and LIQUIDATE":"require the destination verified","ISSUE":"require the account verified","REKEY":"require the counterparty already verified and of the same nonzero identity as the replaced wallet"} |
+| consultations | ISSUE checks the Identity Registry before canTransfer(address(0), account, amount). Forced movements and REKEY make no compliance consultation. |
+| upstreamEffects | {"typed movements":"the adapter calls the token through its functions. The TRACKER consumes a single exact source, destination, amount, and movement-kind record","holding":"ISSUE mints and REDEEM burns. REKEY uses recoveryAddress and moves the full balance at execution. Both wallets must meet the kernel role and regulatory-state checks","REGULATORY":"update the actual frozen amount and address freeze of every account whose balance, frozen target, or restriction flag changes"} |
+| upstreamRecords | The holding operation matches the token's frozen amount and address freeze to the adapter's state for affected accounts. REKEY revokes the replaced wallet's local registration when active. |
+| resynchronise | resynchroniseFrozen(address) returns the saturated target. Permissionless and guarded by upstream ownership. The function has no standalone ERC-165 identifier. |
+| erc1271 | An adapter MUST NOT implement ERC-1271. |
+| ownedUpstreamState | The previously applied or imported amounts and flags must match live values for the affected accounts (304). |
+| postState | The actual balances, frozen amounts and address flags must match the declared effect, and the movement record must be consumed (401). |
+| upstreamFailures | 400 upstream operation failure, 402 registry failure, 403 compliance failure, 404 paused forced movement or REKEY, 405 endpoint not eligible upstream. A completed identity or policy refusal is reason 101 or 100 respectively. |
+| observation | Receipt pre-state and post-state bind the actual upstream balances, frozen amounts and address freeze flags of the subject, source and destination. |
+| underlyingToken | an existing ERC-3643 token with the two bound TRUST modules |
+| seal | The endpoint has the configured token permissions and both TRUST modules are bound (302). Every declared import entry matches the upstream amount and flag (303). An imported synthetic head carries no past command or receipt. |
+| live | The binding requires its live token registry and compliance addresses and both TRUST modules (300). |
 | full | false |
-| sealedTopologyLive | computed live from the one-way seal and bound dependency code; this is a narrower operational predicate and never denotes Full conformance |
-| manifestHash | sealed binding |
-| limitation | ordinary inbound balance growth can remain transferable until the next adapter touch or permissionless resynchroniseFrozen call |
-| observation | receipt pre-state and post-state bind role-tagged actual upstream restriction flags for the subject, source, and destination |
-| verifiedFullCandidate | reserved for a TRUST 1.2 atomic fresh deployment with a same-transaction transfer or Compliance hook, a complete initial-state gate, and actual upstream post-state and receipt observation equality |
+| manifestHash | the binding record for the token, dependencies, modules, declared settings and import manifest |
+| limitations | ["The import manifest establishes each included entry. Completeness of an existing suite is outside this profile.","Upstream administrators can bypass the adapter's freeze mirrors and some upstream changes leave its dependency root unchanged.","Shared identity-factory registrations and cross-chain recalls can affect the token outside the adapter. The recall path can leave the current freeze display behind the target."] |
 
 ### erc3643-verified-full
 
 | Property | Value |
 | --- | --- |
 | profileKind | VERIFIED_FULL |
-| status | TRUST 1.2 profile class for a hook-enabled fresh deployment; conformance of an endpoint that reports it is established only by the evidence bound to that endpoint, never by this file |
-| endpoint | a hook-enabled adapter or token endpoint |
-| underlyingToken | an ERC-3643 token deployed atomically with the endpoint |
+| endpoint | an adapter separate from the underlying T-REX 5.0.1 token |
 | actionMask | 0x3f |
 | reversalMask | 0x07 |
-| onboarding | atomic fresh deployment with a complete initial-state gate; existing T-REX imports are not eligible without an enumerable state root, account count, and completeness proof |
-| transferEnforcement | every ordinary transfer is checked by the token or Compliance hook in the same transaction against the TRUST frozen target |
-| postState | forced transfers bind actual upstream balance, frozen amount, and restriction flags for every touched account |
-| observation | receipt pre-state and post-state bind the actual upstream restriction flags of the subject, source, and destination |
-| upgradeBoundary | proxy and upgrade paths are rejected or bind implementation, admin, and epoch |
-| full | computed only when every TRUST 1.2 requirement above is live |
-| manifestHash | profile-defined complete deployment and state commitment |
+| holding | REQUIRED IERCTrustHolding with ISSUE, REDEEM, and REKEY under a separate issuer register. The adapter checks the v3 domain and the derived operation identifier. |
+| dependencies | IDENTITY binds the registry and its rule values. POLICY binds the compliance contract and its modules. SETTLEMENT and ENTITLEMENT are zero and their required commitments remain bound. |
+| narrowing | SEIZE names the adapter as the only custodian (reason 6). |
+| identityJudgment | {"SEIZE":"record the subject's nonzero registry identity and require the adapter verified","RELEASE":"require the effective destination verified. A nonzero destination must also have the identity recorded at SEIZE","RECOVER":"require the destination verified and of a different identity from the direct source or the recorded custody holder","CONFISCATE and LIQUIDATE":"require the destination verified","ISSUE":"require the account verified","REKEY":"require the counterparty already verified and of the same nonzero identity as the replaced wallet"} |
+| consultations | ISSUE checks the Identity Registry before canTransfer(address(0), account, amount). Forced movements and REKEY make no compliance consultation. |
+| upstreamEffects | {"typed movements":"the adapter calls the token through its functions. The TRACKER consumes a single exact source, destination, amount, and movement-kind record","holding":"ISSUE mints and REDEEM burns. REKEY uses recoveryAddress and moves the full balance at execution. Both wallets must meet the kernel role and regulatory-state checks","REGULATORY":"update the actual frozen amount and address freeze of every account whose balance, frozen target, or restriction flag changes"} |
+| upstreamRecords | The holding operation matches the token's frozen amount and address freeze to the adapter's state for affected accounts. REKEY revokes the replaced wallet's local registration when active. |
+| resynchronise | resynchroniseFrozen(address) returns the saturated target. Permissionless and guarded by upstream ownership. The function has no standalone ERC-165 identifier. |
+| erc1271 | An adapter MUST NOT implement ERC-1271. |
+| ownedUpstreamState | The previously applied or imported amounts and flags must match live values for the affected accounts (304). |
+| postState | The actual balances, frozen amounts and address flags must match the declared effect, and the movement record must be consumed (401). |
+| upstreamFailures | 400 upstream operation failure, 402 registry failure, 403 compliance failure, 404 paused forced movement or REKEY, 405 endpoint not eligible upstream. A completed identity or policy refusal is reason 101 or 100 respectively. |
+| observation | Receipt pre-state and post-state bind the actual upstream balances, frozen amounts and address freeze flags of the subject, source and destination. |
+| underlyingToken | the ERC-3643 token from the governor's isolated one-transaction deployment |
+| seal | The five upstream proxies and beacons, the adapter and both modules are created and wired in the sealing transaction (302). The shared or imported suite profile is Partial. |
+| factory | The registry and its storage are pinned to a suite-specific factory which cannot bind any wallet. Its code hash is fixed. |
+| permissions | Only the adapter holds the six token permissions for freezing, forced transfer, issuance, redemption and recovery. Role and beacon administrators are sealed in the deployment. |
+| issuerGate | The governor gates registry registration, protected deletion, rule and module changes, and claim additions. Rule and module changes rebind the affected dependency and raise its epoch. The adapter refuses typed execution during this update. |
+| authorities | The fixed director manages the independent command and issuer registers and their epochs. |
+| full | evaluated from the live pin record for the five upstream proxies and unowned beacons, the token's registry and compliance addresses, and both TRUST module bindings |
+| manifestHash | the chain-specific pin record including implementations, linked libraries, the fixed identity factory and creation-code stores, the adapter, rules, governor and director |
 
 ## Nonclaims
 
+- The ERC-3643 Verified Full live predicate reports pins and bindings. The permission footprint is established by the sealing transaction and the pinned governor code.
 - A receipt proves the on-chain transition and the committed inputs. It does not prove that the authority had legal power or that any policy, identity, settlement, proceeds, entitlement, ownership, or legal assertion is true.
 - This kernel does not standardize a delegation registry, signature scheme, identity system, policy language, settlement engine, proxy, or migration.
 - Conformance of this machine source does not establish conformance of any implementation until that implementation's exact source, compiler, and runtime are bound to it.

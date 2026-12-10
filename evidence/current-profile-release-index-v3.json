@@ -40,7 +40,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Proof_Audit.thy",
-          "sha256": "722b2149c1108b24ff3029c1379ada34da217095a19cf022e98b03df5e626682"
+          "sha256": "adb1ba8016a79cf3ec1135859cad23d77ce59a0b243b5eb962fc7695747a0d19"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/RCP_Action_Mapping.thy",
@@ -48,7 +48,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/ROOT",
-          "sha256": "90c425cdc2d98e3c6bc38218f8962243d76da221d1893993414b6e123e18e51c"
+          "sha256": "690fc1eeccba1241ce4d9f6ed2f8fd8e5df18d081b797cbc073d23b6741a12bc"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Regulatory_Execution_Semantics.thy",
@@ -83,6 +83,34 @@
           "sha256": "af2cd5366153c1fbc6dea536cd6c5cca9f66f96934f61c54522d1d81f2f67ea9"
         },
         {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Adapter.thy",
+          "sha256": "1fc22b919c93e768b82da257ba3d0748518238bf2018ec3b10d222a45090fca9"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Applied_Operations.thy",
+          "sha256": "5b2d589e3e92ec32fc346a6d85875eb3015bda36b1b1db6724220ce6c9f92d2b"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Operations.thy",
+          "sha256": "9944094104c1fa7e56af5e036d0299b92916d13f26dac883c3eda1084919cf57"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Partial_Adoption.thy",
+          "sha256": "e9bb6623e6ae4a0db0c105b5969b5600bb7659a5df566650aeb00c324dae6c6f"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Sealed_Unit.thy",
+          "sha256": "89933251404929053864b82ca314cb95c661d38f8ddd77dcb8675432f0375d6e"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Unit_Steps.thy",
+          "sha256": "4a4938fb3b9d21d2cf67856655825faf097dc9bea5e06094c6bc0877ba8928e3"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_ERC3643_Upstream.thy",
+          "sha256": "84836fd2a88cbbbe3f73f343e25dacf7c789ccd2d8b016b8fbb0898b2aa95d46"
+        },
+        {
           "path": "formal/isabelle/ERC_TRUST/TRUST_End_To_End_Composition.thy",
           "sha256": "01fc455a8e54ececf2583de18edd5dbe2f883eeda841ceee135af7b4e85af3b1"
         },
@@ -100,7 +128,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-          "sha256": "4edbfca4a46981e981db20bee99acb6c5ebfd28734e7a1cacdadc90d6f599ede"
+          "sha256": "cdd8abade92c41daecc2472190c46e0dddba6f67ca622e4087bc9d87d7888ea5"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Out_Of_Spec_Refinement.thy",
@@ -140,11 +168,11 @@
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/ROOT",
-          "sha256": "d833ca81912ca55c4582d27c84880475930d680fcae57e90367185116c689fae"
+          "sha256": "e8887f31ea8a10b1f1b001eec8fb85e124f2550d82d697916d1ffef92fc6cb17"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST12_Obstruction_Proof_Audit.thy",
-          "sha256": "0ebf5f676413834bbe7683102ef2e96ac7191eef21675a4fbf8f3685d898acf9"
+          "sha256": "cd422d20a98a715af1766bb4a315e9c4a72ca7cd96ddc1038155ae77f09c1bfa"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Accounting_Invariant_Obstruction.thy",
@@ -153,6 +181,14 @@
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Custody_Accounting.thy",
           "sha256": "bee1f0f5cbf68f91fa9c3ca92fb5851020dd272a61b13ce5db18ccc8c8044ce9"
+        },
+        {
+          "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_ERC3643_Controls.thy",
+          "sha256": "2f9c16d9161c1b5d5daf8b10360479fc292e41d0681d0a5d6f5fe1bbb6f80c62"
+        },
+        {
+          "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_ERC3643_Unit_Run.thy",
+          "sha256": "b959d4d8c13f134bdcdd938818f700dac9d152ff8d4c0745cff032f9df4d7d67"
         },
         {
           "path": "formal/isabelle/TRUST12_OBSTRUCTIONS/TRUST_Holding_Preservation.thy",
@@ -224,16 +260,16 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "f1b9d3c55254b84d6c5eb96d125e2523ea3e8794b7230e2920b488cc96a00ca6",
+      "rootSha256": "b708c134dcb3ca75c700941e0794bbb5aae1ea2347da897a2eaf66ad7587258d",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"
       ],
-      "theoryFiles": 39
+      "theoryFiles": 48
     },
     "kontrolInputsSha256": "6c5cefdfda704c4a6b3cda903ce3d500fb0a1890f3331c366428a67b12efe031",
     "sourceRootAlgorithm": "sha256-raw-files-case-sensitive-path-order-v1",
-    "sourceRootSha256": "7c44bc22660c8369086b37d5d85f9e4ac159aad897eb842e0d15801196b9f026"
+    "sourceRootSha256": "e9cc336531f804af6656446a7a054573d0abb992863b4d086e2736787be78018"
   },
   "kind": "ERC_TRUST_CURRENT_PROFILE_RELEASE_INDEX_V3",
   "lanes": {
@@ -274,7 +310,7 @@
       "notEvaluable": 6,
       "receipt": {
         "path": "evidence/independent-reproduction-kernel-v3.json",
-        "sha256": "63c17635999f81ec1fee2fcdfdb5d99a62ddcb8fd6bc5a63b4cae56226a2b048"
+        "sha256": "39db77433b316091ce2e5866a56fc4835683c57c70d82597b679ac306614fc6c"
       },
       "status": "PASS"
     },
@@ -329,10 +365,10 @@
       "receipt": null,
       "rows": {
         "closed": 4,
-        "closedPendingReceipt": 64,
+        "closedPendingReceipt": 80,
         "currentMandatory": 0,
-        "notApplicable": 2,
-        "rows": 71,
+        "notApplicable": 4,
+        "rows": 89,
         "separateProfile": 0,
         "successorMandatory": 1
       },

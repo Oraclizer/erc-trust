@@ -13,9 +13,8 @@ conformance conditions; a Partial or Unsupported profile always returns
 | Native Full | `keccak256("ERC-TRUST/v3/native-full")` | Yes | Fungible `0x3edbb4c4` and the exact-use route `0x6e88c14c` | Token | Exact immutable source, pinned compiler, and four bound read-only dependencies |
 | Unsupported | none | No reliable declaration | No | Unknown | Missing, stale, or contradictory evidence |
 
-The proposal also defines two ERC-3643 profiles, described under
-[ERC-3643 profiles](#erc-3643-profiles); no endpoint in this tree reports
-either of them.
+The ERC-3643 reference implements the common kernel and holding extension.
+The [T-REX v5 guide](ERC3643-V5.md) describes setup and deployment evidence.
 
 The native reference implements the kernel interface `0xebfbf04b` from the
 generated copy of the kernel machine source (`spec/erc-trust-kernel-v3.json`)
@@ -56,22 +55,21 @@ requires a new manifest and an evidence-impact assessment.
 
 ## ERC-3643 profiles
 
-The kernel machine source defines two ERC-3643 profile identifiers, and the
-proposal states their conditions:
-
 | Profile | Identifier | Classification |
 | --- | --- | --- |
-| ERC-3643 Partial | `keccak256("ERC-TRUST/v3/erc3643-partial")` | Always `full = false`; an explicit gap report for an endpoint over an existing ERC-3643 token |
-| ERC-3643 Verified Full | `keccak256("ERC-TRUST/v3/erc3643-verified-full")` | Reported only by a fresh deployment that meets the Verified Full requirements of the proposal; existing T-REX imports do not qualify without an enumerable state root, account count, and completeness proof |
+| ERC-3643 Partial | `keccak256("ERC-TRUST/v3/erc3643-partial")` | An adapter over an existing T-REX 5.0.1 token with the bound TRUST rule and tracker. Always `full = false`. |
+| ERC-3643 Verified Full | `keccak256("ERC-TRUST/v3/erc3643-verified-full")` | A fresh isolated T-REX 5.0.1 suite with a pinned deployment, a fixed empty identity factory, and the locked roles and beacons of the reference governor. |
 
-This tree contains no endpoint that reports either profile. At the TRUST 1.2
-anchor commit the repository carried an ERC-3643 Partial reference (an adapter
-over a sealed token with a one-way `ProfileGovernor`) and a constructor-sealed
-Verified Full development reference built against T-REX 4.1.3. Their
-conformance conditions and known limitations are described in
-[this document at the anchor commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/docs/PROFILES.md),
-and their TRUST 1.2 evidence is kept in this tree byte for byte, starting from
-[the TRUST 1.2 records](../evidence/trust12/README.md).
+Both profiles use the adapter as the endpoint and report the T-REX token as
+`underlyingToken`. The token's compliance contract sends ordinary-movement
+checks to the TRUST rule and notifies the tracker after movements. Exact
+deployment evidence includes the pin record, the sealing transaction and
+the linked libraries.
+
+The TRUST 1.2 anchor retains the earlier ERC-3643 implementation and the
+evidence recorded for that commit. See [the anchor
+profiles](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/docs/PROFILES.md)
+and [the TRUST 1.2 records](../evidence/trust12/README.md).
 
 ## Partial and Unsupported
 

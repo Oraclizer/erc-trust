@@ -84,10 +84,10 @@
   },
   "counts": {
     "closed": 4,
-    "closedPendingReceipt": 64,
+    "closedPendingReceipt": 80,
     "currentMandatory": 0,
-    "notApplicable": 2,
-    "rows": 71,
+    "notApplicable": 4,
+    "rows": 89,
     "separateProfile": 0,
     "successorMandatory": 1
   },
@@ -95,7 +95,7 @@
     "bridgeBindsRuntime": false,
     "bridgeSchemaSha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6",
     "deterministicBuildRuntimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
-    "ledgerSha256": "855e6cff2d419be6da0adbfabaa2e2f73d64652c987d5103e782762328f1d1bd",
+    "ledgerSha256": "9ad04e9c1f307a766c0c581daa7638aae57f935e4113c9f0da1ac781e2ba472b",
     "replacedLedgerSha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8",
     "runtimes": {
       "native": {
@@ -543,6 +543,78 @@
     {
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
       "id": "NAT-XFER-03"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-01"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-02"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-03"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-04"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-05"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-06"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-07"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-08"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-09"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-10"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-11"
+    },
+    {
+      "effectiveStatus": "NOT-APPLICABLE",
+      "id": "TREX-V5-12"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-13"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-14"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-15"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-16"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-17"
+    },
+    {
+      "effectiveStatus": "NOT-APPLICABLE",
+      "id": "TREX-V5-18"
     }
   ],
   "schema": "erc-trust-central-refinement-closure-v3",

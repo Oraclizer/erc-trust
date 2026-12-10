@@ -13,6 +13,11 @@ theory Proof_Audit
     TRUST_M4_Action_Reversal_Row_Corollaries
     TRUST_Out_Of_Spec_Refinement
     TRUST_Holding_Operations
+    TRUST_ERC3643_Operations
+    TRUST_ERC3643_Partial_Adoption
+    TRUST_ERC3643_Unit_Steps
+    TRUST_ERC3643_Sealed_Unit
+    TRUST_ERC3643_Applied_Operations
 begin
 
 ML \<open>
@@ -40,7 +45,14 @@ ML \<open>
      "TRUST_M4_Action_Reversal_Row_Corollaries",
      "TRUST_Kernel_V3_Abi",
      "TRUST_Dependency_Consultation",
-     "TRUST_Holding_Operations"];
+     "TRUST_Holding_Operations",
+     "TRUST_ERC3643_Upstream",
+     "TRUST_ERC3643_Adapter",
+     "TRUST_ERC3643_Operations",
+     "TRUST_ERC3643_Partial_Adoption",
+     "TRUST_ERC3643_Unit_Steps",
+     "TRUST_ERC3643_Sealed_Unit",
+     "TRUST_ERC3643_Applied_Operations"];
 
   fun explicit_root_name line =
     (case String.tokens Char.isSpace line of

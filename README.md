@@ -115,15 +115,15 @@ native reference implements:
 - one seventeen-field receipt for actions and reversals, stored, returned by
   `receipt(commandId)`, and emitted as the final log of the command.
 
-This tree contains the native reference only, and no endpoint in it reports an
-ERC-3643 profile. The ERC-3643 references of the TRUST 1.2 anchor commit (a
-Partial adapter over a sealed token with its one-way `ProfileGovernor`, and a
-constructor-sealed hook development reference built against T-REX 4.1.3) were
-removed from `main` after that commit. Their sources, tests, runtimes, and
-receipts remain at commit `af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`, where
-the TRUST 1.2 anchor replay rebuilds them, reproduces their runtimes, and
-re-verifies their recorded receipts. The kernel continues to define the
-ERC-3643 Partial and Verified Full profile identifiers.
+This tree contains the native reference and the T-REX 5.0.1 adapter with
+its rule and tracker modules. The adapter supports adoption of an
+existing suite as Partial and deployment of an isolated Verified Full
+suite through the reference governor. See [the v5 guide](docs/ERC3643-V5.md)
+for adoption, sealing, and the evidence required for each declaration.
+
+Earlier ERC-3643 releases are preserved at TRUST 1.2 anchor commit
+`af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8`. The anchor replay uses that
+commit's sources and regenerates its recorded evidence.
 
 Proxy and migration support are `false` for every reference endpoint. At the
 TRUST 1.2 anchor commit the native runtime is 20,043 bytes under the pinned
@@ -165,8 +165,8 @@ ownership, action flow, failure behavior, and deployment boundaries.
 | Profile | Intended use | Classification condition |
 | --- | --- | --- |
 | Native Full | New immutable ERC-20 deployment | Exact source, compiler settings, and four bound read-only dependencies |
-| ERC-3643 Partial | Interoperability with an existing ERC-3643 token | Always `full = false`; no reference endpoint in this tree (the TRUST 1.2 anchor commit carries the earlier adapter reference) |
-| ERC-3643 Verified Full | TRUST 1.2 hook-enabled fresh deployment class | Requirements defined by the proposal; no reference endpoint in this tree (the anchor commit carries the earlier hook development reference) |
+| ERC-3643 Partial | Adoption of an existing T-REX 5.0.1 suite | Both TRUST modules bound to an adapter with the required token permissions. Always `full = false`. |
+| ERC-3643 Verified Full | Isolated fresh T-REX 5.0.1 suite | Pinned, one-transaction sealing by the reference governor with both TRUST modules and the fixed empty identity factory. |
 | Unsupported | Missing or contradictory evidence | No reliable conformance declaration |
 
 No deployment manifest is included because this repository claims no
