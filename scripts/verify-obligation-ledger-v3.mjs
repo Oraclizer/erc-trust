@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
-// Machine check of the central obligation ledger of the kernel version 3
-// native token in this tree
-// (evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json).
+// Machine check of the central obligation ledger of the kernel version 4
+// native token and ERC-3643 adapters in this tree
+// (evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json).
 // The ledger is a chain of generations, each kept byte for byte:
 //   - the ledger of the TRUST 1.2 anchor commit
 //     (evidence/end-to-end-refinement/obligation-ledger-v3.json, verified on that
@@ -45,6 +45,7 @@
 //
 // Usage:
 //   node scripts/verify-obligation-ledger-v3.mjs            verify; fail on drift of the rendered artifacts
+//   node scripts/verify-obligation-ledger-v3.mjs --source-only    check source and rendered artifacts without a build
 //   node scripts/verify-obligation-ledger-v3.mjs --write    verify and rewrite the rendered artifacts
 //   node scripts/verify-obligation-ledger-v3.mjs --write-theory-only
 //     rewrite only the generated Isabelle ledger after a bridge-schema change,
@@ -820,8 +821,9 @@ for (const entry of ledger.receiptIdentity ?? []) {
 }
 if ((ledger.receiptIdentity ?? []).length !== receiptFields.length) fail("receipt identity table does not cover every receipt field");
 
-// Compare the test against the layout of the compiled candidate in release and CI runs.
-if (!theoryOnly) {
+// The identity workflow runs before compilation. The package and release workflows
+// also check the test slot against the compiled candidate.
+if (!theoryOnly && !process.argv.includes("--source-only")) {
   const artifactPath = "out/TrustToken.sol/TrustToken.json";
   const routeTicket = exists(artifactPath)
     ? readJson(artifactPath).storageLayout?.storage.find((entry) => entry.label === "_routeTicket")
