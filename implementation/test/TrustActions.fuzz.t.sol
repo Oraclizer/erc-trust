@@ -12,8 +12,7 @@ contract TrustActionsFuzzTest is TrustTestBase {
         token.executeRegulatoryAction(request);
 
         uint256 balance = token.balanceOf(address(this));
-        uint256 observedFrozen = frozen > balance ? balance : frozen;
-        _assertEq(token.getFrozenTokens(address(this)), observedFrozen, "absolute freeze saturates at balance");
+        _assertEq(token.getFrozenTokens(address(this)), frozen, "absolute freeze can exceed the balance");
         uint256 unfrozen = frozen >= balance ? 0 : balance - frozen;
         (bool ok,) = address(token).call(abi.encodeCall(token.transfer, (address(buyer), amount)));
         _assert(ok == (amount <= unfrozen), "ordinary frozen floor");

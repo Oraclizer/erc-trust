@@ -33,7 +33,7 @@ const canonicalTextBytes = (absolute) =>
 if (!new Set(["pr", "full"]).has(mode)) {
   failures.push(`unsupported verification mode: ${mode}`);
 }
-if (manifest.candidate !== "0.3.0-candidate.1") {
+if (manifest.candidate !== "0.4.0-candidate.1") {
   failures.push(`unexpected candidate: ${manifest.candidate}`);
 }
 if (evidenceMode?.schema !== "erc-trust-evidence-mode-v1") {

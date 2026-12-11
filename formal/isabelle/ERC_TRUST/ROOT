@@ -27,6 +27,9 @@ session ERC_TRUST = Cross_Domain_State_Preservation +
     TRUST_Kernel_V3_Abi
     TRUST_Dependency_Consultation
     TRUST_Holding_Operations
+    TRUST_Kernel_V4_Overlays
+    TRUST_Kernel_V4_Transaction
+    TRUST_Kernel_V4_Runs
     TRUST_ERC3643_Upstream
     TRUST_ERC3643_Adapter
     TRUST_ERC3643_Operations

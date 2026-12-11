@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
 // Generates every artifact that is derived from the normative kernel machine
-// source (spec/erc-trust-kernel-v3.json):
+// source (spec/erc-trust-kernel-v4.json):
 //   spec/generated/IERCTrustKernel.sol   Solidity types and interfaces
 //   implementation/src/generated/IERCTrustKernel.sol   byte-exact copy consumed by the native token
-//   spec/generated/kernel-v3-abi.json    JSON ABI, selectors, interface identifiers
-//   spec/generated/kernel-v3.md          human-readable rendering of the schema
-//   sdk/src/kernel-v3.ts                 TypeScript types and hash helpers
-//   vectors/conformance-v3.json          conformance vectors
+//   spec/generated/kernel-v4-abi.json    JSON ABI, selectors, interface identifiers
+//   spec/generated/kernel-v4.md          human-readable rendering of the schema
+//   sdk/src/kernel-v4.ts                 TypeScript types and hash helpers
+//   vectors/conformance-v4.json          conformance vectors
 //   schemas/receipt.schema.json          canonical 17-field receipt JSON schema
 //   schemas/holding-receipt.schema.json  17-field holding receipt JSON schema
 //
@@ -40,9 +40,12 @@ import {
 } from "../sdk/node_modules/ethers/lib.esm/index.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const schemaPath = "spec/erc-trust-kernel-v3.json";
+const schemaPath = "spec/erc-trust-kernel-v4.json";
 const schema = JSON.parse(readFileSync(resolve(root, schemaPath), "utf8"));
 const version = schema.kernelVersion;
+const importIdReference = schema.profiles["erc3643-partial"].referenceImportId;
+const partialImportTag = id(importIdReference.tag);
+if (partialImportTag !== importIdReference.keccak256) throw new Error("Partial reference import tag drift");
 const checkMode = process.argv.includes("--check");
 const printIds = process.argv.includes("--print-ids");
 const coder = AbiCoder.defaultAbiCoder();
@@ -244,6 +247,8 @@ library TrustKernelTypes {
     /// @dev keccak256("${schema.domain.string}")
     bytes32 internal constant DOMAIN = ${computed.domain};
     uint8 internal constant STANDARD_VERSION = ${schema.domain.standardVersion};
+    /// @dev Reference Partial sealing uses the import tag from its profile entry.
+    bytes32 internal constant ERC3643_PARTIAL_IMPORT_TAG = ${partialImportTag};
 ${Object.entries(schema.tags)
   .map(([name, tag]) => `    /// @dev keccak256("${tag.string}")\n    bytes32 internal constant ${tagConstant(name)} = ${computed.tags[name]};`)
   .join("\n")}
@@ -1147,6 +1152,7 @@ const vectors = {
   candidateStatus: schema.status.assurance,
   source: schemaPath,
   scenarios: schema.vectors.scenarios,
+  overlayCases: schema.vectors.overlayCases,
   constants: {
     domain: computed.domain,
     dependencyRootTag: computed.tags.DEPENDENCY_ROOT,
@@ -1208,7 +1214,7 @@ const vectors = {
     },
     {
       id: "NEG-CASE-CONFLICT",
-      mutation: "FREEZE or RESTRICT while the subject's live head belongs to a different open case; or a disposition against an open overlay case",
+      mutation: "FREEZE or RESTRICT using the case identifier of an open case of a different subject or family; or a disposition using the identifier of an open overlay case",
       expected: "TrustInvalidCommand reason 10 and full-state stutter",
     },
     {

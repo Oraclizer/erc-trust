@@ -376,9 +376,8 @@ contract TrustHoldingStatefulInvariantTest is TrustTestBase {
 
     /// @dev Holding operations never change a frozen target: the observed target follows the commands alone.
     function invariantFrozenTargetFollowsTheCommandsOnly() external view {
-        uint256 balance = token.balanceOf(handler.walletA());
         uint256 target = handler.frozenTargetA();
-        _assertEq(token.getFrozenTokens(handler.walletA()), target > balance ? balance : target, "saturated target");
+        _assertEq(token.getFrozenTokens(handler.walletA()), target, "absolute target");
         _assertEq(token.getFrozenTokens(handler.walletB()), 0, "no target appears on wallet B");
         _assertEq(token.getFrozenTokens(address(handler)), 0, "no target appears on the handler");
         if (handler.freezeHeadA() != bytes32(0)) {

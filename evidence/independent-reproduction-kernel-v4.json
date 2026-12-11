@@ -1,0 +1,134 @@
+{
+  "schema": "erc-trust-independent-reproduction-v4",
+  "kernelVersion": 4,
+  "inputs": {
+    "vectorsSha256": "0xe70acc2885b813b6eddea0f280a1ca359793b4a41cd78260b720109ce1fc2e5b",
+    "schemaSha256": "0x1ac37c2b0bbb8af7e9373f7893b075dac9ba393d71889ff2fc2f1c36e4863ee6",
+    "abiSha256": "0xd9bdc4b88e9636fc1810c69dd934ae59e86159fb4e6a5f67aaa74725e59627d7",
+    "ethersVersion": "6.17.0"
+  },
+  "verdict": "PASS",
+  "verdictScope": "Computed byte, hash, ABI and fixture-arithmetic assertions.",
+  "counts": {
+    "constants": {
+      "assertions": 23,
+      "failed": 0
+    },
+    "abi": {
+      "assertions": 49,
+      "failed": 0
+    },
+    "fixture": {
+      "assertions": 21,
+      "failed": 0
+    },
+    "actions": {
+      "assertions": 168,
+      "failed": 0
+    },
+    "reversals": {
+      "assertions": 100,
+      "failed": 0
+    },
+    "holdings": {
+      "assertions": 88,
+      "failed": 0
+    },
+    "mutations": {
+      "assertions": 200,
+      "failed": 0
+    },
+    "overlays": {
+      "assertions": 54,
+      "failed": 0
+    },
+    "totals": {
+      "assertions": 703,
+      "failed": 0
+    }
+  },
+  "failures": [],
+  "coverage": {
+    "positiveVectors": {
+      "actions": 7,
+      "reversals": 4,
+      "holdings": 3
+    },
+    "mutations": {
+      "actionBoundFields": 19,
+      "reversalBoundFields": 12,
+      "holdingBoundFields": 13
+    },
+    "executed": [
+      "Domain, tags, profile identifiers, selectors, interface IDs, ABI layouts and event topics where provided.",
+      "Native dependency binding hashes, root, a synthetic root change, and command and holding nonce keys.",
+      "Every request identifier, completed digest, calldata and receipt hash; every holding state commitment from independent starting balances and supply.",
+      "Listed identifier mutations, receipt-kind change, holding identifier separation and holding nonce namespace separation.",
+      "The six overlay scenarios as arithmetic models of CT-1, CT-2, CT-4, CT-5, CT-8, CT-9, CT-11, the reason registry and the native and adapter freeze projections."
+    ],
+    "inferred": [
+      "Given canonical calldata, a matching original identifier and no reentrancy rejection, the domain mutation is checked at reason 1 and the other listed mutations retaining the original identifier are checked at reason 2.",
+      "Overlay arithmetic assumes valid commands and live cases as stated; the authority result checks the reference guard under the assumed current registration."
+    ],
+    "unassessed": [
+      {
+        "subject": "Profile observation preimages",
+        "boundary": "Command preState, postState and assessmentEvidence, plus ISSUE and REKEY assessmentEvidence, are opaque fixture inputs to receipt hashing. REDEEM assessmentEvidence is normatively zero and was checked."
+      },
+      {
+        "subject": "Endpoint execution",
+        "boundary": "No endpoint, EVM, dependency, live caller registry or external profile was executed. Transaction success, validation ordering, reverts, state stutter, consultation behavior, events and runtime conformance require implementation tests or runtime evidence.",
+        "negativeScenarios": [
+          "NEG-WRONG-DOMAIN",
+          "NEG-FIELD-BINDING",
+          "NEG-STALE-DEPENDENCY",
+          "NEG-CASE-CONFLICT",
+          "NEG-TERMINAL",
+          "NEG-REPLAY",
+          "NEG-DESTINATION-SHAPE",
+          "NEG-HOLDER-JUDGMENT",
+          "NEG-HOLDING-ROLE",
+          "NEG-HOLDING-REPLAY",
+          "NEG-ISSUER-AUTHORITY",
+          "NEG-HOLDING-TARGET",
+          "NEG-HOLDING-AMOUNT"
+        ]
+      }
+    ]
+  },
+  "overlayResults": {
+    "FREEZE-INDEPENDENT-RELEASE": {
+      "aggregateBeforeRelease": "300",
+      "aggregateAfterFirstUnfreeze": "200",
+      "nativeRemainingBalance": "190",
+      "erc3643MirroredAfterUnfreeze": "190",
+      "erc3643MirroredAfterCustodyRelease": "200"
+    },
+    "FREEZE-AMENDMENT-LOCAL": {
+      "totalAfterAmendment": "340",
+      "totalAfterUndoAmendment": "300"
+    },
+    "RESTRICT-INDEPENDENT-RELEASE": {
+      "openAfterTwo": "2",
+      "openAfterFirstUnrestrict": "1",
+      "restrictedAfterFirstUnrestrict": true,
+      "openAfterBoth": "0",
+      "restrictedAfterBoth": false
+    },
+    "CUSTODY-FROZEN-PROJECTION": {
+      "reportedAfterSeize": "110",
+      "reportedAfterRelease": "30",
+      "transferableAfterSeize": "20"
+    },
+    "CUSTODY-FROZEN-PROJECTION-MAX": {
+      "nativeReported": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "transferable": "0",
+      "newCaseOverflowReason": 16
+    },
+    "OVERLAY-CASE-AUTHORITY": {
+      "otherRegisteredAuthorityReason": 17,
+      "changeAccountAtSameReferenceAllowed": true
+    }
+  },
+  "specificationNotes": []
+}

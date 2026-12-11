@@ -16,12 +16,6 @@
       "status": "NONCLAIM"
     },
     {
-      "generationAmended": [
-        {
-          "field": "statement",
-          "reason": "kernel version 3 adds the holding preimages and the holder judgment in the binding hash."
-        }
-      ],
       "id": "A-KECCAK",
       "statement": "keccak-256 is collision resistant for the identifier, receipt hash, dependency root, binding hash, nonce key, and case identifier preimages, and for the holding operation identifier, holding receipt hash, state commitment, and holding nonce key preimages.",
       "status": "ASSUMED"
@@ -68,7 +62,7 @@
       "status": "ASSUMED"
     }
   ],
-  "candidate": "0.3.0-candidate.1",
+  "candidate": "0.4.0-candidate.1",
   "claim": {
     "current": "mapped implementation evidence; end-to-end refinement incomplete",
     "currentMeaning": "Every load-bearing abstract condition that this ledger names has a named source consumer in the final code, a test that exercises its positive branch, a declared negative detector, and a compiled or downstream consumer. When one source consumer can be removed, the negative is a mutation recorded as KILLED by the current receipt. When no single-consumer removal is meaningful, the row names a bounded behavioral negative and its scope. The ledger is the enumeration of the conditions the review identified; the completeness of that enumeration is not proved. The abstract model is machine-checked. The link between the compiled runtime and the abstract transition system (the locale assumption pinned_runtime_refinement.runtime_link) is not discharged, so no theorem states that the compiled runtime implements the model.",
@@ -84,10 +78,10 @@
   },
   "counts": {
     "closed": 4,
-    "closedPendingReceipt": 80,
+    "closedPendingReceipt": 83,
     "currentMandatory": 0,
     "notApplicable": 4,
-    "rows": 89,
+    "rows": 92,
     "separateProfile": 0,
     "successorMandatory": 1
   },
@@ -95,8 +89,8 @@
     "bridgeBindsRuntime": false,
     "bridgeSchemaSha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6",
     "deterministicBuildRuntimeSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",
-    "ledgerSha256": "9ad04e9c1f307a766c0c581daa7638aae57f935e4113c9f0da1ac781e2ba472b",
-    "replacedLedgerSha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8",
+    "ledgerSha256": "cced8bd544c32d40966ac343b467b3fae039bf23c38c185056e6aeeb4b554fc1",
+    "replacedLedgerSha256": "9ad04e9c1f307a766c0c581daa7638aae57f935e4113c9f0da1ac781e2ba472b",
     "runtimes": {
       "native": {
         "bytes": 20043,
@@ -114,9 +108,9 @@
   },
   "kind": "ERC_TRUST_CENTRAL_REFINEMENT_CLOSURE_V3",
   "preservation": {
-    "coverage": "native: authorization, authority epoch, nonce and identifier freshness, dependency currency and rebind, shape rules, canonical calldata, case transition table, custody backing, dispositions, reversal relation, ordinary transfers, dependency assessment, receipts, failure stutter, route closure, retrieve projections, release destination, holder judgment, consultation gas, typed holding operations (issuer authority, replay, field, role, state, and amount rules, effects, frame, consultations, receipts, identifiers), wallet replacement, version 3 request shapes, and canTransfer.",
+    "coverage": "case authorization, additive frozen targets and restriction counts, order-specific reversals, ordinary capacity and custody isolation, Native ERC-7943 views, and the ERC-3643 upstream mirror and reversal rules.",
     "direction": "abstract model to final code",
-    "statement": "Each abstract admissibility condition, success state, failure stutter, and receipt projection in TRUST_Transaction_Refinement, TRUST_Bound_Dependency_Assume_Guarantee, TRUST_Retrieve_Relation, TRUST_Dependency_Consultation, TRUST_Holding_Operations, and TRUST_Kernel_V3_Abi is carried by at least one CLOSED row whose source consumer is in the final code of the native token."
+    "statement": "Each listed condition of the earlier models either serves an unchanged operation, or has a successor row citing the v4 case and observation theories. The listed scope is mapped to code and tested with a bounded positive and a negative."
   },
   "receiptIdentity": [
     {
@@ -213,7 +207,7 @@
         "reason": "ERC-20 surface; allowances are in the abstract state but are not regulatory conditions"
       }
     ],
-    "statement": "Every guard and state write on the typed command paths of the native token is either the consumer of a row above or listed here as runtime-only with the reason it has no abstract counterpart. This direction is enumerated by review, not by a machine scan of the sources; the mechanical parts are that every consumer line a row cites exists with its declared occurrence count, that every declared fault of the mutation campaign is cited by a row or listed as campaign-only, and that every cited fault mutates a consumer file of its row. Selectors outside the generated route classification fall through the compiler dispatcher and revert with empty data (generic_dispatcher_selector_is_unclassified)."
+    "statement": "The code consumers and controls are enumerated by review. The verifier checks the cited code, test, mutation, model and vector inputs. The TRUST 1.2 bridge mappings and receipt fields refer to their frozen compiler output."
   },
   "routeExhaustiveness": {
     "nonconformantPath": "any selector outside the classified set falls through the compiler dispatcher and reverts with empty data (generic_dispatcher_revert_is_not_typed_failure)",
@@ -615,6 +609,18 @@
     {
       "effectiveStatus": "NOT-APPLICABLE",
       "id": "TREX-V5-18"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-CASE-08"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "NAT-XFER-04"
+    },
+    {
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "id": "TREX-V5-19"
     }
   ],
   "schema": "erc-trust-central-refinement-closure-v3",
@@ -734,6 +740,7 @@
       "profileGovernor": null
     }
   ],
+  "stateIdentityScope": "The state identity projection IDs below belong to the frozen TRUST 1.2 bridge. The v4 case-keyed heads, aggregate views and storage layout are verified in the current source and named tests; their runtime link is a successor obligation.",
   "status": "CONDITIONAL",
   "supersededCandidate2": {
     "added": [

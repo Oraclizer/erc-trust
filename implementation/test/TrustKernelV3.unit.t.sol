@@ -11,7 +11,7 @@ import {MockExpectedConsultationDependency, MockExpectedHolderJudgment} from "./
 import {MockAuthorityBatcher, MockHolderJudgment} from "./mocks/MockHolderJudgment.sol";
 import {TrustNativeTypes} from "../src/TrustNativeTypes.sol";
 
-/// @notice Kernel version 3 on the native endpoint: a RELEASE to another account of the declared prior holder,
+/// @notice Holding operations and release destinations on the native endpoint: a RELEASE to another account of the declared prior holder,
 ///         the holder-judgment declaration of the IDENTITY dependency, and the typed holding operations ISSUE,
 ///         REDEEM, and REKEY under the issuer register. Each test names the case of the specification's test
 ///         table it exercises, with its positive and negative sides.
@@ -966,14 +966,13 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         );
 
         MockAuthorityBatcher batcher = new MockAuthorityBatcher();
-        bytes32 batchCommandRef = keccak256("BATCH-COMMAND");
         bytes32 batchIssuerRef = keccak256("BATCH-ISSUER");
-        token.configureAuthority(batchCommandRef, address(batcher), true, keccak256("BATCH-COMMAND"), 542);
+        token.configureAuthority(AUTHORITY_REF, address(batcher), true, keccak256("BATCH-COMMAND"), 542);
         token.configureIssuerAuthority(batchIssuerRef, address(batcher), true, keccak256("BATCH-ISSUER"), 543);
 
         TrustKernelTypes.ReversalRequest memory unfreeze =
             _reversal(heldFreeze, TrustKernelTypes.ReversalKind.UNFREEZE, 544);
-        unfreeze.authorityRef = batchCommandRef;
+        unfreeze.authorityEpoch = 2;
         unfreeze.reversalId = bytes32(0);
         unfreeze.reversalId = token.deriveReversalId(unfreeze);
         TrustKernelTypes.HoldingRequest memory rekey =
@@ -983,7 +982,7 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         TrustKernelTypes.ActionRequest memory refreeze = _request(TrustKernelTypes.ActionKind.FREEZE, 546, 120 ether);
         refreeze.subject = NEW_WALLET;
         refreeze.source = NEW_WALLET;
-        refreeze.authorityRef = batchCommandRef;
+        refreeze.authorityEpoch = 2;
         refreeze.actionId = token.deriveActionId(refreeze);
 
         bytes[] memory calls = new bytes[](3);
@@ -1011,14 +1010,13 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         _seed(LOST_WALLET, 80 ether);
         bytes32 heldRestrict = _restrict(LOST_WALLET, 550);
         MockAuthorityBatcher batcher = new MockAuthorityBatcher();
-        bytes32 batchCommandRef = keccak256("BATCH-COMMAND-R");
         bytes32 batchIssuerRef = keccak256("BATCH-ISSUER-R");
-        token.configureAuthority(batchCommandRef, address(batcher), true, keccak256("BATCH-COMMAND-R"), 551);
+        token.configureAuthority(AUTHORITY_REF, address(batcher), true, keccak256("BATCH-COMMAND-R"), 551);
         token.configureIssuerAuthority(batchIssuerRef, address(batcher), true, keccak256("BATCH-ISSUER-R"), 552);
 
         TrustKernelTypes.ReversalRequest memory unrestrict =
             _reversal(heldRestrict, TrustKernelTypes.ReversalKind.UNRESTRICT, 553);
-        unrestrict.authorityRef = batchCommandRef;
+        unrestrict.authorityEpoch = 2;
         unrestrict.reversalId = bytes32(0);
         unrestrict.reversalId = token.deriveReversalId(unrestrict);
         TrustKernelTypes.HoldingRequest memory rekey =
@@ -1028,7 +1026,7 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         TrustKernelTypes.ActionRequest memory restrictAgain = _request(TrustKernelTypes.ActionKind.RESTRICT, 555, 0);
         restrictAgain.subject = NEW_WALLET;
         restrictAgain.source = NEW_WALLET;
-        restrictAgain.authorityRef = batchCommandRef;
+        restrictAgain.authorityEpoch = 2;
         // A wrong case for the new restriction: the batch fails at the last step.
         restrictAgain.caseId = token.actionRecord(heldRestrict).caseId;
         restrictAgain.actionId = token.deriveActionId(restrictAgain);
@@ -1145,17 +1143,13 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         bytes32 expectedPre = _observed(
             Observation(address(this), address(custodian), 80 ether, HOLDER_ACCOUNT, 0, seize.caseId, 0),
             custodyRecord,
-            noHead,
             noHead
         );
         token.executeRegulatoryReversal(release);
         custodyRecord.encumberedAmount = 0;
         custodyRecord.active = false;
         bytes32 expectedPost = _observed(
-            Observation(address(this), address(custodian), 0, HOLDER_ACCOUNT, 0, seize.caseId, 0),
-            custodyRecord,
-            noHead,
-            noHead
+            Observation(address(this), address(custodian), 0, HOLDER_ACCOUNT, 0, seize.caseId, 0), custodyRecord, noHead
         );
         TrustKernelTypes.Receipt memory released = token.receipt(release.reversalId);
         _assertEq(released.preState, expectedPre, "RELEASE preState observes the custodian and the destination");
@@ -1173,7 +1167,6 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         expectedPre = _observed(
             Observation(address(this), address(custodian), 20 ether, address(this), 0, again.caseId, 0),
             custodyRecord,
-            noHead,
             noHead
         );
         token.executeRegulatoryReversal(home);
@@ -1186,18 +1179,14 @@ contract TrustKernelV3UnitTest is TrustTestBase {
         TrustNativeTypes.EffectHead memory head = TrustNativeTypes.EffectHead(freezeId, 1);
         bytes32 freezeCase = token.actionRecord(freezeId).caseId;
         expectedPre = _observed(
-            Observation(address(this), address(this), 0, address(this), 0, freezeCase, 10 ether),
-            noCustody,
-            head,
-            noHead
+            Observation(address(this), address(this), 0, address(this), 0, freezeCase, 10 ether), noCustody, head
         );
         TrustKernelTypes.ReversalRequest memory unfreeze =
             _reversal(freezeId, TrustKernelTypes.ReversalKind.UNFREEZE, 705);
         token.executeRegulatoryReversal(unfreeze);
         head = TrustNativeTypes.EffectHead(bytes32(0), 2);
-        expectedPost = _observed(
-            Observation(address(this), address(this), 0, address(this), 0, freezeCase, 0), noCustody, head, noHead
-        );
+        expectedPost =
+            _observed(Observation(address(this), address(this), 0, address(this), 0, freezeCase, 0), noCustody, head);
         TrustKernelTypes.Receipt memory unfrozen = token.receipt(unfreeze.reversalId);
         _assertEq(unfrozen.preState, expectedPre, "UNFREEZE preState observes the subject twice");
         _assertEq(unfrozen.postState, expectedPost, "UNFREEZE postState observes the subject twice");
@@ -1223,15 +1212,14 @@ contract TrustKernelV3UnitTest is TrustTestBase {
     function _observed(
         Observation memory point,
         TrustNativeTypes.CustodyRecord memory custodyRecord,
-        TrustNativeTypes.EffectHead memory freezeHead,
-        TrustNativeTypes.EffectHead memory restrictionHead
+        TrustNativeTypes.EffectHead memory caseHead
     ) internal view returns (bytes32) {
         bytes memory accounts = abi.encode(
             token.totalSupply(),
             point.subject,
             token.balanceOf(point.subject),
             point.frozenTarget,
-            !token.canSend(point.subject),
+            uint256(0),
             point.source,
             token.balanceOf(point.source),
             point.sourceBacking,
@@ -1239,11 +1227,7 @@ contract TrustKernelV3UnitTest is TrustTestBase {
             token.balanceOf(point.destination),
             point.destinationBacking
         );
-        return keccak256(
-            bytes.concat(
-                accounts, abi.encode(custodyRecord, freezeHead, restrictionHead, token.caseRecord(point.caseId))
-            )
-        );
+        return keccak256(bytes.concat(accounts, abi.encode(custodyRecord, caseHead, token.caseRecord(point.caseId))));
     }
 
     function _deployIdentity(address identity) internal returns (TrustToken deployed) {

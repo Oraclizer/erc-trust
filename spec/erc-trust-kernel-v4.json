@@ -1,0 +1,2046 @@
+{
+  "$comment": "Normative machine source for the ERC-TRUST kernel, version 4. scripts/generate-normative-kernel.mjs generates the current interfaces, SDK, schema and conformance vectors. Versions 1 through 3 are historical.",
+  "schema": "erc-trust-normative-kernel",
+  "kernelVersion": 4,
+  "status": {
+    "stage": "Normative kernel version 4. Freeze and restriction effects are bound to cases and their registered authorities. The native profile reports frozen targets and custody backing through ERC-7943.",
+    "assurance": "unaudited-not-for-production",
+    "note": "This file defines common rules and the wire format. Verification evidence identifies its own model, source, compiler and runtime. TRUST 1.2 anchor evidence binds version 2."
+  },
+  "domain": {
+    "string": "ERC-TRUST/v4",
+    "keccak256": "0xb0bb91ff64c88f9371b981ca2117a4026b53484f2938d0267199c9341f920589",
+    "standardVersion": 4,
+    "description": "Every command, holding operation, binding, root, and receipt preimage starts with this domain constant. A request in canonical form whose domain field differs MUST revert with TrustInvalidCommand reason 1, unless the call is rejected as a reentrant call under hashes.encoding.canonicality."
+  },
+  "tags": {
+    "DEPENDENCY_ROOT": {
+      "string": "ERC-TRUST/v4/dependency-root",
+      "keccak256": "0xc3164df865b704e9d1acb123182371de887000242f04ff1f78ee529eb9426a62"
+    },
+    "HOLDER_JUDGMENT": {
+      "string": "ERC-TRUST/v4/judges-holders",
+      "keccak256": "0x8d94c7fb3bff2f77c993fd1c2f90b71b3954a7231379fa45bd88408b22e5cf78"
+    },
+    "HOLDING_OPERATION": {
+      "string": "ERC-TRUST/v4/holding-operation",
+      "keccak256": "0x28060e7c5fe785c33a0803cd76dfc8679995254994a4173f23724e97cd759617"
+    },
+    "HOLDING_NONCE": {
+      "string": "ERC-TRUST/v4/holding-nonce",
+      "keccak256": "0xaf0683ae4de98c207cbb482ae45d8823d243bf3864a8375099479552d8ea5cbe"
+    },
+    "HOLDING_RECEIPT": {
+      "string": "ERC-TRUST/v4/holding-receipt",
+      "keccak256": "0x45f82b962fcb8851886e94bced5ba51b54a04eff6015475148a66eea8a672c7a"
+    }
+  },
+  "enums": {
+    "ActionKind": {
+      "description": "The six typed regulatory actions. Values are part of the ABI and MUST NOT be reordered. The order is the canonical order of the shipped kernel version 1 SDK and vectors.",
+      "values": {
+        "FREEZE": 0,
+        "SEIZE": 1,
+        "CONFISCATE": 2,
+        "LIQUIDATE": 3,
+        "RESTRICT": 4,
+        "RECOVER": 5
+      }
+    },
+    "ReversalKind": {
+      "description": "The three reversals. They are a separate type from ActionKind; a reversal is never a new regulatory action.",
+      "values": {
+        "UNFREEZE": 0,
+        "RELEASE": 1,
+        "UNRESTRICT": 2
+      }
+    },
+    "HoldingKind": {
+      "description": "The typed holding operations. Values are part of the ABI and MUST NOT be reordered. A holding operation is never a regulatory action or reversal, and a single holding operation never moves tokens from an account of one holder to an account of another.",
+      "values": {
+        "ISSUE": 0,
+        "REDEEM": 1,
+        "REKEY": 2
+      }
+    },
+    "ReceiptKind": {
+      "description": "Receipt discriminator. NONE (zero) is reserved for an absent receipt and MUST NOT appear in a stored receipt.",
+      "values": {
+        "NONE": 0,
+        "ACTION": 1,
+        "REVERSAL": 2
+      }
+    },
+    "BindingKind": {
+      "description": "The four bound external dependencies, in dependency-root order.",
+      "values": {
+        "POLICY": 0,
+        "IDENTITY": 1,
+        "SETTLEMENT": 2,
+        "ENTITLEMENT": 3
+      }
+    },
+    "AssessmentOutcome": {
+      "description": "Outcome classes. The wire value is the first return word of the bound dependency interface.",
+      "values": {
+        "APPLICABLE": 0,
+        "REJECTED": 1,
+        "OPERATIONAL_FAILURE": 2
+      }
+    },
+    "Lifecycle": {
+      "description": "Action record lifecycle. CANCELLED from kernel version 1 is removed: no on-chain prepared authorization exists in this kernel, so nothing can be cancelled (see decisions/01-delegation-and-cancellation.md).",
+      "values": {
+        "NONE": 0,
+        "PREPARED": 1,
+        "APPLIED": 2,
+        "REVERSED": 3
+      }
+    },
+    "ProfileKind": {
+      "description": "Profile classification reported by trustProfile().",
+      "values": {
+        "UNSUPPORTED": 0,
+        "NATIVE_FULL": 1,
+        "VERIFIED_FULL": 2,
+        "PARTIAL": 3
+      }
+    },
+    "CasePhase": {
+      "description": "Case lifecycle phase reported by caseRecord().",
+      "values": {
+        "NONE": 0,
+        "OPEN": 1,
+        "TERMINAL": 2
+      }
+    },
+    "CaseFamily": {
+      "description": "The command family that opened the case. A case is bound to one family for its whole life.",
+      "values": {
+        "NONE": 0,
+        "FREEZE": 1,
+        "RESTRICT": 2,
+        "CUSTODY": 3,
+        "DISPOSITION": 4
+      }
+    }
+  },
+  "structs": {
+    "ActionRequest": {
+      "description": "Typed action command. 20 static words; calldata length for a single-parameter call is 4 + 640 = 644 bytes. Fields encode, hash, and appear in calldata in the order listed in fields.",
+      "fields": [
+        {
+          "name": "domain",
+          "type": "bytes32",
+          "meaning": "MUST equal domain.keccak256"
+        },
+        {
+          "name": "actionId",
+          "type": "bytes32",
+          "meaning": "MUST equal hashes.actionId over this request with actionId zeroed"
+        },
+        {
+          "name": "action",
+          "type": "uint8",
+          "enum": "ActionKind"
+        },
+        {
+          "name": "subject",
+          "type": "address",
+          "meaning": "regulatory subject; MUST NOT be zero"
+        },
+        {
+          "name": "source",
+          "type": "address",
+          "meaning": "account debited by a transfer action; equals subject for FREEZE, RESTRICT, SEIZE and for direct dispositions"
+        },
+        {
+          "name": "destination",
+          "type": "address",
+          "meaning": "account credited by a disposition; zero for FREEZE and RESTRICT; equals custodian for SEIZE"
+        },
+        {
+          "name": "custodian",
+          "type": "address",
+          "meaning": "SEIZE only; zero otherwise"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "meaning": "FREEZE: absolute target for this case; RESTRICT: MUST be zero; transfers: exact command amount"
+        },
+        {
+          "name": "caseId",
+          "type": "bytes32",
+          "meaning": "regulatory case; MUST NOT be zero"
+        },
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "meaning": "MUST equal the endpoint's current dependencyState().dependencyRoot"
+        },
+        {
+          "name": "dependencyEpoch",
+          "type": "uint64",
+          "meaning": "MUST equal the endpoint's current dependencyState().dependencyEpoch"
+        },
+        {
+          "name": "provenanceCommitment",
+          "type": "bytes32",
+          "meaning": "commitment to the legal basis; MUST NOT be zero; not a claim that the basis is valid"
+        },
+        {
+          "name": "settlementCommitment",
+          "type": "bytes32",
+          "meaning": "LIQUIDATE only; zero otherwise"
+        },
+        {
+          "name": "proceedsCommitment",
+          "type": "bytes32",
+          "meaning": "LIQUIDATE only; zero otherwise"
+        },
+        {
+          "name": "entitlementCommitment",
+          "type": "bytes32",
+          "meaning": "RECOVER only; zero otherwise"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32",
+          "meaning": "authority identifier whose current account MUST be the caller"
+        },
+        {
+          "name": "authorityEpoch",
+          "type": "uint64",
+          "meaning": "MUST equal the authority's current epoch"
+        },
+        {
+          "name": "nonce",
+          "type": "uint256",
+          "meaning": "consumed once under (authorityRef, authorityEpoch, nonce)"
+        },
+        {
+          "name": "validAfter",
+          "type": "uint48",
+          "meaning": "inclusive lower bound on block.timestamp"
+        },
+        {
+          "name": "validBefore",
+          "type": "uint48",
+          "meaning": "inclusive upper bound on block.timestamp; MUST be nonzero and not below validAfter"
+        }
+      ]
+    },
+    "ReversalRequest": {
+      "description": "Typed reversal command. 13 static words; calldata length is 4 + 416 = 420 bytes. Fields encode, hash, and appear in calldata in the order listed in fields.",
+      "fields": [
+        {
+          "name": "domain",
+          "type": "bytes32",
+          "meaning": "MUST equal domain.keccak256"
+        },
+        {
+          "name": "reversalId",
+          "type": "bytes32",
+          "meaning": "MUST equal hashes.reversalId over this request with reversalId zeroed"
+        },
+        {
+          "name": "actionId",
+          "type": "bytes32",
+          "meaning": "the applied action being reversed"
+        },
+        {
+          "name": "reversal",
+          "type": "uint8",
+          "enum": "ReversalKind"
+        },
+        {
+          "name": "destination",
+          "type": "address",
+          "meaning": "RELEASE only: zero for the declared prior holder, or another account of the same holder, different from the custodian and from the declared prior holder, on an endpoint whose IDENTITY binding judges holders; MUST be zero for UNFREEZE and UNRESTRICT (reason 6)"
+        },
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "meaning": "MUST equal the current dependencyState().dependencyRoot"
+        },
+        {
+          "name": "dependencyEpoch",
+          "type": "uint64",
+          "meaning": "MUST equal the current dependencyState().dependencyEpoch"
+        },
+        {
+          "name": "provenanceCommitment",
+          "type": "bytes32",
+          "meaning": "commitment to the legal basis of the reversal; MUST NOT be zero"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32"
+        },
+        {
+          "name": "authorityEpoch",
+          "type": "uint64"
+        },
+        {
+          "name": "nonce",
+          "type": "uint256"
+        },
+        {
+          "name": "validAfter",
+          "type": "uint48"
+        },
+        {
+          "name": "validBefore",
+          "type": "uint48"
+        }
+      ]
+    },
+    "HoldingRequest": {
+      "description": "Typed holding request. 14 static words; calldata length is 4 + 448 = 452 bytes. Fields encode, hash, and appear in calldata in the order listed in fields.",
+      "fields": [
+        {
+          "name": "domain",
+          "type": "bytes32",
+          "meaning": "MUST equal domain.keccak256"
+        },
+        {
+          "name": "operationId",
+          "type": "bytes32",
+          "meaning": "MUST equal hashes.operationId over this request with operationId zeroed"
+        },
+        {
+          "name": "operation",
+          "type": "uint8",
+          "enum": "HoldingKind"
+        },
+        {
+          "name": "account",
+          "type": "address",
+          "meaning": "credited by ISSUE, debited by REDEEM, emptied by REKEY; MUST NOT be zero"
+        },
+        {
+          "name": "counterparty",
+          "type": "address",
+          "meaning": "credited by REKEY; zero for ISSUE and REDEEM"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "meaning": "MUST be nonzero; ISSUE and REDEEM: the exact amount; REKEY: the least amount moved, the whole balance moves"
+        },
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "meaning": "MUST equal the current dependencyState().dependencyRoot"
+        },
+        {
+          "name": "dependencyEpoch",
+          "type": "uint64",
+          "meaning": "MUST equal the current dependencyState().dependencyEpoch"
+        },
+        {
+          "name": "referenceCommitment",
+          "type": "bytes32",
+          "meaning": "commitment to the off-chain instruction; MUST NOT be zero; not a claim that it is true"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32",
+          "meaning": "issuer authority whose current account MUST be the caller"
+        },
+        {
+          "name": "authorityEpoch",
+          "type": "uint64",
+          "meaning": "MUST equal the issuer authority's current epoch"
+        },
+        {
+          "name": "nonce",
+          "type": "uint256",
+          "meaning": "consumed once under the issuer register"
+        },
+        {
+          "name": "validAfter",
+          "type": "uint48"
+        },
+        {
+          "name": "validBefore",
+          "type": "uint48"
+        }
+      ]
+    },
+    "Receipt": {
+      "description": "Stored and returned by receipt(commandId). Every field except receiptHash is a receipt hash preimage input in this order, prefixed by the domain constant.",
+      "fields": [
+        {
+          "name": "receiptKind",
+          "type": "uint8",
+          "enum": "ReceiptKind"
+        },
+        {
+          "name": "commandId",
+          "type": "bytes32",
+          "meaning": "actionId or reversalId"
+        },
+        {
+          "name": "commandKind",
+          "type": "uint8",
+          "meaning": "ActionKind value (0 to 5) when receiptKind is ACTION; ReversalKind value (0 to 2) when receiptKind is REVERSAL; any other combination is invalid"
+        },
+        {
+          "name": "parentCommandId",
+          "type": "bytes32",
+          "meaning": "zero for ACTION receipts; the reversed actionId for REVERSAL receipts"
+        },
+        {
+          "name": "subject",
+          "type": "address"
+        },
+        {
+          "name": "source",
+          "type": "address",
+          "meaning": "ACTION: request.source; REVERSAL of SEIZE: the custodian; other reversals: the subject"
+        },
+        {
+          "name": "destination",
+          "type": "address",
+          "meaning": "ACTION: effective destination (custodian for SEIZE); RELEASE: the effective destination (the request's destination when nonzero, otherwise the declared prior holder); UNFREEZE and UNRESTRICT: the subject"
+        },
+        {
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "name": "caseId",
+          "type": "bytes32"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32"
+        },
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "meaning": "the root the command was validated against"
+        },
+        {
+          "name": "provenanceCommitment",
+          "type": "bytes32"
+        },
+        {
+          "name": "assessmentEvidence",
+          "type": "bytes32",
+          "meaning": "profile-defined commitment to the bound dependency responses consumed by the assessment; the profile MUST document its preimage"
+        },
+        {
+          "name": "preState",
+          "type": "bytes32",
+          "meaning": "profile-defined observation commitment taken immediately before the state effect; the profile MUST document its preimage"
+        },
+        {
+          "name": "postState",
+          "type": "bytes32",
+          "meaning": "profile-defined observation commitment taken immediately after the state effect"
+        },
+        {
+          "name": "externalCommitment",
+          "type": "bytes32",
+          "meaning": "LIQUIDATE: keccak256(abi.encode(settlementCommitment, proceedsCommitment)); RECOVER: entitlementCommitment; every other action and every reversal: zero"
+        },
+        {
+          "name": "receiptHash",
+          "type": "bytes32",
+          "meaning": "hashes.receiptHash over the preceding fields"
+        }
+      ]
+    },
+    "HoldingReceipt": {
+      "description": "Carried by HoldingOperationApplied in this order; not returned by receipt(commandId). The receipt hash preimage is the domain and tags.HOLDING_RECEIPT followed by the first ten fields; the next six are the inputs of stateCommitment.",
+      "fields": [
+        {
+          "name": "operationId",
+          "type": "bytes32"
+        },
+        {
+          "name": "operation",
+          "type": "uint8",
+          "enum": "HoldingKind"
+        },
+        {
+          "name": "account",
+          "type": "address"
+        },
+        {
+          "name": "counterparty",
+          "type": "address"
+        },
+        {
+          "name": "amount",
+          "type": "uint256",
+          "meaning": "the amount moved; for REKEY the balance of account at execution"
+        },
+        {
+          "name": "referenceCommitment",
+          "type": "bytes32"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32"
+        },
+        {
+          "name": "dependencyRoot",
+          "type": "bytes32",
+          "meaning": "the root the operation was validated against"
+        },
+        {
+          "name": "assessmentEvidence",
+          "type": "bytes32",
+          "meaning": "profile-defined; zero for REDEEM"
+        },
+        {
+          "name": "stateCommitment",
+          "type": "bytes32",
+          "meaning": "hashes.stateCommitment"
+        },
+        {
+          "name": "accountBalanceBefore",
+          "type": "uint256",
+          "meaning": "input of stateCommitment"
+        },
+        {
+          "name": "accountBalanceAfter",
+          "type": "uint256",
+          "meaning": "input of stateCommitment"
+        },
+        {
+          "name": "counterpartyBalanceBefore",
+          "type": "uint256",
+          "meaning": "input of stateCommitment; zero when counterparty is zero"
+        },
+        {
+          "name": "counterpartyBalanceAfter",
+          "type": "uint256",
+          "meaning": "input of stateCommitment; zero when counterparty is zero"
+        },
+        {
+          "name": "totalSupplyBefore",
+          "type": "uint256",
+          "meaning": "input of stateCommitment"
+        },
+        {
+          "name": "totalSupplyAfter",
+          "type": "uint256",
+          "meaning": "input of stateCommitment"
+        },
+        {
+          "name": "receiptHash",
+          "type": "bytes32",
+          "meaning": "hashes.holdingReceiptHash"
+        }
+      ]
+    },
+    "ActionRecord": {
+      "description": "Returned by actionRecord(actionId). Implementation record; not a hash preimage.",
+      "fields": [
+        {
+          "name": "action",
+          "type": "uint8",
+          "enum": "ActionKind"
+        },
+        {
+          "name": "lifecycle",
+          "type": "uint8",
+          "enum": "Lifecycle"
+        },
+        {
+          "name": "subject",
+          "type": "address"
+        },
+        {
+          "name": "source",
+          "type": "address"
+        },
+        {
+          "name": "destination",
+          "type": "address"
+        },
+        {
+          "name": "custodian",
+          "type": "address"
+        },
+        {
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "name": "priorAmount",
+          "type": "uint256",
+          "meaning": "FREEZE: this case’s absolute target before this action, or zero for a new case"
+        },
+        {
+          "name": "priorFlag",
+          "type": "bool",
+          "meaning": "RESTRICT: this case’s prior restriction flag"
+        },
+        {
+          "name": "caseId",
+          "type": "bytes32"
+        },
+        {
+          "name": "authorityRef",
+          "type": "bytes32"
+        },
+        {
+          "name": "authorityEpoch",
+          "type": "uint64"
+        },
+        {
+          "name": "dependencyEpoch",
+          "type": "uint64"
+        },
+        {
+          "name": "commandHash",
+          "type": "bytes32",
+          "meaning": "hashes.commandHash of the completed request"
+        },
+        {
+          "name": "evidenceHash",
+          "type": "bytes32",
+          "meaning": "equals Receipt.assessmentEvidence"
+        },
+        {
+          "name": "receiptHash",
+          "type": "bytes32"
+        }
+      ]
+    },
+    "CaseRecord": {
+      "description": "Returned by caseRecord(caseId).",
+      "fields": [
+        {
+          "name": "phase",
+          "type": "uint8",
+          "enum": "CasePhase"
+        },
+        {
+          "name": "family",
+          "type": "uint8",
+          "enum": "CaseFamily"
+        },
+        {
+          "name": "headActionId",
+          "type": "bytes32",
+          "meaning": "the case's currently live effect head (overlay families) or active custody action (CUSTODY); zero when TERMINAL or NONE"
+        },
+        {
+          "name": "generation",
+          "type": "uint64",
+          "meaning": "monotonic per-case effect generation"
+        }
+      ]
+    },
+    "ProfileDescriptor": {
+      "description": "Returned by trustProfile(). A declaration about the endpoint, not proof of conformance.",
+      "fields": [
+        {
+          "name": "profileId",
+          "type": "bytes32",
+          "meaning": "one of profiles.*.profileId"
+        },
+        {
+          "name": "profileKind",
+          "type": "uint8",
+          "enum": "ProfileKind"
+        },
+        {
+          "name": "standardVersion",
+          "type": "uint8",
+          "meaning": "MUST equal domain.standardVersion"
+        },
+        {
+          "name": "actionMask",
+          "type": "uint256",
+          "meaning": "bit i set only when ActionKind i is implemented with the complete semantics; a Full profile reports 0x3f"
+        },
+        {
+          "name": "reversalMask",
+          "type": "uint256",
+          "meaning": "bit i set only when ReversalKind i is implemented; a Full profile reports 0x07"
+        },
+        {
+          "name": "underlyingToken",
+          "type": "address",
+          "meaning": "zero for a native endpoint; the wrapped or adapted token for a profile endpoint"
+        },
+        {
+          "name": "manifestHash",
+          "type": "bytes32",
+          "meaning": "profile-defined commitment to the endpoint's topology and evidence version"
+        },
+        {
+          "name": "full",
+          "type": "bool",
+          "meaning": "A Full profile MUST compute true from all live conformance conditions and MUST NOT store a stale success bit; a Partial or Unsupported profile MUST return false"
+        },
+        {
+          "name": "proxySupported",
+          "type": "bool"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "encoding": {
+      "rule": "abi.encode of the listed items in order; a struct encodes as the static tuple of its fields in the order listed in its fields array; every item occupies one 32-byte word (addresses and narrow integers are left-padded with zero bytes; enums are their uint8 value)",
+      "canonicality": "The preimage is the canonical ABI encoding. The typed command functions are executeRegulatoryAction and executeRegulatoryReversal and, on an endpoint that implements IERCTrustNativeRoute, executeERC7943Action and executeERC7943Reversal. On an endpoint that implements IERCTrustHolding, executeHoldingOperation is the typed holding function, and every rule of this subsection that names a typed command function applies to it as well. A request to a typed command function is in canonical form when its calldata is the function selector followed by the canonical encoding of the declared static tuple (exact length, no dirty high bits in narrow integer or address words, enum values inside the declared range) and the call carries zero value. A typed command function MUST reject every request that is not in canonical form, so the canonical encoding and the received calldata bytes coincide for every accepted command. That rejection is a full-state stutter as defined in interface.eventOrder, consumes nothing, and in addition makes no external call (a message call to an account other than the endpoint; for a proxy-fronted endpoint, the DELEGATECALL by which the proxy runs its implementation is not an external call). This kernel specifies neither the revert data of that rejection nor which defect is detected first when a request has several; the revert data can be empty, one of the errors defined here, or any other data, so a caller cannot rely on it to identify the defect. A reentrant call is a call to a typed command function made while an earlier call to the same endpoint has not yet returned; an endpoint MAY reject a reentrant call before any other check, with any revert data, and that rejection is also a full-state stutter. Where a rule of this kernel that names an error or a reason, including the validation order, governs a call to a typed command function, it applies only when the request is in canonical form and the call is not rejected as a reentrant call, and an error returned by either rejection carries none of the meanings given to it here. deriveActionId, deriveReversalId, and deriveHoldingOperationId MUST return hashes.actionId, hashes.reversalId, and hashes.operationId of the request when they are called with zero value and their calldata is their selector followed by the canonical encoding of the declared static tuple; their result for any other call is not specified, and an identifier they return does not relax the canonical-form requirement, because a typed command function rejects a request that is not in canonical form whatever its identifier field holds.",
+      "endpoint": "endpoint(address) is the address of the conformance endpoint that executes the command: the token for the native profile, the adapter for a profile endpoint. It is the address a caller invokes, so for a proxy-fronted endpoint it is the proxy address, never the implementation address. In Solidity it is address(this) of the executing contract.",
+      "chainId": "chainId(uint256) is the EIP-155 chain identifier of the chain the endpoint is deployed on (block.chainid in Solidity).",
+      "signatures": "A canonical function signature is the function name followed by the parenthesized comma-separated canonical parameter types with no spaces. A struct parameter is written as the parenthesized comma-separated list of its field types in fields order; enum fields are uint8. Return types, parameter names, and mutability do not participate. The selector is the first four bytes of keccak256 of the signature."
+    },
+    "actionId": {
+      "preimage": [
+        "domain",
+        "endpoint(address)",
+        "chainId(uint256)",
+        "ActionRequest with actionId = bytes32(0)"
+      ],
+      "rule": "keccak256 of the preimage. The request's actionId field MUST equal this value."
+    },
+    "commandHash": {
+      "preimage": [
+        "domain",
+        "endpoint(address)",
+        "chainId(uint256)",
+        "ActionRequest (completed, actionId filled)"
+      ],
+      "rule": "keccak256. Used as the command digest passed to bound dependencies and stored in ActionRecord.commandHash."
+    },
+    "reversalId": {
+      "preimage": [
+        "domain",
+        "endpoint(address)",
+        "chainId(uint256)",
+        "ReversalRequest with reversalId = bytes32(0)"
+      ],
+      "rule": "keccak256. The request's reversalId field MUST equal this value."
+    },
+    "reversalHash": {
+      "preimage": [
+        "domain",
+        "endpoint(address)",
+        "chainId(uint256)",
+        "ReversalRequest (completed, reversalId filled)"
+      ],
+      "rule": "keccak256. Command digest of the reversal."
+    },
+    "bindingHash": {
+      "profile": "native-full",
+      "preimage": [
+        "domain",
+        "kind(uint8 BindingKind)",
+        "dependency(address)",
+        "runtimeCodeId(bytes32)",
+        "configurationDigest(bytes32)",
+        "schema(bytes32)",
+        "judgesHolders(bool)",
+        "epoch(uint64)"
+      ],
+      "rule": "keccak256. Per-dependency binding of the native profile. Other profiles define their own per-dependency binding but MUST feed the dependency root the same way. The epoch in this preimage is the binding's own version counter for its kind: 1 at the first bind and one more at every rebind of that kind. It is distinct from the endpoint's dependencyEpoch, which starts at 1 and advances by exactly one on a rebind of any kind; commands carry only the root and the endpoint epoch, never a per-kind epoch. judgesHolders is true only for an IDENTITY binding whose dependency returned tags.HOLDER_JUDGMENT from judgesHolders() as a 32-byte return when bound; it is false for every other binding."
+    },
+    "dependencyRoot": {
+      "preimage": [
+        "domain",
+        "tags.DEPENDENCY_ROOT",
+        "policyBinding(bytes32)",
+        "identityBinding(bytes32)",
+        "settlementBinding(bytes32)",
+        "entitlementBinding(bytes32)"
+      ],
+      "rule": "keccak256. Ordered by BindingKind. A profile without a given dependency kind uses bytes32(0) in that slot and MUST say so in its manifest. Every rebind of any kind changes the root and increments dependencyEpoch by exactly one."
+    },
+    "receiptHash": {
+      "preimage": [
+        "domain",
+        "receiptKind(uint8)",
+        "commandId",
+        "commandKind(uint8)",
+        "parentCommandId",
+        "subject",
+        "source",
+        "destination",
+        "amount",
+        "caseId",
+        "authorityRef",
+        "dependencyRoot",
+        "provenanceCommitment",
+        "assessmentEvidence",
+        "preState",
+        "postState",
+        "externalCommitment"
+      ],
+      "rule": "keccak256 of 17 words. The value MUST equal the execute return value, the stored Receipt.receiptHash, and the receiptHash argument of the final applied event. Field sourcing: for an action receipt, commandKind is the ActionKind value, parentCommandId is zero, subject, source, destination, amount, caseId, authorityRef, dependencyRoot, and provenanceCommitment are copied from the request, and externalCommitment is keccak256(abi.encode(settlementCommitment, proceedsCommitment)) for LIQUIDATE, the entitlementCommitment for RECOVER, and zero otherwise. For a reversal receipt, commandKind is the ReversalKind value, parentCommandId is the reversed actionId, subject, amount, and caseId are those of the reversed action's record, authorityRef and provenanceCommitment are those of the reversal request, dependencyRoot is the root the reversal was validated against, source and destination are both the subject for UNFREEZE and UNRESTRICT and the custodian and the effective destination for RELEASE (the request's destination when nonzero, otherwise the declared prior holder), and externalCommitment is zero. assessmentEvidence, preState, and postState are profile-defined commitments documented with the profile's runtime identity."
+    },
+    "nonceKey": {
+      "preimage": [
+        "domain",
+        "authorityRef",
+        "authorityEpoch(uint64)",
+        "nonce(uint256)"
+      ],
+      "rule": "keccak256. Reported in TrustReplay when a nonce is reused."
+    },
+    "operationId": {
+      "preimage": [
+        "domain",
+        "tags.HOLDING_OPERATION",
+        "endpoint(address)",
+        "chainId(uint256)",
+        "HoldingRequest with operationId = bytes32(0)"
+      ],
+      "rule": "keccak256 of the preimage. The request's operationId field MUST equal this value. The tag separates it from every command identifier, whatever the length of the requests."
+    },
+    "holdingHash": {
+      "preimage": [
+        "domain",
+        "tags.HOLDING_OPERATION",
+        "endpoint(address)",
+        "chainId(uint256)",
+        "HoldingRequest (completed, operationId filled)"
+      ],
+      "rule": "keccak256. Digest passed to bound dependencies for a holding operation."
+    },
+    "holdingNonceKey": {
+      "preimage": [
+        "domain",
+        "tags.HOLDING_NONCE",
+        "authorityRef",
+        "authorityEpoch(uint64)",
+        "nonce(uint256)"
+      ],
+      "rule": "keccak256. Reported in TrustReplay when a holding nonce is reused under the same issuer authority epoch. Holding nonces and command nonces are kept apart."
+    },
+    "stateCommitment": {
+      "preimage": [
+        "domain",
+        "accountBalanceBefore(uint256)",
+        "accountBalanceAfter(uint256)",
+        "counterpartyBalanceBefore(uint256)",
+        "counterpartyBalanceAfter(uint256)",
+        "totalSupplyBefore(uint256)",
+        "totalSupplyAfter(uint256)"
+      ],
+      "rule": "keccak256; both counterparty balances are zero when counterparty is zero; every input is carried by HoldingOperationApplied"
+    },
+    "holdingReceiptHash": {
+      "preimage": [
+        "domain",
+        "tags.HOLDING_RECEIPT",
+        "operationId",
+        "operation(uint8)",
+        "account",
+        "counterparty",
+        "amount",
+        "referenceCommitment",
+        "authorityRef",
+        "dependencyRoot",
+        "assessmentEvidence",
+        "stateCommitment"
+      ],
+      "rule": "keccak256 of 12 words; MUST equal the execute return value, holdingReceiptHash(operationId), and the receiptHash argument of HoldingOperationApplied"
+    }
+  },
+  "interface": {
+    "name": "IERCTrustKernel",
+    "erc165": {
+      "interfaceId": "0xebfbf04b",
+      "rule": "XOR of the selectors of every function listed below. The inherited supportsInterface(bytes4) selector is excluded. A conforming endpoint MUST return true for this identifier and false for 0xffffffff. The profile interfaces (IERCTrustNativeRoute, ITrustBoundDependency, ITrustHolderJudgment, IERCTrustHolding) are identified by the same rule applied to their own function lists; their identifiers are never part of the kernel identifier."
+    },
+    "functions": [
+      {
+        "name": "executeRegulatoryAction",
+        "inputs": [
+          {
+            "name": "request",
+            "struct": "ActionRequest"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "receiptHash",
+            "type": "bytes32"
+          }
+        ],
+        "mutability": "nonpayable"
+      },
+      {
+        "name": "executeRegulatoryReversal",
+        "inputs": [
+          {
+            "name": "request",
+            "struct": "ReversalRequest"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "receiptHash",
+            "type": "bytes32"
+          }
+        ],
+        "mutability": "nonpayable"
+      },
+      {
+        "name": "deriveActionId",
+        "inputs": [
+          {
+            "name": "request",
+            "struct": "ActionRequest"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "actionId",
+            "type": "bytes32"
+          }
+        ],
+        "mutability": "view"
+      },
+      {
+        "name": "deriveReversalId",
+        "inputs": [
+          {
+            "name": "request",
+            "struct": "ReversalRequest"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "reversalId",
+            "type": "bytes32"
+          }
+        ],
+        "mutability": "view"
+      },
+      {
+        "name": "actionRecord",
+        "inputs": [
+          {
+            "name": "actionId",
+            "type": "bytes32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "record",
+            "struct": "ActionRecord"
+          }
+        ],
+        "mutability": "view"
+      },
+      {
+        "name": "receipt",
+        "inputs": [
+          {
+            "name": "commandId",
+            "type": "bytes32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "record",
+            "struct": "Receipt"
+          }
+        ],
+        "mutability": "view"
+      },
+      {
+        "name": "caseRecord",
+        "inputs": [
+          {
+            "name": "caseId",
+            "type": "bytes32"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "record",
+            "struct": "CaseRecord"
+          }
+        ],
+        "mutability": "view"
+      },
+      {
+        "name": "dependencyState",
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "dependencyRoot",
+            "type": "bytes32"
+          },
+          {
+            "name": "dependencyEpoch",
+            "type": "uint64"
+          }
+        ],
+        "mutability": "view"
+      },
+      {
+        "name": "trustProfile",
+        "inputs": [],
+        "outputs": [
+          {
+            "name": "descriptor",
+            "struct": "ProfileDescriptor"
+          }
+        ],
+        "mutability": "view"
+      }
+    ],
+    "events": [
+      {
+        "name": "RegulatoryActionApplied",
+        "inputs": [
+          {
+            "name": "actionId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "action",
+            "type": "uint8",
+            "indexed": true
+          },
+          {
+            "name": "caseId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "receiptHash",
+            "type": "bytes32",
+            "indexed": false
+          }
+        ]
+      },
+      {
+        "name": "RegulatoryReversalApplied",
+        "inputs": [
+          {
+            "name": "reversalId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "reversal",
+            "type": "uint8",
+            "indexed": true
+          },
+          {
+            "name": "actionId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "receiptHash",
+            "type": "bytes32",
+            "indexed": false
+          }
+        ]
+      },
+      {
+        "name": "TrustDependencyChanged",
+        "inputs": [
+          {
+            "name": "kind",
+            "type": "uint8",
+            "indexed": true
+          },
+          {
+            "name": "previousBinding",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "currentBinding",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "dependencyRoot",
+            "type": "bytes32",
+            "indexed": false
+          },
+          {
+            "name": "dependencyEpoch",
+            "type": "uint64",
+            "indexed": false
+          }
+        ]
+      },
+      {
+        "name": "TrustAuthorityChanged",
+        "inputs": [
+          {
+            "name": "authorityRef",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "name": "account",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "name": "epoch",
+            "type": "uint64",
+            "indexed": false
+          },
+          {
+            "name": "active",
+            "type": "bool",
+            "indexed": false
+          }
+        ]
+      }
+    ],
+    "errors": [
+      {
+        "name": "TrustRejected",
+        "inputs": [
+          {
+            "name": "commandId",
+            "type": "bytes32"
+          },
+          {
+            "name": "reason",
+            "type": "uint16"
+          }
+        ],
+        "meaning": "a completed assessment denied the command; reason in class 100"
+      },
+      {
+        "name": "TrustOperationalFailure",
+        "inputs": [
+          {
+            "name": "commandId",
+            "type": "bytes32"
+          },
+          {
+            "name": "reason",
+            "type": "uint16"
+          },
+          {
+            "name": "dependencyRef",
+            "type": "bytes32"
+          }
+        ],
+        "meaning": "a required dependency or upstream call was unavailable, malformed, stale, or inconsistent; reason in class 200, 300, or 400"
+      },
+      {
+        "name": "TrustUnauthorized",
+        "inputs": [
+          {
+            "name": "caller",
+            "type": "address"
+          },
+          {
+            "name": "authorityRef",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "name": "TrustReplay",
+        "inputs": [
+          {
+            "name": "key",
+            "type": "bytes32"
+          }
+        ],
+        "meaning": "key is the commandId, the nonceKey, a holding operationId, or a holdingNonceKey that was already consumed"
+      },
+      {
+        "name": "TrustInvalidCommand",
+        "inputs": [
+          {
+            "name": "commandId",
+            "type": "bytes32"
+          },
+          {
+            "name": "reason",
+            "type": "uint16"
+          }
+        ],
+        "meaning": "domain, identifier, time, epoch, binding, shape, case, or reversal precondition failed; reason in class 1"
+      },
+      {
+        "name": "TrustTerminal",
+        "inputs": [
+          {
+            "name": "caseId",
+            "type": "bytes32"
+          }
+        ],
+        "meaning": "the case is TERMINAL; no action or reversal is accepted"
+      }
+    ],
+    "eventOrder": "Required ERC-20 and ERC-7943 effect events precede the applied event. The applied event is the final log the endpoint emits for the command. For a holding operation, the ERC-20 Transfer event and, for a REKEY on an endpoint that implements ERC-7943, the ForcedTransfer event precede HoldingOperationApplied, which is the final log of the operation. A reverted command leaves no persistent log. Every revert this kernel defines, including a validation failure, TrustTerminal, TrustReplay, TrustRejected, TrustOperationalFailure, the rejection of a request that is not in canonical form, and the rejection of a reentrant call to a typed command function, is a full-state stutter: the call leaves every observable state of the endpoint (balances, total supply, allowances, frozen targets, restriction flags, cases, action records, receipts, holding receipt hashes, replay keys, nonces, holding nonces, authorities, issuer authorities, bindings) exactly as it was before the call and emits no log."
+  },
+  "profileInterfaces": {
+    "IERCTrustNativeRoute": {
+      "description": "Native profile only. Same-transaction exact-use route for the sensitive ERC-7943 selectors. Not part of the kernel interface identifier.",
+      "functions": [
+        {
+          "name": "executeERC7943Action",
+          "inputs": [
+            {
+              "name": "request",
+              "struct": "ActionRequest"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "nonpayable"
+        },
+        {
+          "name": "executeERC7943Reversal",
+          "inputs": [
+            {
+              "name": "request",
+              "struct": "ReversalRequest"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "nonpayable"
+        }
+      ],
+      "errors": [
+        {
+          "name": "TrustRouteMismatch",
+          "inputs": [
+            {
+              "name": "routeKey",
+              "type": "bytes32"
+            }
+          ]
+        }
+      ],
+      "interfaceId": "0x6e88c14c"
+    },
+    "ITrustBoundDependency": {
+      "description": "Native profile dependency boundary. Read-only. The endpoint MUST classify a revert, a return of any length other than 128 bytes, an outcome word above 2, a command echo mismatch, or a binding echo mismatch as OPERATIONAL_FAILURE.",
+      "functions": [
+        {
+          "name": "configurationDigest",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "digest",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "view"
+        },
+        {
+          "name": "assess",
+          "inputs": [
+            {
+              "name": "commandHash",
+              "type": "bytes32"
+            },
+            {
+              "name": "operation",
+              "type": "uint8"
+            },
+            {
+              "name": "subject",
+              "type": "address"
+            },
+            {
+              "name": "destination",
+              "type": "address"
+            },
+            {
+              "name": "amount",
+              "type": "uint256"
+            },
+            {
+              "name": "bindingHash",
+              "type": "bytes32"
+            },
+            {
+              "name": "bindingEpoch",
+              "type": "uint64"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "outcome",
+              "type": "uint8"
+            },
+            {
+              "name": "commandEcho",
+              "type": "bytes32"
+            },
+            {
+              "name": "bindingEcho",
+              "type": "bytes32"
+            },
+            {
+              "name": "evidenceHash",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "view"
+        }
+      ],
+      "operationEncoding": "operation is the ActionKind value for actions, 0x80 | ReversalKind for reversals, and 0x40 | HoldingKind for holding operations (ISSUE 0x40, REDEEM 0x41, REKEY 0x42)",
+      "failureCodes": "200 when the bound runtime code has changed, 201 when the configuration digest has changed, 202 when the call reverts, returns a length other than 128 bytes, or returns an outcome word above 2, 203 when the command echo or the binding echo mismatches, 204 when the dependency itself reports OPERATIONAL_FAILURE",
+      "interfaceId": "0xb2306fd2",
+      "holderJudgment": "For RELEASE and REKEY, an IDENTITY binding MUST NOT return APPLICABLE unless destination may hold the tokens and is held by the same holder as subject; a dependency that returns HOLDER_JUDGMENT_TAG from judgesHolders() MUST keep judging an account that a REKEY replaced as an account of the holder it belonged to; an endpoint rejects a nonzero RELEASE destination and every REKEY with reason 6 unless its IDENTITY dependency judges holders (read once at bind); a proxy dependency commits its judgesHolders answer in its configuration digest"
+    },
+    "ITrustHolderJudgment": {
+      "description": "Optional for a bound IDENTITY dependency that judges holders; read once when the dependency is bound, with the consultation gas and an exact 32-byte return; not part of ITrustBoundDependency. Read-only.",
+      "interfaceId": "0x2202353c",
+      "functions": [
+        {
+          "name": "judgesHolders",
+          "inputs": [],
+          "outputs": [
+            {
+              "name": "tag",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "view"
+        }
+      ]
+    },
+    "IERCTrustHolding": {
+      "description": "Optional extension for typed holding operations; any profile; not part of the kernel interface identifier. It defines no error of its own and uses the kernel errors.",
+      "interfaceId": "0x4d3937e7",
+      "functions": [
+        {
+          "name": "executeHoldingOperation",
+          "inputs": [
+            {
+              "name": "request",
+              "struct": "HoldingRequest"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "nonpayable"
+        },
+        {
+          "name": "deriveHoldingOperationId",
+          "inputs": [
+            {
+              "name": "request",
+              "struct": "HoldingRequest"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "operationId",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "view"
+        },
+        {
+          "name": "holdingReceiptHash",
+          "inputs": [
+            {
+              "name": "operationId",
+              "type": "bytes32"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "receiptHash",
+              "type": "bytes32"
+            }
+          ],
+          "mutability": "view"
+        }
+      ],
+      "events": [
+        {
+          "name": "HoldingOperationApplied",
+          "inputs": [
+            {
+              "name": "operationId",
+              "type": "bytes32",
+              "indexed": true
+            },
+            {
+              "name": "operation",
+              "type": "uint8",
+              "indexed": true
+            },
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true
+            },
+            {
+              "name": "counterparty",
+              "type": "address",
+              "indexed": false
+            },
+            {
+              "name": "amount",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "referenceCommitment",
+              "type": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "dependencyRoot",
+              "type": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "assessmentEvidence",
+              "type": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "stateCommitment",
+              "type": "bytes32",
+              "indexed": false
+            },
+            {
+              "name": "accountBalanceBefore",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "accountBalanceAfter",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "counterpartyBalanceBefore",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "counterpartyBalanceAfter",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "totalSupplyBefore",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "totalSupplyAfter",
+              "type": "uint256",
+              "indexed": false
+            },
+            {
+              "name": "receiptHash",
+              "type": "bytes32",
+              "indexed": false
+            }
+          ]
+        },
+        {
+          "name": "TrustIssuerAuthorityChanged",
+          "inputs": [
+            {
+              "name": "authorityRef",
+              "type": "bytes32",
+              "indexed": true
+            },
+            {
+              "name": "account",
+              "type": "address",
+              "indexed": true
+            },
+            {
+              "name": "epoch",
+              "type": "uint64",
+              "indexed": false
+            },
+            {
+              "name": "active",
+              "type": "bool",
+              "indexed": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "shapeRules": {
+    "common": [
+      "domain == domain.keccak256 (reason 1)",
+      "actionId or reversalId == the derived identifier (reason 2)",
+      "validAfter <= block.timestamp <= validBefore and validBefore != 0 (reason 3)",
+      "authorityEpoch == current authority epoch (reason 4)",
+      "dependencyRoot == current root and dependencyEpoch == current epoch (reason 5)",
+      "provenanceCommitment != 0, for action requests subject != 0 and caseId != 0, and for UNFREEZE and UNRESTRICT destination == 0 (reason 6)"
+    ],
+    "order": "for a request in canonical form, an endpoint validates in this order and reports the first failure: 1 domain (reason 1); 2 identifier (reason 2); 3 command identifier not already applied (TrustReplay); 4 validity window (reason 3); 5 authority epoch (reason 4), then the registered account (TrustUnauthorized); 6 dependency root and epoch (reason 5); 7 nonce tuple not already consumed (TrustReplay); 8 the common rule on provenanceCommitment, subject, and caseId, and, for UNFREEZE and UNRESTRICT, destination == 0 (reason 6); 9 a TERMINAL case, which for a reversal is the case of the referenced action (TrustTerminal); 10 for an action, the per-action field rules and the state-dependent rules (reasons 6, 8, 9, 10, 12, 13, 16, 17) in implementation-defined order; for a reversal, the lifecycle of the referenced action (reason 11), then the pairing (reason 7), then the current effect, which is the affected case's live head or, for RELEASE, the case's active custody (reason 11; reason 8 when the custody record does not match), then the case authority for UNFREEZE and UNRESTRICT (reason 17), then, for a RELEASE with a nonzero destination, the destination rule (reason 6); 11 a restriction of the route that carries the request, such as the reason 6 and reason 7 rejections of the exact-use ERC-7943 route; a replayed or stale command is therefore reported before any state-dependent rule; assessment of the bound dependencies follows these checks, except that the reason 8 checks of the unencumbered balance of a source and of a custody record that an action consumes may follow assessment; a request that is not in canonical form and a reentrant call rejected under hashes.encoding.canonicality are outside this order, whatever their revert data",
+    "FREEZE": {
+      "source": "== subject",
+      "destination": "== 0",
+      "custodian": "== 0",
+      "amount": "greater than the current target of this case, or greater than zero for a new case (reason 12), with the resulting aggregate target representable as a uint256 (reason 16)",
+      "settlementCommitment": "== 0",
+      "proceedsCommitment": "== 0",
+      "entitlementCommitment": "== 0"
+    },
+    "RESTRICT": {
+      "source": "== subject",
+      "destination": "== 0",
+      "custodian": "== 0",
+      "amount": "== 0",
+      "settlementCommitment": "== 0",
+      "proceedsCommitment": "== 0",
+      "entitlementCommitment": "== 0",
+      "state": "a fresh case may add a restriction even if another case already restricts the subject (CT-5). For its own open case an unrelated subject is reason 10 (CT-7), another authority reference is reason 17, and a repeated restriction under the case authority is reason 13 (CT-6)."
+    },
+    "SEIZE": {
+      "source": "== subject",
+      "custodian": "!= 0",
+      "destination": "== custodian",
+      "amount": "> 0 and available without consuming custody backing of another case (reason 8 when custody backing would be consumed)",
+      "settlementCommitment": "== 0",
+      "proceedsCommitment": "== 0",
+      "entitlementCommitment": "== 0"
+    },
+    "CONFISCATE": {
+      "source": "!= 0",
+      "destination": "!= 0 and != source",
+      "custodian": "== 0",
+      "amount": "> 0; on the direct path the amount MUST be available without consuming custody backing of another case (reason 8 when custody backing would be consumed)",
+      "path": "direct when the case has no active custody (then source == subject); custody disposition when the case has active custody (then source == custodian, subject == declared prior holder, amount == encumbered amount)",
+      "settlementCommitment": "== 0",
+      "proceedsCommitment": "== 0",
+      "entitlementCommitment": "== 0"
+    },
+    "LIQUIDATE": {
+      "same": "CONFISCATE",
+      "settlementCommitment": "!= 0",
+      "proceedsCommitment": "!= 0",
+      "entitlementCommitment": "== 0"
+    },
+    "RECOVER": {
+      "same": "CONFISCATE",
+      "settlementCommitment": "== 0",
+      "proceedsCommitment": "== 0",
+      "entitlementCommitment": "!= 0 (reason 6 when zero, as a field rule) and not previously consumed (reason 9)"
+    },
+    "reversal": {
+      "pairing": "UNFREEZE only for an applied FREEZE, RELEASE only for an applied SEIZE, UNRESTRICT only for an applied RESTRICT (reason 7)",
+      "currentEffect": "the referenced action MUST be the current head of its own case, or the active SEIZE in that case for RELEASE (reason 11; reason 8 when the custody record does not match)",
+      "provenanceCommitment": "!= 0",
+      "destination": "UNFREEZE and UNRESTRICT: == 0 (reason 6, with the common rule); RELEASE: == 0, or nonzero, different from the custodian and from the declared prior holder of the case's custody record, and admitted only when the IDENTITY binding judges holders (reason 6, after the current effect)",
+      "authorityRef": "UNFREEZE and UNRESTRICT MUST use the authority reference of the affected case (reason 17)"
+    },
+    "reasonBinding": {
+      "1": "domain mismatch",
+      "2": "identifier mismatch",
+      "3": "validity window",
+      "4": "authority epoch mismatch",
+      "5": "dependency root or epoch mismatch",
+      "6": "any per-action field rule below that is not given its own code, and an action that the route carrying the request does not carry (RESTRICT on the exact-use ERC-7943 route), a nonzero destination on UNFREEZE or UNRESTRICT, a nonzero RELEASE destination equal to the custodian or to the declared prior holder, a nonzero RELEASE destination or a REKEY on an endpoint whose IDENTITY binding does not judge holders, a holding field rule, and a REKEY from or to the endpoint or a custodian",
+      "7": "reversal kind does not pair with the original action, or the route carrying the request does not carry that reversal kind (any reversal other than UNFREEZE on the exact-use ERC-7943 route)",
+      "8": "custody record missing, active when it must not be, or not matching",
+      "9": "entitlement commitment already consumed (a missing commitment is reason 6, the field rule)",
+      "10": "the identified case is open for another family or another subject; independent effects in another case can coexist",
+      "11": "referenced action is not the current head of its own case or is not backed by the active custody condition stated for RELEASE",
+      "12": "a FREEZE does not increase this case’s target",
+      "13": "no state change (second RESTRICT in its own case)",
+      "14": "holding target carries regulatory state that the operation's rule forbids",
+      "15": "holding amount above the ordinary capacity (REDEEM), beyond the uint256 supply limit (ISSUE), or above the balance at execution (REKEY)",
+      "16": "the new aggregate frozen target would exceed the maximum uint256 value",
+      "17": "an overlay amendment or reversal uses a different authority reference from the affected case"
+    },
+    "appliesTo": "common rules apply to every request in canonical form that is not rejected as a reentrant call under hashes.encoding.canonicality; a rule that names a field applies only to requests that have that field; `same: X` means the field rules of action X apply first and the entries that follow override them field by field; a holding request follows shapeRules.holding, whose common rule and order replace the command ones, and every rule there applies only to a holding request in canonical form that is not rejected as a reentrant call",
+    "holding": {
+      "common": "referenceCommitment != 0, account != 0, amount > 0 (reason 6)",
+      "ordinaryCapacity": "the balance of an account less its custody backing and its frozen target, or zero if that is negative",
+      "ISSUE": {
+        "counterparty": "== 0",
+        "state": "account not restricted (14); totalSupply + amount <= 2^256 - 1 (15)"
+      },
+      "REDEEM": {
+        "counterparty": "== 0",
+        "state": "account not restricted (14); amount <= ordinary capacity (15)"
+      },
+      "REKEY": {
+        "counterparty": "!= 0 and != account",
+        "role": "neither account nor counterparty is the endpoint or the custodian of an active custody record; IDENTITY binding judges holders (6)",
+        "state": "account not restricted, no live FREEZE or RESTRICT head, frozen target 0, custody backing 0; counterparty not restricted, no live FREEZE or RESTRICT head, frozen target 0 (14); balance of account at execution >= amount (15)",
+        "effect": "moves the whole balance at execution"
+      },
+      "order": "for a holding request in canonical form, an endpoint validates in this order and reports the first failure: 1 domain (reason 1); 2 operationId equals its derivation (reason 2); 3 operationId not already applied (TrustReplay); 4 validity window (reason 3); 5 issuer authority epoch (reason 4), then the registered issuer account (TrustUnauthorized); 6 dependency root and epoch (reason 5); 7 holding nonce tuple not already consumed (TrustReplay); 8 the field and role rules (reason 6); 9 the state rules (reason 14 or 15) in implementation-defined order; assessment of the bound dependencies follows these checks and precedes any state change, except that the reason 15 checks may follow assessment"
+    }
+  },
+  "caseTransitions": {
+    "description": "Each case is opened by its first applied command and is bound to its family. Each open FREEZE or RESTRICT case records its own head, subject and authority reference. An account’s aggregate target is the sum of the targets of its open FREEZE cases. The account is restricted while any of its RESTRICT cases is open.",
+    "families": {
+      "FREEZE": {
+        "opening": [
+          "FREEZE"
+        ],
+        "overlay": true,
+        "reversal": "UNFREEZE"
+      },
+      "RESTRICT": {
+        "opening": [
+          "RESTRICT"
+        ],
+        "overlay": true,
+        "reversal": "UNRESTRICT"
+      },
+      "CUSTODY": {
+        "opening": [
+          "SEIZE"
+        ],
+        "overlay": false,
+        "reversal": "RELEASE",
+        "dispositions": [
+          "CONFISCATE",
+          "LIQUIDATE",
+          "RECOVER"
+        ]
+      },
+      "DISPOSITION": {
+        "opening": [
+          "CONFISCATE",
+          "LIQUIDATE",
+          "RECOVER"
+        ],
+        "overlay": false,
+        "reversal": null
+      }
+    },
+    "rules": [
+      {
+        "id": "CT-1",
+        "from": "NONE",
+        "command": "FREEZE",
+        "guard": "amount is positive and the resulting aggregate target fits uint256 (reasons 12 or 16)",
+        "to": "OPEN(FREEZE)",
+        "effect": "open the case and add its target to the subject’s aggregate"
+      },
+      {
+        "id": "CT-2",
+        "from": "OPEN(FREEZE)",
+        "command": "FREEZE",
+        "guard": "same subject and authority reference, a larger case target, and a representable aggregate (reasons 10, 17, 12 or 16)",
+        "to": "OPEN(FREEZE)",
+        "effect": "push amendment and add the increase to the subject’s aggregate"
+      },
+      {
+        "id": "CT-3",
+        "from": "OPEN(FREEZE)",
+        "command": "FREEZE",
+        "guard": "subject differs from this case’s subject",
+        "to": "REJECT",
+        "reason": 10
+      },
+      {
+        "id": "CT-4",
+        "from": "OPEN(FREEZE)",
+        "command": "UNFREEZE(head)",
+        "guard": "referenced action is this case’s head (reason 11) and the authority reference matches (reason 17)",
+        "to": "OPEN(FREEZE) if the head has a parent, else TERMINAL",
+        "effect": "restore the prior case target, subtract the decrease from the subject’s aggregate, pop the head"
+      },
+      {
+        "id": "CT-5",
+        "from": "NONE",
+        "command": "RESTRICT",
+        "guard": "fresh case",
+        "to": "OPEN(RESTRICT)",
+        "effect": "open a restriction case and restrict the subject"
+      },
+      {
+        "id": "CT-6",
+        "from": "OPEN(RESTRICT)",
+        "command": "RESTRICT",
+        "guard": "same subject and authority reference in this case",
+        "to": "REJECT",
+        "reason": 13
+      },
+      {
+        "id": "CT-7",
+        "from": "OPEN(RESTRICT)",
+        "command": "RESTRICT",
+        "guard": "subject differs from this case’s subject",
+        "to": "REJECT",
+        "reason": 10
+      },
+      {
+        "id": "CT-8",
+        "from": "OPEN(RESTRICT)",
+        "command": "UNRESTRICT(head)",
+        "to": "TERMINAL",
+        "effect": "close this case; keep the subject restricted while another restriction case is open",
+        "guard": "referenced action is this case’s head (reason 11) and the authority reference matches (reason 17)"
+      },
+      {
+        "id": "CT-9",
+        "from": "NONE",
+        "command": "SEIZE",
+        "to": "OPEN(CUSTODY)",
+        "effect": "move amount from the subject to the custodian and open a custody record naming the custodian, the subject as declared prior holder, and the encumbered amount"
+      },
+      {
+        "id": "CT-10",
+        "from": "OPEN(CUSTODY)",
+        "command": "SEIZE",
+        "to": "REJECT",
+        "reason": 8
+      },
+      {
+        "id": "CT-11",
+        "from": "OPEN(CUSTODY)",
+        "command": "RELEASE",
+        "to": "TERMINAL",
+        "effect": "return encumbered amount to the effective destination, close custody",
+        "guard": "referenced SEIZE is the case's active custody (reason 11 or 8 otherwise)"
+      },
+      {
+        "id": "CT-12",
+        "from": "OPEN(CUSTODY)",
+        "command": "CONFISCATE, LIQUIDATE, or RECOVER (custody disposition)",
+        "to": "TERMINAL",
+        "effect": "consume the whole custody record",
+        "guard": "source == custodian, subject == declared prior holder, amount == encumbered amount (reason 8 otherwise)"
+      },
+      {
+        "id": "CT-13",
+        "from": "NONE",
+        "command": "CONFISCATE, LIQUIDATE, or RECOVER (direct)",
+        "to": "TERMINAL",
+        "guard": "source == subject and the case has no prior command"
+      },
+      {
+        "id": "CT-14",
+        "from": "OPEN(FREEZE) or OPEN(RESTRICT)",
+        "command": "any non-family command",
+        "to": "REJECT",
+        "reason": 10
+      },
+      {
+        "id": "CT-15",
+        "from": "TERMINAL",
+        "command": "any action or reversal",
+        "to": "REJECT",
+        "error": "TrustTerminal"
+      },
+      {
+        "id": "CT-16",
+        "from": "OPEN(CUSTODY)",
+        "command": "FREEZE or RESTRICT",
+        "to": "REJECT",
+        "reason": 10
+      }
+    ],
+    "crossCase": [
+      "A disposition or custody movement leaves each other case’s freeze amount and restriction status in force, including when the aggregate target exceeds the current balance.",
+      "Custody records are per case; several custody cases may encumber the same source, each with its own backing.",
+      "Typed holding operations belong to no case; they change no case, head, custody record, or custody backing.",
+      "Tokens held under a custody record are custody backing of the custodian's balance: an ordinary transfer MUST NOT spend them, and another case MUST NOT consume them (reason 8).",
+      "A deployment assigns additive quantities to the freeze cases it opens. It resolves overlapping orders and authority precedence through its own approval process. An active authority reference identifies a case across account rotation."
+    ]
+  },
+  "reasonClasses": {
+    "description": "uint16 reason registry. Classes are normative. Codes 1 to 49 of class 1 and codes x00 to x49 of each other class are reserved for this proposal; an implementation MAY add codes inside a class only from 50 to 99 in class 1 and from x50 to x99 in the others, and MUST NOT reuse a listed code with a different meaning. A denial by a check that the endpoint asks before it acts is in class 100 unless it denies the endpoint itself; a state of the underlying token that makes a call the command needs impossible is in class 400.",
+    "classes": {
+      "1": {
+        "range": [
+          1,
+          99
+        ],
+        "error": "TrustInvalidCommand",
+        "codes": {
+          "1": "DOMAIN",
+          "2": "IDENTIFIER",
+          "3": "TIME",
+          "4": "AUTHORITY_EPOCH",
+          "5": "DEPENDENCY_BINDING",
+          "6": "SHAPE",
+          "7": "REVERSAL_PAIRING",
+          "8": "CUSTODY",
+          "9": "ENTITLEMENT",
+          "10": "CASE_CONFLICT",
+          "11": "CURRENT_EFFECT",
+          "12": "FREEZE_DIRECTION",
+          "13": "NO_STATE_CHANGE",
+          "14": "HOLDING_TARGET_ENCUMBERED",
+          "15": "HOLDING_AMOUNT_UNAVAILABLE",
+          "16": "FREEZE_TOTAL_OUT_OF_RANGE",
+          "17": "CASE_AUTHORITY"
+        }
+      },
+      "100": {
+        "range": [
+          100,
+          199
+        ],
+        "error": "TrustRejected",
+        "codes": {
+          "100": "POLICY_DENIED",
+          "101": "IDENTITY_DENIED",
+          "102": "SETTLEMENT_DENIED",
+          "103": "ENTITLEMENT_DENIED"
+        }
+      },
+      "200": {
+        "range": [
+          200,
+          299
+        ],
+        "error": "TrustOperationalFailure",
+        "codes": {
+          "200": "DEPENDENCY_CODE_MISMATCH",
+          "201": "DEPENDENCY_CONFIGURATION_MISMATCH",
+          "202": "DEPENDENCY_CALL_FAILED_OR_MALFORMED",
+          "203": "DEPENDENCY_ECHO_MISMATCH",
+          "204": "DEPENDENCY_REPORTED_FAILURE",
+          "205": "DEPENDENCY_UNAVAILABLE_AT_BIND"
+        }
+      },
+      "300": {
+        "range": [
+          300,
+          399
+        ],
+        "error": "TrustOperationalFailure",
+        "codes": {
+          "300": "SEALED_TOPOLOGY_NOT_LIVE",
+          "301": "SEAL_INVALID",
+          "302": "TOPOLOGY_MISMATCH_AT_SEAL",
+          "303": "IMPORT_MANIFEST_MISMATCH",
+          "304": "UPSTREAM_STATE_NOT_OWNED"
+        }
+      },
+      "400": {
+        "range": [
+          400,
+          499
+        ],
+        "error": "TrustOperationalFailure",
+        "codes": {
+          "400": "UPSTREAM_CALL_FAILED",
+          "401": "UPSTREAM_POSTSTATE_MISMATCH",
+          "402": "IDENTITY_REGISTRY_UNAVAILABLE",
+          "403": "COMPLIANCE_UNAVAILABLE",
+          "404": "UPSTREAM_PAUSED",
+          "405": "ENDPOINT_NOT_ELIGIBLE_UPSTREAM"
+        }
+      }
+    }
+  },
+  "profiles": {
+    "native-full": {
+      "profileId": {
+        "string": "ERC-TRUST/v4/native-full",
+        "keccak256": "0x3d93a8e9d721668f3c5c933d29e0fb6a266d2347d55afeb50d3bfd5d2b86ae5b"
+      },
+      "profileKind": "NATIVE_FULL",
+      "endpoint": "the token itself",
+      "underlyingToken": "0x0000000000000000000000000000000000000000",
+      "actionMask": "0x3f",
+      "reversalMask": "0x07",
+      "dependencies": "four read-only ITrustBoundDependency bindings, one per BindingKind; assessment and execution use the same current binding; the IDENTITY binding records whether its dependency judges holders",
+      "route": "IERCTrustNativeRoute; raw setFrozenTokens and forcedTransfer calls fail; the route accepts the five actions that have an ERC-7943 mechanic (RESTRICT is rejected with reason 6) and the UNFREEZE reversal only (any other reversal is rejected with reason 7). It authorises the post-command frozen amount for setFrozenTokens, which can be the same as the pre-command amount at the projection limit.",
+      "holding": "OPTIONAL IERCTrustHolding with ISSUE, REDEEM, and REKEY under a separate issuer authority register",
+      "authority": "The current account and epoch registered for authorityRef. An overlay remains bound to its opening authority reference. A registered authority may delegate under the approval rules of its own contract.",
+      "observationPreimage": "documented by the implementation together with its runtime identity",
+      "manifestHash": "dependencyRoot",
+      "erc7943FrozenAmount": "The minimum of uint256.max and the sum of the aggregate frozen target and custody backing. Use the same value in getFrozenTokens, Frozen, and the authorised setFrozenTokens call. A backing decrease emits Frozen before Transfer. A backing increase emits Frozen after Transfer and before ForcedTransfer. Emit Frozen when an applied freeze or its reversal changes a case, or when backing changes, even if already at uint256.max.",
+      "erc7943PermissionContext": "The reference preserves other cases when a forced movement bypasses the frozen constraint in a multi-party permissioned context. In a single-party context, a transfer that bypasses canTransfer and moves tokens currently counted as frozen MUST first unfreeze that amount and emit Frozen before Transfer under ERC-7943. The reference is suitable for such a deployment when its policy requires that prior typed unfreeze or refuses the movement. ERC-165 declares the interface."
+    },
+    "erc3643-partial": {
+      "profileId": {
+        "string": "ERC-TRUST/v4/erc3643-partial",
+        "keccak256": "0x1b8b83805ecd10e3947262217d3ffc10aaf7b87468dddefe93258b9bb87cee8f"
+      },
+      "profileKind": "PARTIAL",
+      "endpoint": "an adapter separate from the underlying T-REX 5.0.1 token",
+      "actionMask": "0x3f",
+      "reversalMask": "0x07",
+      "holding": "REQUIRED IERCTrustHolding with ISSUE, REDEEM, and REKEY under a separate issuer register. The adapter checks the v4 domain and the derived operation identifier.",
+      "dependencies": "IDENTITY binds the registry and its rule values. POLICY binds the compliance contract and its modules. SETTLEMENT and ENTITLEMENT are zero and their required commitments remain bound.",
+      "narrowing": "SEIZE names the adapter as the only custodian (reason 6).",
+      "identityJudgment": {
+        "SEIZE": "record the subject's nonzero registry identity and require the adapter verified",
+        "RELEASE": "require the effective destination verified. A nonzero destination must also have the identity recorded at SEIZE",
+        "RECOVER": "require the destination verified and of a different identity from the direct source or the recorded custody holder",
+        "CONFISCATE and LIQUIDATE": "require the destination verified",
+        "ISSUE": "require the account verified",
+        "REKEY": "require the counterparty already verified and of the same nonzero identity as the replaced wallet"
+      },
+      "consultations": "ISSUE checks the Identity Registry before canTransfer(address(0), account, amount). Forced movements and REKEY make no compliance consultation.",
+      "upstreamEffects": {
+        "typed movements": "the adapter calls the token through its functions. The TRACKER consumes a single exact source, destination, amount, and movement-kind record",
+        "holding": "ISSUE mints and REDEEM burns. REKEY uses recoveryAddress and moves the full balance at execution. Both wallets must meet the kernel role and regulatory-state checks",
+        "REGULATORY": "update the actual frozen amount and address freeze of every account whose balance, frozen target, or restriction flag changes"
+      },
+      "upstreamRecords": "The holding operation matches the token's frozen amount and address freeze to the adapter's state for affected accounts. REKEY revokes the replaced wallet's local registration when active.",
+      "resynchronise": "resynchroniseFrozen(address) returns the saturated target. Permissionless and guarded by upstream ownership. The function has no standalone ERC-165 identifier.",
+      "erc1271": "An adapter MUST NOT implement ERC-1271.",
+      "ownedUpstreamState": "The previously applied or imported amounts and flags must match live values for the affected accounts (304).",
+      "postState": "The actual balances, frozen amounts and address flags must match the declared effect, and the movement record must be consumed (401).",
+      "upstreamFailures": "400 upstream operation failure, 402 registry failure, 403 compliance failure, 404 paused forced movement or REKEY, 405 endpoint not eligible upstream. A completed identity or policy refusal is reason 101 or 100 respectively.",
+      "observation": "Receipt pre-state and post-state bind the actual upstream balances, frozen amounts and address freeze flags of the subject, source and destination.",
+      "underlyingToken": "an existing ERC-3643 token with the two bound TRUST modules",
+      "seal": "The endpoint has the configured token permissions and both TRUST modules are bound (302). Every declared import entry matches the upstream amount and flag (303). An imported synthetic head carries no past command or receipt.",
+      "live": "The binding requires its live token registry and compliance addresses and both TRUST modules (300).",
+      "full": false,
+      "manifestHash": "the binding record for the token, dependencies, modules, declared settings and import manifest",
+      "limitations": [
+        "The import manifest establishes each included entry. Completeness of an existing suite is outside this profile.",
+        "Upstream administrators can bypass the adapter's freeze mirrors and some upstream changes leave its dependency root unchanged.",
+        "Shared identity-factory registrations and cross-chain recalls can affect the token outside the adapter. The recall path can leave the current freeze display behind the target."
+      ],
+      "overlayMirror": "The upstream frozen amount is the lesser of the aggregate target and the current balance. The upstream restriction stays set until the last open restriction case is closed. Imported effects are assigned a designated authority reference in the import manifest. After an ordinary inbound transfer, the upstream amount may lag until synchronization. The rule module applies the adapter target and custody backing immediately.",
+      "referenceImportId": {
+        "scope": "Informative reference implementation identifier. The v4 domain separates it from prior versions. The dedicated import tag retains its label.",
+        "tag": "ERC-TRUST/v3/erc3643-partial/import",
+        "keccak256": "0xbd0e4d31a704247476caf85d6608a285e7e5c827b363e8ef659e2679a711aff9",
+        "manifest": "keccak256(abi.encode(entries))",
+        "caseId": "keccak256(abi.encode(DOMAIN, tagHash, manifest, account, uint8(family)))",
+        "actionId": "keccak256(abi.encode(DOMAIN, tagHash, caseId))"
+      }
+    },
+    "erc3643-verified-full": {
+      "profileId": {
+        "string": "ERC-TRUST/v4/erc3643-verified-full",
+        "keccak256": "0x2c45cf77233db5050ab15e91724a48286aa2a514f55187f854865c119190f8cc"
+      },
+      "profileKind": "VERIFIED_FULL",
+      "endpoint": "an adapter separate from the underlying T-REX 5.0.1 token",
+      "actionMask": "0x3f",
+      "reversalMask": "0x07",
+      "holding": "REQUIRED IERCTrustHolding with ISSUE, REDEEM, and REKEY under a separate issuer register. The adapter checks the v4 domain and the derived operation identifier.",
+      "dependencies": "IDENTITY binds the registry and its rule values. POLICY binds the compliance contract and its modules. SETTLEMENT and ENTITLEMENT are zero and their required commitments remain bound.",
+      "narrowing": "SEIZE names the adapter as the only custodian (reason 6).",
+      "identityJudgment": {
+        "SEIZE": "record the subject's nonzero registry identity and require the adapter verified",
+        "RELEASE": "require the effective destination verified. A nonzero destination must also have the identity recorded at SEIZE",
+        "RECOVER": "require the destination verified and of a different identity from the direct source or the recorded custody holder",
+        "CONFISCATE and LIQUIDATE": "require the destination verified",
+        "ISSUE": "require the account verified",
+        "REKEY": "require the counterparty already verified and of the same nonzero identity as the replaced wallet"
+      },
+      "consultations": "ISSUE checks the Identity Registry before canTransfer(address(0), account, amount). Forced movements and REKEY make no compliance consultation.",
+      "upstreamEffects": {
+        "typed movements": "the adapter calls the token through its functions. The TRACKER consumes a single exact source, destination, amount, and movement-kind record",
+        "holding": "ISSUE mints and REDEEM burns. REKEY uses recoveryAddress and moves the full balance at execution. Both wallets must meet the kernel role and regulatory-state checks",
+        "REGULATORY": "update the actual frozen amount and address freeze of every account whose balance, frozen target, or restriction flag changes"
+      },
+      "upstreamRecords": "The holding operation matches the token's frozen amount and address freeze to the adapter's state for affected accounts. REKEY revokes the replaced wallet's local registration when active.",
+      "resynchronise": "resynchroniseFrozen(address) returns the saturated target. Permissionless and guarded by upstream ownership. The function has no standalone ERC-165 identifier.",
+      "erc1271": "An adapter MUST NOT implement ERC-1271.",
+      "ownedUpstreamState": "The previously applied or imported amounts and flags must match live values for the affected accounts (304).",
+      "postState": "The actual balances, frozen amounts and address flags must match the declared effect, and the movement record must be consumed (401).",
+      "upstreamFailures": "400 upstream operation failure, 402 registry failure, 403 compliance failure, 404 paused forced movement or REKEY, 405 endpoint not eligible upstream. A completed identity or policy refusal is reason 101 or 100 respectively.",
+      "observation": "Receipt pre-state and post-state bind the actual upstream balances, frozen amounts and address freeze flags of the subject, source and destination.",
+      "underlyingToken": "the ERC-3643 token from the governor's isolated one-transaction deployment",
+      "seal": "The five upstream proxies and beacons, the adapter and both modules are created and wired in the sealing transaction (302). The shared or imported suite profile is Partial.",
+      "factory": "The registry and its storage are pinned to a suite-specific factory which cannot bind any wallet. Its code hash is fixed.",
+      "permissions": "Only the adapter holds the six token permissions for freezing, forced transfer, issuance, redemption and recovery. Role and beacon administrators are sealed in the deployment.",
+      "issuerGate": "The governor gates registry registration, protected deletion, rule and module changes, and claim additions. Rule and module changes rebind the affected dependency and raise its epoch. The adapter refuses typed execution during this update.",
+      "authorities": "The fixed director manages the independent command and issuer registers and their epochs.",
+      "full": "evaluated from the live pin record for the five upstream proxies and unowned beacons, the token's registry and compliance addresses, and both TRUST module bindings",
+      "manifestHash": "the chain-specific pin record including implementations, linked libraries, the fixed identity factory and creation-code stores, the adapter, rules, governor and director",
+      "overlayMirror": "The upstream frozen amount is the lesser of the aggregate target and the current balance. The upstream restriction stays set until the last open restriction case is closed. An ordinary credit can leave the upstream amount behind its current target until the next synchronization. The rule module uses the aggregate target and custody backing immediately."
+    }
+  },
+  "nonclaims": [
+    "The ERC-3643 Verified Full live predicate reports pins and bindings. The permission footprint is established by the sealing transaction and the pinned governor code.",
+    "A receipt proves the on-chain transition and the committed inputs. It does not prove that the authority had legal power or that any policy, identity, settlement, proceeds, entitlement, ownership, or legal assertion is true.",
+    "This kernel does not standardize a delegation registry, signature scheme, identity system, policy language, settlement engine, proxy, or migration.",
+    "Conformance of this machine source does not establish conformance of any implementation until that implementation's exact source, compiler, and runtime are bound to it.",
+    "A holding receipt proves the on-chain holding change and the committed instruction. It does not prove that an issuance or redemption is lawful, paid, or settled, or that two wallets belong to one holder."
+  ],
+  "vectors": {
+    "fixture": "vectors/conformance-v4.json is generated from this schema. Every value in it is reproducible from this file: identifiers by the hash rules above, calldata as selector followed by the canonical encoding. Besides the command fixture, the fixture names an issuer authority reference and account, another account of the subject's holder, the starting balances and total supply from which the holding state commitments are computed, and an IDENTITY binding that judges holders.",
+    "negativeFieldBinding": "NEG-FIELD-BINDING lists, for the ACTION-FREEZE request, the REVERSAL-RELEASE-DESTINATION request, and the HOLDING-REKEY request, one mutation per bound field: the mutated field name, its original value, and its mutated value are recorded next to the derived identifier so a reader can recompute each identifier without guessing the mutation.",
+    "scenarios": "Every action and reversal vector is an independent scenario evaluated against the same initial fixture state; the file is not a single execution trace. In particular the SEIZE case is closed by RELEASE in one scenario and by the custody-disposition CONFISCATE in another, and those two are mutually exclusive on chain. The fixture does not model the authority registry, so the vectors fix authority epochs (1, and 3 for the custody disposition) without asserting that they are current; reason 4 is not exercised by these vectors. The holding vectors are evaluated against the starting balances and total supply of the fixture, each independently; the REKEY vector moves a balance larger than its request amount, as a stray transfer into the replaced wallet would make it.",
+    "overlayCases": [
+      {
+        "id": "FREEZE-INDEPENDENT-RELEASE",
+        "startBalance": "250",
+        "firstTarget": "100",
+        "secondTarget": "200",
+        "seized": "60",
+        "aggregateBeforeRelease": "300",
+        "aggregateAfterFirstUnfreeze": "200",
+        "nativeRemainingBalance": "190",
+        "erc3643MirroredAfterUnfreeze": "190",
+        "erc3643MirroredAfterCustodyRelease": "200"
+      },
+      {
+        "id": "FREEZE-AMENDMENT-LOCAL",
+        "firstTarget": "100",
+        "secondTarget": "200",
+        "firstTargetAfterAmendment": "140",
+        "totalAfterAmendment": "340",
+        "totalAfterUndoAmendment": "300"
+      },
+      {
+        "id": "RESTRICT-INDEPENDENT-RELEASE",
+        "openAfterTwo": "2",
+        "openAfterFirstUnrestrict": "1",
+        "openAfterBoth": "0",
+        "restrictedAfterFirstUnrestrict": true,
+        "restrictedAfterBoth": false
+      },
+      {
+        "id": "CUSTODY-FROZEN-PROJECTION",
+        "custodianOwnBalance": "50",
+        "custodianFrozenTarget": "30",
+        "backingAdded": "80",
+        "reportedAfterSeize": "110",
+        "reportedAfterRelease": "30",
+        "transferableAfterSeize": "20"
+      },
+      {
+        "id": "CUSTODY-FROZEN-PROJECTION-MAX",
+        "frozenTarget": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "backingAdded": "1",
+        "nativeReported": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "transferable": "0",
+        "newCaseOverflowReason": 16
+      },
+      {
+        "id": "OVERLAY-CASE-AUTHORITY",
+        "otherRegisteredAuthorityReason": 17,
+        "changeAccountAtSameReferenceAllowed": true
+      }
+    ]
+  }
+}

@@ -398,9 +398,8 @@ contract TrustActionsUnitTest is TrustTestBase {
         token.executeRegulatoryAction(freezeX);
 
         TrustKernelTypes.ActionRequest memory freezeY = _request(TrustKernelTypes.ActionKind.FREEZE, 71, 20 ether);
-        _expectInvalid(
-            abi.encodeCall(token.executeRegulatoryAction, (freezeY)), 10, "CT-3 second freeze case on one subject"
-        );
+        token.executeERC7943Action(freezeY);
+        _assertEq(token.getFrozenTokens(address(this)), 30 ether, "two independent frozen targets add up");
 
         TrustKernelTypes.ActionRequest memory restrictInX = _request(TrustKernelTypes.ActionKind.RESTRICT, 72, 0);
         restrictInX.caseId = freezeX.caseId;
@@ -416,13 +415,11 @@ contract TrustActionsUnitTest is TrustTestBase {
 
         TrustKernelTypes.ActionRequest memory restrictZ = _request(TrustKernelTypes.ActionKind.RESTRICT, 74, 0);
         token.executeRegulatoryAction(restrictZ);
-        _assertEq(token.getFrozenTokens(address(this)), 10 ether, "freeze and restriction coexist across cases");
+        _assertEq(token.getFrozenTokens(address(this)), 30 ether, "freezes and restriction coexist across cases");
         _assert(!token.canSend(address(this)), "restriction live");
 
         TrustKernelTypes.ActionRequest memory restrictW = _request(TrustKernelTypes.ActionKind.RESTRICT, 75, 0);
-        _expectInvalid(
-            abi.encodeCall(token.executeRegulatoryAction, (restrictW)), 10, "CT-7 second restrict case on one subject"
-        );
+        token.executeRegulatoryAction(restrictW);
 
         TrustKernelTypes.ActionRequest memory restrictAgainZ = _request(TrustKernelTypes.ActionKind.RESTRICT, 76, 0);
         restrictAgainZ.caseId = restrictZ.caseId;
@@ -434,13 +431,119 @@ contract TrustActionsUnitTest is TrustTestBase {
         freezeInZ.actionId = token.deriveActionId(freezeInZ);
         _expectInvalid(abi.encodeCall(token.executeRegulatoryAction, (freezeInZ)), 10, "CT-14 freeze in restrict case");
 
-        // A different subject may open its own FREEZE case; heads are per subject.
+        token.executeERC7943Reversal(_reversal(freezeX.actionId, TrustKernelTypes.ReversalKind.UNFREEZE, 710));
+        _assertEq(token.getFrozenTokens(address(this)), 20 ether, "the second freeze survives");
+        _checkCase(
+            freezeY.caseId, TrustKernelTypes.CasePhase.OPEN, TrustKernelTypes.CaseFamily.FREEZE, freezeY.actionId, 1
+        );
+
+        token.executeRegulatoryReversal(_reversal(restrictZ.actionId, TrustKernelTypes.ReversalKind.UNRESTRICT, 711));
+        _assert(!token.canSend(address(this)) && !token.canReceive(address(this)), "the second restriction survives");
+        token.executeRegulatoryReversal(_reversal(restrictW.actionId, TrustKernelTypes.ReversalKind.UNRESTRICT, 712));
+        _assert(token.canSend(address(this)) && token.canReceive(address(this)), "last restriction clears");
+
+        // A different subject can open its own case, but cannot amend another subject's case.
         TrustKernelTypes.ActionRequest memory freezeBuyer = _request(TrustKernelTypes.ActionKind.FREEZE, 78, 2 ether);
         freezeBuyer.subject = address(buyer);
         freezeBuyer.source = address(buyer);
+        bytes32 buyerCase = freezeBuyer.caseId;
+        freezeBuyer.caseId = freezeY.caseId;
+        freezeBuyer.actionId = token.deriveActionId(freezeBuyer);
+        _expectInvalid(abi.encodeCall(token.executeRegulatoryAction, (freezeBuyer)), 10, "CT-3 wrong subject");
+
+        freezeBuyer.caseId = buyerCase;
         freezeBuyer.actionId = token.deriveActionId(freezeBuyer);
         token.executeRegulatoryAction(freezeBuyer);
         _assertEq(token.getFrozenTokens(address(buyer)), 2 ether, "independent subject");
+    }
+
+    function testRegisteredAuthorityCannotReleaseAnotherAuthoritysCase() external {
+        bytes32 otherRef = keccak256("SECOND-AUTHORITY");
+        token.configureAuthority(otherRef, address(this), true, keccak256("SECOND-AUTHORITY-AUTH"), 234);
+        TrustKernelTypes.ActionRequest memory first = _request(TrustKernelTypes.ActionKind.FREEZE, 710, 40);
+        token.executeRegulatoryAction(first);
+
+        TrustKernelTypes.ActionRequest memory amendment = _request(TrustKernelTypes.ActionKind.FREEZE, 711, 80);
+        amendment.caseId = first.caseId;
+        amendment.authorityRef = otherRef;
+        amendment.actionId = token.deriveActionId(amendment);
+        _expectInvalid(abi.encodeCall(token.executeRegulatoryAction, (amendment)), 17, "another case authority");
+
+        TrustKernelTypes.ActionRequest memory second = _request(TrustKernelTypes.ActionKind.FREEZE, 712, 60);
+        second.authorityRef = otherRef;
+        second.actionId = token.deriveActionId(second);
+        token.executeRegulatoryAction(second);
+
+        TrustKernelTypes.ReversalRequest memory reversal =
+            _reversal(first.actionId, TrustKernelTypes.ReversalKind.UNFREEZE, 713);
+        reversal.authorityRef = otherRef;
+        reversal.reversalId = token.deriveReversalId(reversal);
+        _expectInvalid(abi.encodeCall(token.executeRegulatoryReversal, (reversal)), 17, "wrong authority's reversal");
+        _assertEq(token.getFrozenTokens(address(this)), 100, "both orders remain after rejection");
+
+        reversal.authorityRef = AUTHORITY_REF;
+        reversal.reversalId = token.deriveReversalId(reversal);
+        token.executeRegulatoryReversal(reversal);
+        _assertEq(token.getFrozenTokens(address(this)), 60, "only the correct case closes");
+    }
+
+    function testCustodyProjectionAtWordLimitPreservesRelease() external {
+        TrustKernelTypes.ActionRequest memory freeze =
+            _request(TrustKernelTypes.ActionKind.FREEZE, 720, type(uint256).max - 1);
+        freeze.subject = address(custodian);
+        freeze.source = address(custodian);
+        freeze.actionId = token.deriveActionId(freeze);
+        token.executeERC7943Action(freeze);
+
+        TrustKernelTypes.ActionRequest memory seize = _request(TrustKernelTypes.ActionKind.SEIZE, 721, 2);
+        token.executeERC7943Action(seize);
+        _assertEq(token.getFrozenTokens(address(custodian)), type(uint256).max, "one-word frozen projection");
+        _assert(!token.canTransfer(address(custodian), address(buyer), 1), "backing remains encumbered");
+
+        TrustKernelTypes.ActionRequest memory amendment = freeze;
+        amendment.amount = type(uint256).max;
+        amendment.nonce = 722;
+        amendment.actionId = token.deriveActionId(amendment);
+        vm.recordLogs();
+        token.executeERC7943Action(amendment);
+        Vm.Log[] memory amendmentLogs = vm.getRecordedLogs();
+        _assertEq(amendmentLogs.length, 2, "amendment log count");
+        _assertEq(amendmentLogs[0].topics[0], keccak256("Frozen(address,uint256)"), "frozen projection event");
+        _assertEq(abi.decode(amendmentLogs[0].data, (uint256)), type(uint256).max, "unchanged view in log");
+        _assertEq(amendmentLogs[1].topics[0], ACTION_APPLIED_TOPIC, "amendment receipt logged last");
+        _assertEq(token.actionRecord(amendment.actionId).priorAmount, type(uint256).max - 1, "case prior target");
+        _assertEq(token.getFrozenTokens(address(custodian)), type(uint256).max, "same projected value");
+        TrustKernelTypes.Receipt memory amendmentReceipt = token.receipt(amendment.actionId);
+        _assertEq(amendmentReceipt.caseId, freeze.caseId, "same case receipt");
+        _assertEq(amendmentReceipt.amount, type(uint256).max, "receipt reports the new case target");
+        _assert(
+            amendmentReceipt.preState != amendmentReceipt.postState, "equal view values still distinguish observations"
+        );
+        vm.recordLogs();
+        token.executeERC7943Reversal(_reversal(amendment.actionId, TrustKernelTypes.ReversalKind.UNFREEZE, 723));
+        Vm.Log[] memory undoLogs = vm.getRecordedLogs();
+        _assertEq(undoLogs.length, 2, "undo log count");
+        _assertEq(undoLogs[0].topics[0], keccak256("Frozen(address,uint256)"), "frozen projection during undo");
+        _assertEq(abi.decode(undoLogs[0].data, (uint256)), type(uint256).max, "undo view remains at limit");
+        _assertEq(undoLogs[1].topics[0], REVERSAL_APPLIED_TOPIC, "undo receipt logged last");
+
+        TrustKernelTypes.ActionRequest memory tooLarge = freeze;
+        tooLarge.caseId = keccak256("DISTINCT-FREEZE");
+        tooLarge.amount = 2;
+        tooLarge.nonce = 724;
+        tooLarge.actionId = token.deriveActionId(tooLarge);
+        _expectInvalid(abi.encodeCall(token.executeRegulatoryAction, (tooLarge)), 16, "aggregate target overflow");
+        _assertEq(token.getFrozenTokens(address(custodian)), type(uint256).max, "overflow leaves projection intact");
+
+        vm.recordLogs();
+        token.executeRegulatoryReversal(_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 725));
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        _assertEq(logs.length, 4, "custody release log count");
+        _assertEq(logs[0].topics[0], keccak256("Frozen(address,uint256)"), "first log reports custody decrease");
+        _assertEq(abi.decode(logs[0].data, (uint256)), type(uint256).max - 1, "Freeze log gives new projection");
+        _assertEq(logs[1].topics[0], keccak256("Transfer(address,address,uint256)"), "Transfer follows Frozen");
+        _assertEq(token.balanceOf(address(custodian)), 0, "custody returned");
+        _assertEq(token.getFrozenTokens(address(custodian)), type(uint256).max - 1, "separate case still applies");
     }
 
     function testFreezeAmendmentChainReopensAfterPop() external {
@@ -793,9 +896,9 @@ contract TrustActionsUnitTest is TrustTestBase {
 
     function testTrustProfileDescriptorAndInterfaceIdentifiers() external view {
         TrustKernelTypes.ProfileDescriptor memory descriptor = token.trustProfile();
-        _assertEq(descriptor.profileId, keccak256("ERC-TRUST/v3/native-full"), "profile id");
+        _assertEq(descriptor.profileId, keccak256("ERC-TRUST/v4/native-full"), "profile id");
         _assert(descriptor.profileKind == TrustKernelTypes.ProfileKind.NATIVE_FULL, "profile kind");
-        _assertEq(descriptor.standardVersion, 3, "standard version");
+        _assertEq(descriptor.standardVersion, 4, "standard version");
         _assertEq(descriptor.actionMask, 0x3f, "action mask");
         _assertEq(descriptor.reversalMask, 0x07, "reversal mask");
         _assertEq(descriptor.underlyingToken, address(0), "native endpoint has no underlying token");
@@ -992,7 +1095,7 @@ contract TrustActionsUnitTest is TrustTestBase {
         _assertEq(token.getFrozenTokens(address(this)), 1 ether, "the rotated authority executes at epoch three");
     }
 
-    function testOverlayTargetSaturatesAfterCrossCaseDisposition() external {
+    function testOverlayTargetStaysAbsoluteAfterCrossCaseDisposition() external {
         _assert(token.transfer(address(custodian), 50 ether), "seed subject");
         TrustKernelTypes.ActionRequest memory freeze = _request(TrustKernelTypes.ActionKind.FREEZE, 170, 40 ether);
         freeze.subject = address(custodian);
@@ -1007,7 +1110,7 @@ contract TrustActionsUnitTest is TrustTestBase {
         confiscate.actionId = token.deriveActionId(confiscate);
         token.executeRegulatoryAction(confiscate);
         _assertEq(token.balanceOf(address(custodian)), 20 ether, "disposition in another case moves frozen units");
-        _assertEq(token.getFrozenTokens(address(custodian)), 20 ether, "observed target saturates at the balance");
+        _assertEq(token.getFrozenTokens(address(custodian)), 40 ether, "absolute target remains above the balance");
         _assert(!token.canTransfer(address(custodian), address(buyer), 1), "nothing ordinary remains");
         _checkCase(
             freeze.caseId, TrustKernelTypes.CasePhase.OPEN, TrustKernelTypes.CaseFamily.FREEZE, freeze.actionId, 1

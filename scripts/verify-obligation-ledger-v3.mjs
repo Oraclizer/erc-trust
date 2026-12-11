@@ -72,17 +72,18 @@ const trust12Anchor = theoryOnly
   : verifyTrust12Anchor(root);
 const writeMode = process.argv.includes("--write") || theoryOnly;
 const paths = {
-  ledger: "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json",
-  previousLedger: "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
+  ledger: "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json",
+  previousLedger: "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json",
+  postAnchorLedger: "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
   anchorLedger: "evidence/end-to-end-refinement/obligation-ledger-v3.json",
   bridgeSchema: "evidence/end-to-end-refinement/runtime-bridge-v2/schema.json",
   bridgeManifest: "evidence/end-to-end-refinement/runtime-bridge-v2/generated-manifest.json",
-  kernelSchema: "spec/erc-trust-kernel-v3.json",
+  kernelSchema: "spec/erc-trust-kernel-v4.json",
   mutations: "scripts/mutation-campaign-v1.json",
   expectations: "evidence/evidence-expectations-v3.json",
-  vectors: "vectors/conformance-v3.json",
+  vectors: "vectors/conformance-v4.json",
   theoryDir: "formal/isabelle/ERC_TRUST",
-  supportingTheoryDirs: { TRUST12_Accounting_Obstruction: "formal/isabelle/TRUST12_OBSTRUCTIONS" },
+  supportingTheoryDirs: { ERC_TRUST: "formal/isabelle/ERC_TRUST", TRUST12_Accounting_Obstruction: "formal/isabelle/TRUST12_OBSTRUCTIONS" },
   testDir: "implementation/test",
   kontrolDir: "implementation/kontrol",
   theory: "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
@@ -457,12 +458,14 @@ function successionFailures(anchorRows, rows) {
   return problems;
 }
 
-const retiredRows = anchorLedger.rows.filter((row) => !previousLedger.rows.some((kept) => kept.id === row.id));
-for (const problem of successionFailures(anchorLedger.rows, previousLedger.rows)) fail(`anchor ledger succession: ${problem}`);
-const anchorAssumptions = Array.isArray(anchorLedger.assumptions) ? anchorLedger.assumptions : [];
-const previousAssumptions = Array.isArray(previousLedger.assumptions) ? previousLedger.assumptions : [];
-const ledgerAssumptions = Array.isArray(ledger.assumptions) ? ledger.assumptions : [];
-for (const problem of assumptionSuccessionFailures(anchorAssumptions, previousAssumptions)) {
+const postAnchorLedger = readJson(paths.postAnchorLedger);
+const postAnchorAssumptions = postAnchorLedger.assumptions ?? [];
+const retiredRows = anchorLedger.rows.filter((row) => !postAnchorLedger.rows.some((kept) => kept.id === row.id));
+for (const problem of successionFailures(anchorLedger.rows, postAnchorLedger.rows)) fail(`anchor ledger succession: ${problem}`);
+const anchorAssumptions = anchorLedger.assumptions ?? [];
+const previousAssumptions = previousLedger.assumptions ?? [];
+const ledgerAssumptions = ledger.assumptions ?? [];
+for (const problem of assumptionSuccessionFailures(anchorAssumptions, postAnchorAssumptions)) {
   fail(`anchor ledger succession: ${problem}`);
 }
 // Controls of the comparison. The membership controls run on copies of the post-anchor ledger: a dropped kept
@@ -565,7 +568,9 @@ function generationSuccessionFailures(kind, previousEntries, entries, addedList)
   for (const entry of entries) {
     const previousEntry = previousById.get(entry.id);
     if (previousEntry !== undefined) {
-      problems.push(...declaredAmendmentFailures(kind, structuredClone(previousEntry), entry, "generationAmended"));
+      const comparable = structuredClone(previousEntry);
+      delete comparable.generationAmended;
+      problems.push(...declaredAmendmentFailures(kind, comparable, entry, "generationAmended"));
     } else if (entry.generationAmended !== undefined) {
       problems.push(`${kind} ${entry.id}: an added ${kind} declares no amendment`);
     }
@@ -576,6 +581,15 @@ function generationSuccessionFailures(kind, previousEntries, entries, addedList)
   return problems;
 }
 
+const v3Generation = previousLedger.generation;
+if (v3Generation.replaces?.path !== paths.postAnchorLedger
+    || v3Generation.replaces?.sha256 !== sha256(canonical(paths.postAnchorLedger))) {
+  fail("kernel version 3 does not bind the post-anchor ledger");
+}
+for (const problem of [
+  ...generationSuccessionFailures("row", postAnchorLedger.rows, previousLedger.rows, v3Generation.addedRows),
+  ...generationSuccessionFailures("assumption", postAnchorAssumptions, previousAssumptions, v3Generation.addedAssumptions),
+]) fail(`kernel version 3 generation succession: ${problem}`);
 for (const problem of generationSuccessionFailures("row", previousLedger.rows, ledger.rows, generation.addedRows)) {
   fail(`generation succession: ${problem}`);
 }
@@ -806,12 +820,17 @@ for (const entry of ledger.receiptIdentity ?? []) {
 }
 if ((ledger.receiptIdentity ?? []).length !== receiptFields.length) fail("receipt identity table does not cover every receipt field");
 
-// route ticket slot cross-check between the bridge and the test base
-const routeTicketSlot = bridge.subjects.native.storage.find((entry) => entry.label === "_routeTicket")?.slot;
-const testBase = testSources.get("implementation/test/TrustTestBase.t.sol") ?? "";
-const packedSlotMatch = testBase.match(/ROUTE_TICKET_PACKED_SLOT = (\d+);/);
-if (routeTicketSlot === undefined || !packedSlotMatch || Number(packedSlotMatch[1]) !== routeTicketSlot + 3) {
-  fail("route ticket packed slot in the test base does not match the compiled storage layout");
+// Compare the test against the layout of the compiled candidate in release and CI runs.
+if (!theoryOnly) {
+  const artifactPath = "out/TrustToken.sol/TrustToken.json";
+  const routeTicket = exists(artifactPath)
+    ? readJson(artifactPath).storageLayout?.storage.find((entry) => entry.label === "_routeTicket")
+    : undefined;
+  const testBase = testSources.get("implementation/test/TrustTestBase.t.sol") ?? "";
+  const packedSlotMatch = testBase.match(/ROUTE_TICKET_PACKED_SLOT = (\d+);/);
+  if (!routeTicket || !packedSlotMatch || Number(packedSlotMatch[1]) !== Number(routeTicket.slot) + 3) {
+    fail("route ticket test slot does not match the current compiled candidate; run forge build first");
+  }
 }
 
 const counts = {
@@ -927,11 +946,11 @@ const summary = {
     path: paths.anchorLedger,
     commit: TRUST12_ANCHOR_COMMIT,
     rows: anchorLedger.rows.length,
-    comparedWith: paths.previousLedger,
+    comparedWith: paths.postAnchorLedger,
     retiredRows: retiredRows.map((row) => row.id),
-    amendedFields: previousLedger.rows.filter((row) => row.amended !== undefined)
+    amendedFields: postAnchorLedger.rows.filter((row) => row.amended !== undefined)
       .map((row) => ({ id: row.id, fields: row.amended.map((amendment) => amendment.field) })),
-    amendedAssumptions: previousAssumptions.filter((assumption) => assumption.amended !== undefined)
+    amendedAssumptions: postAnchorAssumptions.filter((assumption) => assumption.amended !== undefined)
       .map((assumption) => ({ id: assumption.id, fields: assumption.amended.map((amendment) => amendment.field) })),
     removedTargets: {
       paths: removedPaths.size,
@@ -977,6 +996,7 @@ const closure = {
     nonconformantPath: "any selector outside the classified set falls through the compiler dispatcher and reverts with empty data (generic_dispatcher_revert_is_not_typed_failure)",
   },
   stateIdentity: ledger.stateIdentity,
+  stateIdentityScope: ledger.stateIdentityScope,
   receiptIdentity: ledger.receiptIdentity,
   assumptions: ledger.assumptions,
   counts,

@@ -13,6 +13,7 @@ theory Proof_Audit
     TRUST_M4_Action_Reversal_Row_Corollaries
     TRUST_Out_Of_Spec_Refinement
     TRUST_Holding_Operations
+    TRUST_Kernel_V4_Runs
     TRUST_ERC3643_Operations
     TRUST_ERC3643_Partial_Adoption
     TRUST_ERC3643_Unit_Steps
@@ -46,6 +47,9 @@ ML \<open>
      "TRUST_Kernel_V3_Abi",
      "TRUST_Dependency_Consultation",
      "TRUST_Holding_Operations",
+     "TRUST_Kernel_V4_Overlays",
+     "TRUST_Kernel_V4_Transaction",
+     "TRUST_Kernel_V4_Runs",
      "TRUST_ERC3643_Upstream",
      "TRUST_ERC3643_Adapter",
      "TRUST_ERC3643_Operations",

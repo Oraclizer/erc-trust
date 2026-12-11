@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "holding-receipt.schema.json",
-  "title": "ERC-TRUST kernel version 3 holding receipt",
-  "description": "Generated from spec/erc-trust-kernel-v3.json. The object contains every field of TrustKernelTypes.HoldingReceipt in declared order, as HoldingOperationApplied carries them. receiptHash is hashes.holdingReceiptHash over the domain, the holding receipt tag, and the first ten fields; stateCommitment is hashes.stateCommitment over the domain and the next six.",
+  "title": "ERC-TRUST kernel version 4 holding receipt",
+  "description": "Generated from spec/erc-trust-kernel-v4.json. The object contains every field of TrustKernelTypes.HoldingReceipt in declared order, as HoldingOperationApplied carries them. receiptHash is hashes.holdingReceiptHash over the domain, the holding receipt tag, and the first ten fields; stateCommitment is hashes.stateCommitment over the domain and the next six.",
   "type": "object",
   "additionalProperties": false,
   "required": [

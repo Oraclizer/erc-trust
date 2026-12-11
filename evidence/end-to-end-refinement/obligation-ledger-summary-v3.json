@@ -61,29 +61,29 @@
     "path": "evidence/end-to-end-refinement/runtime-bridge-v2/schema.json",
     "sha256": "8232fcb2d01c4261c9cf145c60cc0b081d26ec2a1e8d13290f74314a7fbe7dd6"
   },
-  "candidate": "0.3.0-candidate.1",
+  "candidate": "0.4.0-candidate.1",
   "claim": "mapped implementation evidence; end-to-end refinement incomplete",
   "closure": "CONDITIONAL",
   "closureRecord": {
     "path": "evidence/end-to-end-refinement/central-closure-v3.json",
-    "sha256": "207f78bba737c30abcf17d00e633f2084f06b1f7c9b7e241ecb04923b6a8fddf"
+    "sha256": "e1408cba767bb6afc41d433567f67339828a1bec06a0118bac3884035fc94bff"
   },
   "counts": {
     "closed": 4,
-    "closedPendingReceipt": 80,
+    "closedPendingReceipt": 83,
     "currentMandatory": 0,
     "notApplicable": 4,
-    "rows": 89,
+    "rows": 92,
     "separateProfile": 0,
     "successorMandatory": 1
   },
   "generatedTheory": {
     "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-    "sha256": "cdd8abade92c41daecc2472190c46e0dddba6f67ca622e4087bc9d87d7888ea5"
+    "sha256": "2fe66f473f0458e395d79e28be50adcfe8981ef563e6bc779311d1685e2ac34a"
   },
   "ledger": {
-    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json",
-    "sha256": "9ad04e9c1f307a766c0c581daa7638aae57f935e4113c9f0da1ac781e2ba472b"
+    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json",
+    "sha256": "cced8bd544c32d40966ac343b467b3fae039bf23c38c185056e6aeeb4b554fc1"
   },
   "receiptCurrency": {
     "foundry": false,
@@ -109,111 +109,151 @@
     }
   },
   "replacedLedger": {
-    "addedAssumptions": [
-      "A-HOLDER-JUDGMENT-SOUND",
-      "A-HOLDER-JUDGMENT-RETAINS"
-    ],
+    "addedAssumptions": [],
     "addedRows": [
-      "NAT-DEST-01",
-      "NAT-DEST-02",
-      "NAT-DEST-03",
-      "NAT-HJ-01",
-      "NAT-GAS-01",
-      "NAT-HOLD-01",
-      "NAT-HOLD-02",
-      "NAT-HOLD-03",
-      "NAT-HOLD-04",
-      "NAT-HOLD-05",
-      "NAT-HOLD-06",
-      "NAT-HOLD-07",
-      "NAT-HOLD-08",
-      "NAT-HOLD-09",
-      "NAT-HOLD-10",
-      "NAT-RUN-01",
-      "SHR-ABI-02",
-      "NAT-XFER-03",
-      "TREX-V5-01",
-      "TREX-V5-02",
-      "TREX-V5-03",
-      "TREX-V5-04",
-      "TREX-V5-05",
-      "TREX-V5-06",
-      "TREX-V5-07",
-      "TREX-V5-08",
-      "TREX-V5-09",
-      "TREX-V5-10",
-      "TREX-V5-11",
-      "TREX-V5-12",
-      "TREX-V5-13",
-      "TREX-V5-14",
-      "TREX-V5-15",
-      "TREX-V5-16",
-      "TREX-V5-17",
-      "TREX-V5-18"
+      "NAT-CASE-08",
+      "NAT-XFER-04",
+      "TREX-V5-19"
     ],
-    "amendedAssumptions": [
-      {
-        "fields": [
-          "statement"
-        ],
-        "id": "A-KECCAK"
-      }
-    ],
+    "amendedAssumptions": [],
     "amendedFields": [
       {
         "fields": [
-          "finalSourceConsumers.1.snippet",
-          "consumerRemovalNegative.1.mutation"
+          "abstractCondition",
+          "supportingFacts"
         ],
-        "id": "NAT-AUTH-02"
-      },
-      {
-        "fields": [
-          "finalSourceConsumers.0",
-          "consumerRemovalNegative.0.mutation"
-        ],
-        "id": "NAT-STALE-01"
-      },
-      {
-        "fields": [
-          "finalSourceConsumers.0",
-          "consumerRemovalNegative.0.mutation"
-        ],
-        "id": "NAT-STALE-02"
-      },
-      {
-        "fields": [
-          "finalSourceConsumers.0.snippet",
-          "consumerRemovalNegative.0.mutation"
-        ],
-        "id": "NAT-SHAPE-01"
-      },
-      {
-        "fields": [
-          "finalSourceConsumers.0",
-          "consumerRemovalNegative.0.mutation"
-        ],
-        "id": "NAT-SHAPE-03"
-      },
-      {
-        "fields": [
-          "finalSourceConsumers.1"
-        ],
-        "id": "NAT-REV-01"
+        "id": "NAT-CASE-01"
       },
       {
         "fields": [
           "title",
-          "abstractCondition.facts",
+          "abstractCondition",
+          "finalSourceConsumers",
+          "consumerRemovalNegative"
+        ],
+        "id": "NAT-CASE-02"
+      },
+      {
+        "fields": [
+          "abstractCondition",
           "normativeReceiver",
-          "positiveActivation"
+          "finalSourceConsumers",
+          "consumerRemovalNegative"
+        ],
+        "id": "NAT-CASE-03"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers"
+        ],
+        "id": "NAT-CASE-04"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition",
+          "finalSourceConsumers",
+          "positiveActivation",
+          "consumerRemovalNegative",
+          "compiledConsumer",
+          "supportingFacts"
+        ],
+        "id": "NAT-CASE-07"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition",
+          "normativeReceiver",
+          "finalSourceConsumers",
+          "consumerRemovalNegative"
+        ],
+        "id": "NAT-FRZ-01"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition",
+          "normativeReceiver",
+          "finalSourceConsumers",
+          "consumerRemovalNegative"
+        ],
+        "id": "NAT-RSTR-01"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition"
+        ],
+        "id": "NAT-REV-02"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition",
+          "normativeReceiver",
+          "finalSourceConsumers",
+          "consumerRemovalNegative",
+          "supportingFacts"
+        ],
+        "id": "NAT-REV-04"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition",
+          "finalSourceConsumers",
+          "positiveActivation",
+          "consumerRemovalNegative"
+        ],
+        "id": "NAT-REV-05"
+      },
+      {
+        "fields": [
+          "supportingFacts"
         ],
         "id": "NAT-REV-06"
+      },
+      {
+        "fields": [
+          "abstractCondition"
+        ],
+        "id": "NAT-XFER-02"
+      },
+      {
+        "fields": [
+          "finalSourceConsumers"
+        ],
+        "id": "NAT-RETR-01"
+      },
+      {
+        "fields": [
+          "title",
+          "abstractCondition",
+          "finalSourceConsumers",
+          "positiveActivation"
+        ],
+        "id": "SHR-STATE-01"
+      },
+      {
+        "fields": [
+          "consumerRemovalNegative"
+        ],
+        "id": "SHR-ROW-01"
+      },
+      {
+        "fields": [
+          "abstractCondition",
+          "finalSourceConsumers",
+          "consumerRemovalNegative",
+          "supportingFacts"
+        ],
+        "id": "NAT-HOLD-04"
       }
     ],
-    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json",
-    "rows": 53,
-    "sha256": "9aea59252079cc4dc45aafeeb6fa8ea4f23974352845b606813c10d4267298f8"
+    "path": "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json",
+    "rows": 89,
+    "sha256": "9ad04e9c1f307a766c0c581daa7638aae57f935e4113c9f0da1ac781e2ba472b"
   },
   "rows": [
     {
@@ -362,8 +402,8 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-62-OVERLAY-REQUIRES-FRESH-CASE",
-        "mutation receipt for MUT-18-CASE-CONFLICT"
+        "mutation receipt for MUT-170-CASE-FAMILY",
+        "mutation receipt for MUT-168-CASE-SUBJECT"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -372,7 +412,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-63-RESTRICT-NO-STATE-CHANGE"
+        "mutation receipt for MUT-171-RESTRICT-DUPLICATE"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -410,7 +450,7 @@
     },
     {
       "awaiting": [
-        "Foundry receipt bound to the bridge runtime for testOverlayTargetSaturatesAfterCrossCaseDisposition"
+        "Foundry receipt bound to the bridge runtime for testOverlayTargetStaysAbsoluteAfterCrossCaseDisposition"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -419,9 +459,9 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-08-FREEZE-DIRECTION",
-        "mutation receipt for MUT-108-FREEZE-TARGET",
-        "mutation receipt for MUT-60-FREEZE-PRIOR-TARGET",
+        "mutation receipt for MUT-167-CASE-FREEZE-DIRECTION",
+        "mutation receipt for MUT-174-FREEZE-OVERWRITES-AGGREGATE",
+        "mutation receipt for MUT-169-CASE-PRIOR-TARGET",
         "Kontrol receipt for testKontrol_NonincreasingFreezeStuttersProjection"
       ],
       "declaredStatus": "CLOSED",
@@ -431,7 +471,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-109-RESTRICT-FLAG"
+        "mutation receipt for MUT-175-RESTRICT-COUNT"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -528,7 +568,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-68-UNFREEZE-PRIOR-TARGET",
+        "mutation receipt for MUT-172-UNFREEZE-CASE-DELTA",
         "mutation receipt for MUT-21-REVERSAL-CLOSES-CHAIN"
       ],
       "declaredStatus": "CLOSED",
@@ -538,7 +578,7 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-69-UNRESTRICT-PRIOR-FLAG"
+        "mutation receipt for MUT-173-UNRESTRICT-CLEARS-OTHERS"
       ],
       "declaredStatus": "CLOSED",
       "effectiveStatus": "CLOSED-PENDING-RECEIPT",
@@ -721,8 +761,8 @@
       "awaiting": [
         "mutation receipt for MUT-22-RECEIPT-PREIMAGE",
         "mutation receipt for MUT-09-CASE-TERMINALITY",
-        "mutation receipt for MUT-68-UNFREEZE-PRIOR-TARGET",
-        "mutation receipt for MUT-69-UNRESTRICT-PRIOR-FLAG",
+        "mutation receipt for MUT-172-UNFREEZE-CASE-DELTA",
+        "mutation receipt for MUT-173-UNRESTRICT-CLEARS-OTHERS",
         "Kontrol receipt for testKontrol_LiquidateExactDeltaReceiptAndFinalLog"
       ],
       "declaredStatus": "NOT-APPLICABLE",
@@ -823,8 +863,8 @@
     },
     {
       "awaiting": [
-        "mutation receipt for MUT-145-REKEY-NEW-WALLET-STATE",
-        "mutation receipt for MUT-146-ISSUE-RESTRICTED-ACCOUNT",
+        "mutation receipt for MUT-176-REKEY-NEW-WALLET-STATE",
+        "mutation receipt for MUT-177-ISSUE-RESTRICTED-ACCOUNT",
         "mutation receipt for MUT-147-ISSUE-SUPPLY-LIMIT",
         "mutation receipt for MUT-148-REDEEM-ORDINARY-CAPACITY",
         "mutation receipt for MUT-149-REKEY-AMOUNT-FLOOR"
@@ -1098,6 +1138,39 @@
       "effectiveStatus": "NOT-APPLICABLE",
       "endpoint": "profileAdapter",
       "id": "TREX-V5-18"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-178-CASE-AUTHORITY-AMENDMENT",
+        "mutation receipt for MUT-179-CASE-AUTHORITY-REVERSAL",
+        "Foundry receipt bound to the bridge runtime for testRegisteredAuthorityCannotReleaseAnotherAuthoritysCase"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-CASE-08"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-180-CUSTODY-PROJECTION",
+        "Foundry receipt bound to the bridge runtime for testCustodyProjectionAtWordLimitPreservesRelease"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "native",
+      "id": "NAT-XFER-04"
+    },
+    {
+      "awaiting": [
+        "mutation receipt for MUT-181-ADAPTER-CASE-AUTHORITY",
+        "mutation receipt for MUT-182-ADAPTER-DIRECT-PRIOR-DESTINATION",
+        "mutation receipt for MUT-183-ADAPTER-DESTINATION-CHECK-ORDER",
+        "Foundry receipt bound to the bridge runtime for testReversalChecksShapeBeforeEffectAndRequiresCaseAuthority"
+      ],
+      "declaredStatus": "CLOSED",
+      "effectiveStatus": "CLOSED-PENDING-RECEIPT",
+      "endpoint": "profileAdapter",
+      "id": "TREX-V5-19"
     }
   ],
   "runtimeTemplateSha256": "b82010913d2b6f1f7778c48d05a63e73c7498b62f8829f0ed33a86783c0667c1",

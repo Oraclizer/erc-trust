@@ -334,6 +334,9 @@ contract ERC3643V5AdapterTest {
         release.nonce = 2;
         release.validBefore = uint48(block.timestamp + 1);
         release.reversalId = adapter.deriveReversalId(release);
+        TrustKernelTypes.ReversalRequest memory explicitPrior =
+            _overlayReversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, AUTHORITY, INVESTOR, 2);
+        _expectReversalReason(explicitPrior, 6);
         suite.register(REPLACEMENT, address(778));
         (bool accepted, bytes memory response) =
             address(adapter).call(abi.encodeCall(adapter.executeRegulatoryReversal, (release)));
@@ -346,6 +349,101 @@ contract ERC3643V5AdapterTest {
         TrustKernelTypes.Receipt memory receipt = adapter.receipt(release.reversalId);
         require(receipt.destination == REPLACEMENT && receipt.source == address(adapter), "return receipt");
         require(suite.balanceOf(REPLACEMENT) == 10 && suite.balanceOf(address(adapter)) == 0, "return destination");
+    }
+
+    function testConcurrentOverlaysMirrorAggregateAndLastRestriction() public {
+        _holding(TrustKernelTypes.HoldingKind.ISSUE, INVESTOR, address(0), 250, 1);
+        bytes32 first = _overlayAction(TrustKernelTypes.ActionKind.FREEZE, 100, 41);
+        bytes32 second = _overlayAction(TrustKernelTypes.ActionKind.FREEZE, 200, 42);
+        require(suite.getFrozenTokens(INVESTOR) == 250, "upstream balance bounds the mirror");
+        _reverse(first, TrustKernelTypes.ReversalKind.UNFREEZE, AUTHORITY, address(0), 43);
+        require(suite.getFrozenTokens(INVESTOR) == 200, "second target survives");
+        require(adapter.actionRecord(second).lifecycle == TrustKernelTypes.Lifecycle.APPLIED, "second case is live");
+
+        bytes32 restrictionA = _overlayAction(TrustKernelTypes.ActionKind.RESTRICT, 0, 44);
+        bytes32 restrictionB = _overlayAction(TrustKernelTypes.ActionKind.RESTRICT, 0, 45);
+        _reverse(restrictionA, TrustKernelTypes.ReversalKind.UNRESTRICT, AUTHORITY, address(0), 46);
+        require(suite.isFrozen(INVESTOR), "other restriction keeps the upstream flag");
+        _reverse(restrictionB, TrustKernelTypes.ReversalKind.UNRESTRICT, AUTHORITY, address(0), 47);
+        require(!suite.isFrozen(INVESTOR), "last restriction clears the upstream flag");
+    }
+
+    function testReversalChecksShapeBeforeEffectAndRequiresCaseAuthority() public {
+        _holding(TrustKernelTypes.HoldingKind.ISSUE, INVESTOR, address(0), 10, 1);
+        bytes32 first = _overlayAction(TrustKernelTypes.ActionKind.FREEZE, 4, 51);
+        bytes32 otherAuthority = keccak256("OTHER-AUTHORITY");
+        adapter.configureAuthority(otherAuthority, address(this), true);
+        TrustKernelTypes.ReversalRequest memory invalid =
+            _overlayReversal(first, TrustKernelTypes.ReversalKind.UNFREEZE, otherAuthority, address(0), 52);
+        _expectReversalReason(invalid, 17);
+        invalid =
+            _overlayReversal(bytes32(uint256(55)), TrustKernelTypes.ReversalKind.UNFREEZE, AUTHORITY, INVESTOR, 53);
+        _expectReversalReason(invalid, 6);
+        _reverse(first, TrustKernelTypes.ReversalKind.UNFREEZE, AUTHORITY, address(0), 54);
+        require(suite.getFrozenTokens(INVESTOR) == 0, "right authority can still reverse");
+    }
+
+    function _overlayAction(TrustKernelTypes.ActionKind kind, uint256 amount, uint256 nonce)
+        private
+        returns (bytes32 actionId)
+    {
+        TrustKernelTypes.ActionRequest memory request;
+        (request.dependencyRoot, request.dependencyEpoch) = adapter.dependencyState();
+        request.domain = TrustKernelTypes.DOMAIN;
+        request.action = kind;
+        request.subject = INVESTOR;
+        request.source = INVESTOR;
+        request.amount = amount;
+        request.caseId = keccak256(abi.encode("overlay", nonce));
+        request.authorityRef = AUTHORITY;
+        request.authorityEpoch = 1;
+        request.provenanceCommitment = BASIS;
+        request.nonce = nonce;
+        request.validBefore = uint48(block.timestamp + 1);
+        actionId = adapter.deriveActionId(request);
+        request.actionId = actionId;
+        adapter.executeRegulatoryAction(request);
+    }
+
+    function _overlayReversal(
+        bytes32 actionId,
+        TrustKernelTypes.ReversalKind kind,
+        bytes32 authority,
+        address destination,
+        uint256 nonce
+    ) private view returns (TrustKernelTypes.ReversalRequest memory request) {
+        (request.dependencyRoot, request.dependencyEpoch) = adapter.dependencyState();
+        request.domain = TrustKernelTypes.DOMAIN;
+        request.actionId = actionId;
+        request.reversal = kind;
+        request.destination = destination;
+        request.authorityRef = authority;
+        request.authorityEpoch = 1;
+        request.provenanceCommitment = BASIS;
+        request.nonce = nonce;
+        request.validBefore = uint48(block.timestamp + 1);
+        request.reversalId = adapter.deriveReversalId(request);
+    }
+
+    function _reverse(
+        bytes32 actionId,
+        TrustKernelTypes.ReversalKind kind,
+        bytes32 authority,
+        address destination,
+        uint256 nonce
+    ) private {
+        TrustKernelTypes.ReversalRequest memory request =
+            _overlayReversal(actionId, kind, authority, destination, nonce);
+        require(adapter.executeRegulatoryReversal(request) != bytes32(0), "reversal receipt");
+    }
+
+    function _expectReversalReason(TrustKernelTypes.ReversalRequest memory request, uint16 reason) private {
+        (bool accepted, bytes memory response) =
+            address(adapter).call(abi.encodeCall(adapter.executeRegulatoryReversal, (request)));
+        bytes memory expected =
+            abi.encodeWithSelector(IERCTrustKernel.TrustInvalidCommand.selector, request.reversalId, reason);
+        require(!accepted && keccak256(response) == keccak256(expected), "reversal failure reason");
+        require(adapter.receipt(request.reversalId).receiptHash == bytes32(0), "no rejected reversal receipt");
     }
 
     function testSealRejectsSwappedAndDuplicateModuleRoles() public {
@@ -479,7 +577,7 @@ contract ERC3643V5AdapterTest {
     function testPartialImportChecksDeclaredStateBeforeOpeningCase() public {
         (TrexV5TrustRule rule, TrexV5TrustTracker tracker) = _unsealedReference(address(this), false);
         TrexV5ProfileTypes.ImportEntry[] memory entries = new TrexV5ProfileTypes.ImportEntry[](1);
-        entries[0] = TrexV5ProfileTypes.ImportEntry(INVESTOR, 0, true);
+        entries[0] = TrexV5ProfileTypes.ImportEntry(INVESTOR, 0, true, AUTHORITY);
         TrexV5Sealing.Configuration memory config = TrexV5Sealing.Configuration(BASIS, 0, 0, 0, 0);
         _expectOperationalFailure(
             abi.encodeCall(adapter.activateSeal, (address(rule), address(tracker), config, entries)), 303
@@ -489,6 +587,27 @@ contract ERC3643V5AdapterTest {
         suite.setLegacyRestriction(INVESTOR, true);
         adapter.activateSeal(address(rule), address(tracker), config, entries);
         require(adapter.isRestricted(INVESTOR) && !adapter.trustProfile().full, "owned imported restriction");
+        bytes32 tag = keccak256("ERC-TRUST/v3/erc3643-partial/import");
+        require(tag == TrustKernelTypes.ERC3643_PARTIAL_IMPORT_TAG, "generated reference import tag");
+        bytes32 caseId = keccak256(
+            abi.encode(
+                TrustKernelTypes.DOMAIN,
+                tag,
+                keccak256(abi.encode(entries)),
+                INVESTOR,
+                uint8(TrustKernelTypes.CaseFamily.RESTRICT)
+            )
+        );
+        bytes32 head = keccak256(abi.encode(TrustKernelTypes.DOMAIN, tag, caseId));
+        require(adapter.actionRecord(head).authorityRef == AUTHORITY, "import declares case authority");
+        bytes32 otherAuthority = keccak256("OTHER-IMPORT-AUTHORITY");
+        adapter.configureAuthority(AUTHORITY, address(this), true);
+        adapter.configureAuthority(otherAuthority, address(this), true);
+        _expectReversalReason(
+            _overlayReversal(head, TrustKernelTypes.ReversalKind.UNRESTRICT, otherAuthority, address(0), 61), 17
+        );
+        _reverse(head, TrustKernelTypes.ReversalKind.UNRESTRICT, AUTHORITY, address(0), 62);
+        require(!suite.isFrozen(INVESTOR), "the designated authority may close the imported case");
     }
 
     function testHoldingChecksDomainBeforeDerivedIdentifier() public {
@@ -517,7 +636,7 @@ contract ERC3643V5AdapterTest {
     function testTypedExecutionRejectsWhileTheMovementLockIsHeld() public {
         TrustKernelTypes.HoldingRequest memory request =
             _request(TrustKernelTypes.HoldingKind.ISSUE, INVESTOR, address(0), 1, 1);
-        bytes32 lockSlot = bytes32(uint256(14));
+        bytes32 lockSlot = bytes32(uint256(13));
         bytes32 unlocked = vm.load(address(adapter), lockSlot);
         require((uint256(unlocked) & 0xff) == 0, "expected unlocked adapter");
         vm.store(address(adapter), lockSlot, unlocked | bytes32(uint256(1)));
