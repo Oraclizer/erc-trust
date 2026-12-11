@@ -22,12 +22,56 @@ contract TrustKernelVectorsTest is TrustTestBase {
 
     function setUp() public override {
         super.setUp();
-        json = vm.readFile("vectors/conformance-v3.json");
+        json = vm.readFile("vectors/conformance-v4.json");
         endpoint = vm.parseJsonAddress(json, ".fixture.endpoint");
         chainId = vm.parseJsonUint(json, ".fixture.chainId");
         vm.etch(endpoint, address(token).code);
         vm.chainId(chainId);
         fixture = TrustToken(endpoint);
+    }
+
+    function testConcurrentFreezeTraceReproduces() external {
+        address subject = address(buyer);
+        _assert(token.transfer(subject, vm.parseJsonUint(json, ".overlayCases[0].startBalance")), "seed subject");
+        TrustKernelTypes.ActionRequest memory first =
+            _request(TrustKernelTypes.ActionKind.FREEZE, 401, vm.parseJsonUint(json, ".overlayCases[0].firstTarget"));
+        first.subject = subject;
+        first.source = subject;
+        first.actionId = token.deriveActionId(first);
+        token.executeERC7943Action(first);
+        TrustKernelTypes.ActionRequest memory second =
+            _request(TrustKernelTypes.ActionKind.FREEZE, 402, vm.parseJsonUint(json, ".overlayCases[0].secondTarget"));
+        second.subject = subject;
+        second.source = subject;
+        second.actionId = token.deriveActionId(second);
+        token.executeERC7943Action(second);
+        TrustKernelTypes.ActionRequest memory seize =
+            _request(TrustKernelTypes.ActionKind.SEIZE, 403, vm.parseJsonUint(json, ".overlayCases[0].seized"));
+        seize.subject = subject;
+        seize.source = subject;
+        seize.actionId = token.deriveActionId(seize);
+        token.executeRegulatoryAction(seize);
+        _assertEq(
+            token.getFrozenTokens(subject), vm.parseJsonUint(json, ".overlayCases[0].aggregateBeforeRelease"), "total"
+        );
+        token.executeERC7943Reversal(_reversal(first.actionId, TrustKernelTypes.ReversalKind.UNFREEZE, 404));
+        _assertEq(
+            token.balanceOf(subject),
+            vm.parseJsonUint(json, ".overlayCases[0].nativeRemainingBalance"),
+            "seized balance"
+        );
+        _assertEq(
+            token.getFrozenTokens(subject),
+            vm.parseJsonUint(json, ".overlayCases[0].aggregateAfterFirstUnfreeze"),
+            "only the first case closed"
+        );
+        token.executeRegulatoryReversal(_reversal(seize.actionId, TrustKernelTypes.ReversalKind.RELEASE, 405));
+        _assertEq(token.balanceOf(subject), vm.parseJsonUint(json, ".overlayCases[0].startBalance"), "custody returned");
+        _assertEq(
+            token.getFrozenTokens(subject),
+            vm.parseJsonUint(json, ".overlayCases[0].aggregateAfterFirstUnfreeze"),
+            "custody release preserves the second case"
+        );
     }
 
     function testConstantsMatchTheCompiledKernel() external view {

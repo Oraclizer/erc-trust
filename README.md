@@ -81,14 +81,12 @@ the underlying legal facts.
 
 ## Candidate at a glance
 
-The wire format is kernel version 3, defined once in the machine-readable
-source `spec/erc-trust-kernel-v3.json`, from which the Solidity interface,
-the ABI, the SDK types, the human-readable rendering, and the conformance
-vectors are generated. Version 3 is version 2 with a destination in the
-reversal request, a holder-judgment declaration of the `IDENTITY` dependency,
-and the optional typed holding operations; the version 2 machine source and
-its generated artifacts are kept byte for byte as history. The immutable
-native reference implements:
+Kernel version 4 is defined in `spec/erc-trust-kernel-v4.json`. The
+Solidity interface, ABI, SDK, human-readable rendering and conformance
+vectors are generated from that definition. Version 4 binds each freeze
+or restriction to its case and authority and includes custody backing in
+the native ERC-7943 frozen amount. The immutable native reference implements
+the following operations.
 
 - the six typed actions `FREEZE`, `SEIZE`, `CONFISCATE`, `LIQUIDATE`,
   `RESTRICT`, and `RECOVER`, and the separate `UNFREEZE`, `RELEASE`, and
@@ -104,7 +102,7 @@ native reference implements:
   interface `0xebfbf04b`;
 - exactly-once command identifiers and authority nonce tuples, with stale
   and replayed commands reported before any state-dependent rule;
-- a case transition table with one live overlay head per subject and
+- a case transition table with a live overlay head per case and
   family, one custody record per case, and terminal cases;
 - distinct `TrustRejected` and `TrustOperationalFailure` outcomes, every
   failure a full-state stutter;
@@ -313,23 +311,19 @@ hashes, harnesses, and replay commands of both are in that summary,
 [`FORMAL_VERIFICATION.md`](FORMAL_VERIFICATION.md), and the
 [release manifest](evidence/release-manifest.json).
 
-The model of the current tree covers kernel version 3: a `RELEASE` to its
-effective destination with the destination rules, the holder-judgment
-declaration and its place in the binding hash, the typed holding operations
-with their validation, effects, regulatory frame, consultations, replay keys,
-and receipts, and the version 3 request shapes. Two properties of the
-`IDENTITY` dependency are premises of those theorems, not theorems: that it
-approves a consultation naming two accounts only when one holder holds both,
-and that it keeps judging a replaced wallet as its holder's. The model does
-not connect to the compiled code, does not state the end balances of an
-arbitrary sequence of operations (it does state those of the procedure that
-replaces a wallet a freeze or a restriction holds), does not state what each
-holder holds in total over a whole run, does not fix which failure an
-implementation reports first or its reason code, and does not state
-properties of one transaction that bundles several calls. The obligation ledger of the current tree
-(`evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json`) maps
-each of those conditions to the code, tests, and mutations;
-[`FORMAL_VERIFICATION.md`](FORMAL_VERIFICATION.md) states the scope.
+The version 4 case model proves that an overlay amendment or reversal
+preserves other cases, uses the case authority, and binds the affected
+case and aggregate to the pre-state and post-state observations. The
+Native ERC-7943 projection gives the ordinary capacity even when the
+reported value reaches its word limit. The ERC-3643 mirror caps its
+upstream amount at the balance. The model reuses the established
+custody, supply and holding rules where their inputs are unchanged.
+
+The [obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json)
+maps the current conditions to reference source, tests and mutation
+detectors. The [independent vector reproduction](evidence/independent-reproduction-kernel-v4.json)
+checks the wire format and stated fixture arithmetic. The exact runtime
+link remains open for the Last Call freeze. [Verification map](FORMAL_VERIFICATION.md)
 
 These results do not establish:
 
@@ -360,7 +354,7 @@ deterministic builds, and provenance.
 | [Integration](docs/INTEGRATION.md) | Build, request lifecycle, receipt handling, and failure behavior |
 | [Profiles](docs/PROFILES.md) | Native and ERC-3643 conformance declarations |
 | [Formal verification](FORMAL_VERIFICATION.md) | Model ownership and model-to-implementation evidence |
-| [Obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json) | The abstract-condition-by-condition connection of the current native code |
+| [Obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json) | The abstract-condition-by-condition connection of the current native code |
 | [Anchor obligation ledger](evidence/end-to-end-refinement/obligation-ledger-v3.json) | The same connection at the TRUST 1.2 anchor commit, including the rows of the ERC-3643 Partial adapter and governor of that commit |
 | [TRUST-REF matrix](evidence/trust-ref-matrix.md) | The shipped candidate's obligation-by-obligation evidence (history) |
 | [Public claim matrix](evidence/claim-matrix.md) | Allowed and forbidden claims |
@@ -396,7 +390,7 @@ regulatory and formal-methods context.
 | `schemas/` | Canonical receipt schema generated from the kernel machine source |
 | `vectors/` | Positive and negative conformance vectors |
 | `evidence/` | Claim, provenance, mutation, proof, and release manifests |
-| `formal/isabelle/ERC_TRUST/` | Abstract kernel version 3 model, the generated runtime bridge and obligation ledger theories |
+| `formal/isabelle/ERC_TRUST/` | Abstract models, the generated anchor bridge and obligation ledger theories |
 | `pilot/` | Preserved Native FREEZE vertical slice |
 
 ### Tooling and language map
@@ -418,9 +412,9 @@ local environment state do not belong in the tracked public tree.
 ## Version and release policy
 
 `0.1.0-candidate.2` identifies the shipped unaudited reference candidate;
-`0.3.0-candidate.1` is the working label of the successor on public `main`
-(kernel version 3), which has no tag or release. The earlier working label
-`0.2.0-candidate.1` (kernel version 2) was never tagged. The historical `v0.1.0-candidate.1` tag
+`0.4.0-candidate.1` is the working label for kernel version 4. Versions
+`0.3.0-candidate.1` (kernel version 3) and `0.2.0-candidate.1` (kernel version
+2) remain reference points with their own evidence. The historical `v0.1.0-candidate.1` tag
 remains immutable. A candidate 2 tag and a
 GitHub Release are separate maintainer actions whose current state is shown by
 the repository's tags and Releases pages; this README does not infer either.

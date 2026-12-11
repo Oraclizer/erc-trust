@@ -1,7 +1,7 @@
 {
   "schema": "erc-trust-mutation-campaign-v1",
   "algorithm": "sha256-canonical-json-sorted-keys-v1",
-  "campaignDefinitionSha256": "bf953b46926cf58b97f318ba9d6c3c564d9ded9aaf0bd4d854df5b59b7939f54",
+  "campaignDefinitionSha256": "5af1f8ff0d508cc5ff17a2a38b181927c047d03f30c57e8961a9f0ae3af153e1",
   "definitions": [
     {
       "id": "MUT-01-FROZEN-FLOOR",
@@ -79,19 +79,6 @@
       "detector": {
         "contract": "TrustActionsFuzzTest",
         "test": "testFuzzForcedActionsPreserveSupply"
-      }
-    },
-    {
-      "id": "MUT-08-FREEZE-DIRECTION",
-      "fault": "Permit equal or decreasing targets through FREEZE",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "request.amount <= _frozen[request.subject]",
-      "new": "false",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testFreezeAmendmentChainReopensAfterPop"
       }
     },
     {
@@ -183,19 +170,6 @@
       "detector": {
         "contract": "TrustActionsUnitTest",
         "test": "testDependencyRootFormulaAndInitialEvents"
-      }
-    },
-    {
-      "id": "MUT-18-CASE-CONFLICT",
-      "fault": "Allow an overlay head owned by another case to be stacked",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "} else if (caseState.headActionId != head.actionId) {",
-      "new": "} else if (false) {",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testOverlayCaseConflictsAndFamilies"
       }
     },
     {
@@ -381,19 +355,6 @@
       }
     },
     {
-      "id": "MUT-60-FREEZE-PRIOR-TARGET",
-      "fault": "Record zero instead of the prior absolute target on FREEZE",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "record.priorAmount = _frozen[request.subject];",
-      "new": "record.priorAmount = 0;",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testFreezeAmendmentChainReopensAfterPop"
-      }
-    },
-    {
       "id": "MUT-61-TERMINAL-CASE-ACTION",
       "fault": "Accept an action on a terminal case",
       "file": "implementation/src/TrustToken.sol",
@@ -404,32 +365,6 @@
       "detector": {
         "contract": "TrustActionsUnitTest",
         "test": "testDispositionOnOpenOverlayCaseIsRejectedAndTerminalCasesRejectReversals"
-      }
-    },
-    {
-      "id": "MUT-62-OVERLAY-REQUIRES-FRESH-CASE",
-      "fault": "Open an overlay inside a case that already has another family",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "if (caseState.phase != TrustKernelTypes.CasePhase.NONE) {\n                revert TrustInvalidCommand(actionId, REASON_CASE_CONFLICT);\n            }",
-      "new": "",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testCustodyLifecycleAndDispositions"
-      }
-    },
-    {
-      "id": "MUT-63-RESTRICT-NO-STATE-CHANGE",
-      "fault": "Accept a second RESTRICT in the case that already restricts the subject",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "if (head.actionId != bytes32(0) && caseState.headActionId == head.actionId) {\n                revert TrustInvalidCommand(request.actionId, REASON_NO_STATE_CHANGE);\n            }",
-      "new": "",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testOverlayCaseConflictsAndFamilies"
       }
     },
     {
@@ -482,32 +417,6 @@
       "detector": {
         "contract": "TrustActionsUnitTest",
         "test": "testDirectDispositionsAndShapeRules"
-      }
-    },
-    {
-      "id": "MUT-68-UNFREEZE-PRIOR-TARGET",
-      "fault": "Restore zero instead of the prior absolute target on UNFREEZE",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "_frozen[original.subject] = original.priorAmount;",
-      "new": "_frozen[original.subject] = 0;",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testFreezeAmendmentChainReopensAfterPop"
-      }
-    },
-    {
-      "id": "MUT-69-UNRESTRICT-PRIOR-FLAG",
-      "fault": "Keep the restriction flag set on UNRESTRICT",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "_restricted[original.subject] = original.priorFlag;",
-      "new": "_restricted[original.subject] = true;",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testSixActionsAndThreeReversalsWithReceipts"
       }
     },
     {
@@ -677,32 +586,6 @@
       "detector": {
         "contract": "TrustActionsUnitTest",
         "test": "testSixActionsAndThreeReversalsWithReceipts"
-      }
-    },
-    {
-      "id": "MUT-108-FREEZE-TARGET",
-      "fault": "Apply a FREEZE without recording the absolute frozen target",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "_frozen[request.subject] = request.amount;",
-      "new": "_frozen[request.subject] = _frozen[request.subject];",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testSixActionsAndThreeReversalsWithReceipts"
-      }
-    },
-    {
-      "id": "MUT-109-RESTRICT-FLAG",
-      "fault": "Apply a RESTRICT without setting the restriction flag",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "_restricted[request.subject] = true;",
-      "new": "_restricted[request.subject] = _restricted[request.subject];",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustActionsUnitTest",
-        "test": "testReversalReplayAndRestrictionTransferBlock"
       }
     },
     {
@@ -1018,32 +901,6 @@
       }
     },
     {
-      "id": "MUT-145-REKEY-NEW-WALLET-STATE",
-      "fault": "Replace a wallet into one that carries regulatory state",
-      "file": "implementation/src/TrustToken.sol",
-      "old": "rekey ? _holdsRegulatoryState(account) || _holdsRegulatoryState(counterparty) : _restricted[account]",
-      "new": "rekey ? _holdsRegulatoryState(account) : _restricted[account]",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustKernelV3UnitTest",
-        "test": "testHoldingTargetRules"
-      }
-    },
-    {
-      "id": "MUT-146-ISSUE-RESTRICTED-ACCOUNT",
-      "fault": "Issue to or redeem from a restricted account",
-      "file": "implementation/src/TrustToken.sol",
-      "old": ": _restricted[account]) {",
-      "new": ": false) {",
-      "expectedOccurrences": 1,
-      "firstOnly": false,
-      "detector": {
-        "contract": "TrustKernelV3UnitTest",
-        "test": "testHoldingTargetRules"
-      }
-    },
-    {
       "id": "MUT-147-ISSUE-SUPPLY-LIMIT",
       "fault": "Issue beyond the uint256 supply limit without reason 15",
       "file": "implementation/src/TrustToken.sol",
@@ -1302,6 +1159,227 @@
         "contract": "TrustActionsUnitTest",
         "test": "testCanTransferLeavesTheBalanceComparisonToTheBaseStandard"
       }
+    },
+    {
+      "id": "MUT-167-CASE-FREEZE-DIRECTION",
+      "fault": "Permit equal or decreasing targets through FREEZE",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "request.amount <= priorTarget",
+      "new": "request.amount < priorTarget",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testFreezeAmendmentChainReopensAfterPop"
+      }
+    },
+    {
+      "id": "MUT-168-CASE-SUBJECT",
+      "fault": "Allow an overlay head owned by another case to be stacked",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "caseState.family != family || head.subject != request.subject",
+      "new": "caseState.family != family",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testOverlayCaseConflictsAndFamilies"
+      }
+    },
+    {
+      "id": "MUT-169-CASE-PRIOR-TARGET",
+      "fault": "Record zero instead of the prior absolute target on FREEZE",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "record.priorAmount = _actions[head.actionId].amount;",
+      "new": "record.priorAmount = 0;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testFreezeAmendmentChainReopensAfterPop"
+      }
+    },
+    {
+      "id": "MUT-170-CASE-FAMILY",
+      "fault": "Open an overlay inside a case that already has another family",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "caseState.family != family || head.subject != request.subject",
+      "new": "head.subject != request.subject",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testCustodyLifecycleAndDispositions"
+      }
+    },
+    {
+      "id": "MUT-171-RESTRICT-DUPLICATE",
+      "fault": "Accept a second RESTRICT in the case that already restricts the subject",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "revert TrustInvalidCommand(request.actionId, REASON_NO_STATE_CHANGE);",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testOverlayCaseConflictsAndFamilies"
+      }
+    },
+    {
+      "id": "MUT-172-UNFREEZE-CASE-DELTA",
+      "fault": "Restore zero instead of the prior absolute target on UNFREEZE",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_frozen[original.subject] -= original.amount - original.priorAmount;",
+      "new": "_frozen[original.subject] -= original.amount;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testFreezeAmendmentChainReopensAfterPop"
+      }
+    },
+    {
+      "id": "MUT-173-UNRESTRICT-CLEARS-OTHERS",
+      "fault": "Keep the restriction flag set on UNRESTRICT",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_restrictionCounts[original.subject] -= 1;",
+      "new": "_restrictionCounts[original.subject] = 0;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testOverlayCaseConflictsAndFamilies"
+      }
+    },
+    {
+      "id": "MUT-174-FREEZE-OVERWRITES-AGGREGATE",
+      "fault": "Apply a FREEZE without recording the absolute frozen target",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_frozen[request.subject] += request.amount - record.priorAmount;",
+      "new": "_frozen[request.subject] = request.amount;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testOverlayCaseConflictsAndFamilies"
+      }
+    },
+    {
+      "id": "MUT-175-RESTRICT-COUNT",
+      "fault": "Apply a RESTRICT without setting the restriction flag",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_restrictionCounts[request.subject] += 1;",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testReversalReplayAndRestrictionTransferBlock"
+      }
+    },
+    {
+      "id": "MUT-176-REKEY-NEW-WALLET-STATE",
+      "fault": "Replace a wallet into one that carries regulatory state",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "_holdsRegulatoryState(account) || _holdsRegulatoryState(counterparty)",
+      "new": "_holdsRegulatoryState(account)",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingTargetRules"
+      }
+    },
+    {
+      "id": "MUT-177-ISSUE-RESTRICTED-ACCOUNT",
+      "fault": "Issue to or redeem from a restricted account",
+      "file": "implementation/src/TrustToken.sol",
+      "old": ": _restrictionCounts[account] != 0) {",
+      "new": ": false) {",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustKernelV3UnitTest",
+        "test": "testHoldingTargetRules"
+      }
+    },
+    {
+      "id": "MUT-178-CASE-AUTHORITY-AMENDMENT",
+      "fault": "Accept an amendment under a different authority reference",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "head.authorityRef != request.authorityRef",
+      "new": "false",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testRegisteredAuthorityCannotReleaseAnotherAuthoritysCase"
+      }
+    },
+    {
+      "id": "MUT-179-CASE-AUTHORITY-REVERSAL",
+      "fault": "Accept a reversal under a different authority reference",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "request.reversal != TrustKernelTypes.ReversalKind.RELEASE && request.authorityRef != original.authorityRef",
+      "new": "false",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testRegisteredAuthorityCannotReleaseAnotherAuthoritysCase"
+      }
+    },
+    {
+      "id": "MUT-180-CUSTODY-PROJECTION",
+      "fault": "Add custody backing without the ERC-7943 word bound",
+      "file": "implementation/src/TrustToken.sol",
+      "old": "return backing > type(uint256).max - target ? type(uint256).max : target + backing;",
+      "new": "return target + backing;",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "TrustActionsUnitTest",
+        "test": "testCustodyProjectionAtWordLimitPreservesRelease"
+      }
+    },
+    {
+      "id": "MUT-181-ADAPTER-CASE-AUTHORITY",
+      "fault": "Accept an adapter reversal under another case authority",
+      "file": "implementation/src/profiles/ERC3643V5Adapter.sol",
+      "old": "!release && request.authorityRef != original.authorityRef",
+      "new": "false",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "ERC3643V5AdapterTest",
+        "test": "testReversalChecksShapeBeforeEffectAndRequiresCaseAuthority"
+      }
+    },
+    {
+      "id": "MUT-182-ADAPTER-DIRECT-PRIOR-DESTINATION",
+      "fault": "Accept a nonzero explicit RELEASE to the declared prior holder",
+      "file": "implementation/src/profiles/ERC3643V5Adapter.sol",
+      "old": " || request.destination == original.source",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "ERC3643V5AdapterTest",
+        "test": "testReleaseToSameHolderAfterReplacement"
+      }
+    },
+    {
+      "id": "MUT-183-ADAPTER-DESTINATION-CHECK-ORDER",
+      "fault": "Skip the common destination check on a non-RELEASE reversal",
+      "file": "implementation/src/profiles/ERC3643V5Adapter.sol",
+      "old": " || (!release && request.destination != address(0))",
+      "new": "",
+      "expectedOccurrences": 1,
+      "firstOnly": false,
+      "detector": {
+        "contract": "ERC3643V5AdapterTest",
+        "test": "testReversalChecksShapeBeforeEffectAndRequiresCaseAuthority"
+      }
     }
   ],
   "retired": [
@@ -1324,6 +1402,42 @@
     {
       "id": "MUT-82-DOMAIN",
       "reason": "The action path now uses the domain check that actions, reversals, and holding operations share; MUT-125-DOMAIN mutates it."
+    },
+    {
+      "id": "MUT-08-FREEZE-DIRECTION",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-167-CASE-FREEZE-DIRECTION exercises the new transition."
+    },
+    {
+      "id": "MUT-18-CASE-CONFLICT",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-168-CASE-SUBJECT exercises the new transition."
+    },
+    {
+      "id": "MUT-60-FREEZE-PRIOR-TARGET",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-169-CASE-PRIOR-TARGET exercises the new transition."
+    },
+    {
+      "id": "MUT-62-OVERLAY-REQUIRES-FRESH-CASE",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-170-CASE-FAMILY exercises the new transition."
+    },
+    {
+      "id": "MUT-63-RESTRICT-NO-STATE-CHANGE",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-171-RESTRICT-DUPLICATE exercises the new transition."
+    },
+    {
+      "id": "MUT-68-UNFREEZE-PRIOR-TARGET",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-172-UNFREEZE-CASE-DELTA exercises the new transition."
+    },
+    {
+      "id": "MUT-69-UNRESTRICT-PRIOR-FLAG",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-173-UNRESTRICT-CLEARS-OTHERS exercises the new transition."
+    },
+    {
+      "id": "MUT-108-FREEZE-TARGET",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-174-FREEZE-OVERWRITES-AGGREGATE exercises the new transition."
+    },
+    {
+      "id": "MUT-109-RESTRICT-FLAG",
+      "reason": "The source anchor was replaced by the case-scoped state and guards. MUT-175-RESTRICT-COUNT exercises the new transition."
     }
   ]
 }

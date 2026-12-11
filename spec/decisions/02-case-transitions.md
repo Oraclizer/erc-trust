@@ -1,5 +1,8 @@
 # Decision 02: case transition table
 
+Kernel version 4 applies the [case-scoped successor rules](17-case-scoped-overlays.md).
+This record describes the earlier transition policy.
+
 Status: frozen in kernel version 2 machine source (`caseTransitions`).
 Native endpoint wired (`implementation/src/TrustToken.sol`, see
 `08-native-wiring.md`); the ERC-3643 profile adapter was wired at the TRUST 1.2 anchor commit and removed from `main` after it (`09-erc3643-profile-wiring.md`). Model wiring pending.

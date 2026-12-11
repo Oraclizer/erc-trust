@@ -1,5 +1,5 @@
 {
-  "candidate": "0.3.0-candidate.1",
+  "candidate": "0.4.0-candidate.1",
   "historicalBaseline": {
     "path": "evidence/candidate-2/current-profile-release-index-v2.json",
     "sha256": "be7e3933bce1b35e97d64efb3a5e91d7c72bf9b9babfa5e275bc4f80e4e631f6"
@@ -40,7 +40,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Proof_Audit.thy",
-          "sha256": "adb1ba8016a79cf3ec1135859cad23d77ce59a0b243b5eb962fc7695747a0d19"
+          "sha256": "b8419e70f1fd490f7e619eea516ae6df240db0ad2021cfd61a689ca457a88653"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/RCP_Action_Mapping.thy",
@@ -48,7 +48,7 @@
         },
         {
           "path": "formal/isabelle/ERC_TRUST/ROOT",
-          "sha256": "690fc1eeccba1241ce4d9f6ed2f8fd8e5df18d081b797cbc073d23b6741a12bc"
+          "sha256": "bf49b8d5a12bf0a192ddd811139e9cb25920fefab9daf987237f23748e59d19e"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/Regulatory_Execution_Semantics.thy",
@@ -123,12 +123,24 @@
           "sha256": "a505c97bbd6e27cff35a6c8a2f2ecc1f306ddb421180aaa5514b111a3d0002d5"
         },
         {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_Kernel_V4_Overlays.thy",
+          "sha256": "96705580e8f4996a4c3a948d8221a0428473384d703713af93e4f0f3432bf15d"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_Kernel_V4_Runs.thy",
+          "sha256": "7038c95d3c54a35fd83c5028b0e4e78dc8cf25ffc13b9c0c3fba8ae03f1713e6"
+        },
+        {
+          "path": "formal/isabelle/ERC_TRUST/TRUST_Kernel_V4_Transaction.thy",
+          "sha256": "c7bbce7cc35c847d3224815edbbea1e2efa470bb7fdebd7822e81d6603392ccc"
+        },
+        {
           "path": "formal/isabelle/ERC_TRUST/TRUST_M4_Action_Reversal_Row_Corollaries.thy",
           "sha256": "ae3b862dcdf0ba6b2049b0d4c92e216ce99c8745757ddc7b606854f1be3db355"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy",
-          "sha256": "cdd8abade92c41daecc2472190c46e0dddba6f67ca622e4087bc9d87d7888ea5"
+          "sha256": "2fe66f473f0458e395d79e28be50adcfe8981ef563e6bc779311d1685e2ac34a"
         },
         {
           "path": "formal/isabelle/ERC_TRUST/TRUST_Out_Of_Spec_Refinement.thy",
@@ -260,16 +272,16 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "b708c134dcb3ca75c700941e0794bbb5aae1ea2347da897a2eaf66ad7587258d",
+      "rootSha256": "0403e44356a88283d7611461f2df7b597b62903720771d2174ae3762a6c53911",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"
       ],
-      "theoryFiles": 48
+      "theoryFiles": 51
     },
-    "kontrolInputsSha256": "6c5cefdfda704c4a6b3cda903ce3d500fb0a1890f3331c366428a67b12efe031",
+    "kontrolInputsSha256": "5e249ebfbfdb2eed4db79a15d01a9226080d56e64998cdedf7e532a6541cc672",
     "sourceRootAlgorithm": "sha256-raw-files-case-sensitive-path-order-v1",
-    "sourceRootSha256": "e9cc336531f804af6656446a7a054573d0abb992863b4d086e2736787be78018"
+    "sourceRootSha256": "69f43d48f06febd0ae7c4105384ac39c87fb068218a1f1ce7d6fa82bc8663636"
   },
   "kind": "ERC_TRUST_CURRENT_PROFILE_RELEASE_INDEX_V3",
   "lanes": {
@@ -303,14 +315,12 @@
       "status": "PENDING"
     },
     "independentReproduction": {
-      "assertions": 878,
-      "basis": "the receipt is the output of scripts/independent-reproduction-kernel-v3.mjs, written from the kernel version 3 definition alone; the sdk-and-package job reruns it, and the kernel version 2 program scripts/independent-reproduction-v3.mjs, against their committed vectors and requires each committed receipt to match byte for byte",
+      "assertions": 703,
+      "basis": "Independent reproduction against the version 4 definition and vectors. It checks wire bytes, hashes, ABI and fixture arithmetic. CI reruns it and compares the receipt byte for byte.",
       "findings": 0,
-      "historicalFindingsResolved": 7,
-      "notEvaluable": 6,
       "receipt": {
-        "path": "evidence/independent-reproduction-kernel-v3.json",
-        "sha256": "39db77433b316091ce2e5866a56fc4835683c57c70d82597b679ac306614fc6c"
+        "path": "evidence/independent-reproduction-kernel-v4.json",
+        "sha256": "135b815729bd234da976828f4b6931e22c140071112d92d18507347943f18731"
       },
       "status": "PASS"
     },
@@ -342,7 +352,7 @@
       "status": "PENDING"
     },
     "kontrolInputs": {
-      "inputsRootSha256": "6c5cefdfda704c4a6b3cda903ce3d500fb0a1890f3331c366428a67b12efe031",
+      "inputsRootSha256": "5e249ebfbfdb2eed4db79a15d01a9226080d56e64998cdedf7e532a6541cc672",
       "owner": "bound together with the Kontrol receipt",
       "receipt": null,
       "status": "PENDING"
@@ -365,10 +375,10 @@
       "receipt": null,
       "rows": {
         "closed": 4,
-        "closedPendingReceipt": 80,
+        "closedPendingReceipt": 83,
         "currentMandatory": 0,
         "notApplicable": 4,
-        "rows": 89,
+        "rows": 92,
         "separateProfile": 0,
         "successorMandatory": 1
       },

@@ -5,7 +5,7 @@ This candidate package provides deterministic, side-effect-free helpers for:
 - action, reversal, and holding operation identifiers;
 - canonical command, reversal, holding, dependency, and receipt hashes,
   including the holding receipt and its state commitment;
-- kernel version 3 calldata, including the holding operations;
+- kernel version 4 calldata, including the holding operations;
 - address checksum normalization.
 
 It does not submit transactions, manage or store keys, decide legal authority,
@@ -50,15 +50,13 @@ const request = { ...unsignedRequest, actionId };
 const calldata = encodeAction(request);
 ```
 
-The package root is kernel version 3. The kernel version 2 helpers are
-available from the explicit `@oraclizer/erc-trust-sdk/v2` subpath, and the
-historical kernel version 1 helpers from `@oraclizer/erc-trust-sdk/v1`:
+The package root exports kernel version 4. Earlier helpers are available
+at the `./v3`, `./v2`, and `./v1` subpaths.
 
 `PROFILE_IDS["erc3643-partial"]` is the identifier of the ERC-3643 Partial
 profile, whose descriptor is `PARTIAL` with `full = false`.
-`PROFILE_IDS["erc3643-verified-full"]` names the TRUST 1.2 hook-enabled class;
-exporting the constant does not assert that an implementation or deployment
-satisfies it.
+`PROFILE_IDS["erc3643-verified-full"]` identifies the sealed ERC-3643
+profile. A deployment reports its live conditions in `trustProfile()`.
 
 ```ts
 import { KERNEL_DOMAIN as KERNEL_V2_DOMAIN } from "@oraclizer/erc-trust-sdk/v2";
@@ -100,7 +98,7 @@ const holdingCalldata = encodeHoldingOperation({ ...unsignedHolding, operationId
 - Bind the current authority and epoch, the dependency root and epoch,
   nonce, validity, and action-specific commitments before encoding.
 - Compare results against the repository's
-  [kernel version 3 vectors](https://github.com/Oraclizer/erc-trust/blob/main/vectors/conformance-v3.json).
+  [kernel version 4 vectors](https://github.com/Oraclizer/erc-trust/blob/main/vectors/conformance-v4.json).
   The explicit `./v2` subpath is compared with the preserved
   [kernel version 2 vectors](https://github.com/Oraclizer/erc-trust/blob/main/vectors/conformance-v2.json),
   and `./v1` with the preserved
@@ -115,7 +113,7 @@ for the complete request and failure lifecycle.
 ## Package entry points
 
 The package root re-exports `src/kernel-v3.ts`, generated from
-`spec/erc-trust-kernel-v3.json`. It provides the version 3 identifiers,
+`spec/erc-trust-kernel-v4.json`. It provides the version 4 identifiers,
 command and holding hashes, dependency root, binding hash with the holder
 judgment, the command and holding nonce keys, calldata, the unified action and
 reversal receipt hash, and the holding receipt hash with its state
@@ -124,8 +122,7 @@ commitment. `./v2` re-exports the kernel version 2 helpers byte for byte from
 kept as history. `./v1` preserves the historical candidate 2 helper surface.
 Neither subpath is the package default.
 
-Version `0.3.0-candidate.1` changes the package root from kernel version 2 to
-kernel version 3, which is not compatible: the domain, interface identifier,
-reversal request (it gains `destination`), and binding hash (it gains the
-holder judgment) differ. A consumer of the version 2 root moves its import to
-`@oraclizer/erc-trust-sdk/v2` to keep the earlier behavior.
+Version `0.4.0-candidate.1` uses the version 4 domain. Select helpers
+using the endpoint's `trustProfile().standardVersion`, since versions 3
+and 4 use the same ERC-165 interface identifier. Use
+`@oraclizer/erc-trust-sdk/v3` for version 3 endpoints.

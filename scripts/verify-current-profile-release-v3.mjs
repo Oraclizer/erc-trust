@@ -48,7 +48,7 @@ const receiptPaths = {
   mutation: "evidence/mutation-results.json",
   isabelleBuild: "evidence/isabelle-results-v3.json",
   kontrol: "evidence/kontrol-results-v3.json",
-  independentReproduction: "evidence/independent-reproduction-kernel-v3.json",
+  independentReproduction: "evidence/independent-reproduction-kernel-v4.json",
   certora: "evidence/certora-results-v3.json",
   runtimeBinding: "evidence/runtime-binding-v3.json",
 };
@@ -565,8 +565,8 @@ if (!isabelleReceipt) {
     const manifest = json(bridgeManifestPath);
     check(summary.schema === "erc-trust-obligation-ledger-summary-v3" && summary.candidate === candidate, "obligation ledger summary identity");
     check(summary.counts.currentMandatory === 0, "obligation ledger has current mandatory rows");
-    check(summary.ledger.path === "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json", "obligation ledger summary names a different ledger path");
-    check(summary.replacedLedger?.path === "evidence/end-to-end-refinement/obligation-ledger-v3-post-anchor.json"
+    check(summary.ledger.path === "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json", "obligation ledger summary names a different ledger path");
+    check(summary.replacedLedger?.path === "evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json"
       && summary.replacedLedger.sha256 === sha256(canonicalBytes(summary.replacedLedger.path)), "obligation ledger summary binds a different replaced ledger");
     check(summary.generatedTheory.path === "formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy", "obligation ledger summary names a different theory path");
     check(summary.closureRecord?.path === "evidence/end-to-end-refinement/central-closure-v3.json", "obligation ledger summary names a different closure record path");
@@ -646,22 +646,22 @@ if (!certoraReceipt || certoraDecision === "pending") {
     lanes.independentReproduction = pending("independentReproduction", "runtime assurance change: specification-only reproduction of the conformance vectors");
   } else {
     const reproduction = json(receiptPath);
-    check(reproduction.schema === "erc-trust-independent-reproduction-v3" && reproduction.kernelVersion === 3, "independent reproduction receipt identity");
+    check(reproduction.schema === "erc-trust-independent-reproduction-v4" && reproduction.kernelVersion === 4, "independent reproduction receipt identity");
     check(reproduction.verdict === "PASS" && reproduction.counts?.totals?.failed === 0 && (reproduction.failures ?? []).length === 0, "independent reproduction verdict");
-    check(Array.isArray(reproduction.historicalFindingsResolved),
-      "independent reproduction does not separate resolved historical findings");
-    check(Array.isArray(reproduction.findings) && Array.isArray(reproduction.method?.ambiguities?.current),
-      "independent reproduction current findings or ambiguities missing");
-    const vectorsSha256 = `0x${sha256(bytes("vectors/conformance-v3.json"))}`;
+    check(Array.isArray(reproduction.specificationNotes) && reproduction.specificationNotes.length === 0,
+      "independent reproduction has unresolved specification notes");
+    for (const [field, path] of [
+      ["schemaSha256", "spec/erc-trust-kernel-v4.json"],
+      ["abiSha256", "spec/generated/kernel-v4-abi.json"],
+    ]) check(reproduction.inputs?.[field] === `0x${sha256(bytes(path))}`, `independent reproduction ${field} drift`);
+    const vectorsSha256 = `0x${sha256(bytes("vectors/conformance-v4.json"))}`;
     check(reproduction.inputs?.vectorsSha256 === vectorsSha256, "independent reproduction receipt binds different vectors");
     lanes.independentReproduction = {
       status: "PASS",
       receipt: fileRef(receiptPath),
       assertions: reproduction.counts.totals.assertions,
-      findings: (reproduction.findings ?? []).length,
-      historicalFindingsResolved: reproduction.historicalFindingsResolved.length,
-      notEvaluable: (reproduction.notEvaluable ?? []).length,
-      basis: "the receipt is the output of scripts/independent-reproduction-kernel-v3.mjs, written from the kernel version 3 definition alone; the sdk-and-package job reruns it, and the kernel version 2 program scripts/independent-reproduction-v3.mjs, against their committed vectors and requires each committed receipt to match byte for byte",
+      findings: reproduction.specificationNotes.length,
+      basis: "Independent reproduction against the version 4 definition and vectors. It checks wire bytes, hashes, ABI and fixture arithmetic. CI reruns it and compares the receipt byte for byte.",
     };
   }
 }

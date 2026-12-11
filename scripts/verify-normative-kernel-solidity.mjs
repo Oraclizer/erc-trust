@@ -14,7 +14,7 @@ import { resolvePinnedSolc } from "./lib/resolve-pinned-solc.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = "spec/generated/IERCTrustKernel.sol";
-const abiPath = "spec/generated/kernel-v3-abi.json";
+const abiPath = "spec/generated/kernel-v4-abi.json";
 const lock = JSON.parse(readFileSync(resolve(root, "formal/kevm/dependencies.lock.json"), "utf8"));
 const abi = JSON.parse(readFileSync(resolve(root, abiPath), "utf8"));
 const failures = [];
@@ -75,7 +75,7 @@ function compare(contractName, expectedSelectors, expectedId) {
 }
 
 compare("IERCTrustKernel", abi.selectors, abi.interfaceId);
-const schema = JSON.parse(readFileSync(resolve(root, "spec/erc-trust-kernel-v3.json"), "utf8"));
+const schema = JSON.parse(readFileSync(resolve(root, "spec/erc-trust-kernel-v4.json"), "utf8"));
 for (const [name, entry] of Object.entries(schema.profileInterfaces)) {
   const expected = Object.fromEntries(entry.functions.map((fn) => {
     const types = fn.inputs.map((param) => param.struct

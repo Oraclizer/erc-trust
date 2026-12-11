@@ -1,8 +1,7 @@
 # ERC-TRUST verification and refinement map
 
 This is the repository-level entry point for the verification package of the
-successor (kernel version 3, working label `0.3.0-candidate.1`, on public
-`main`) and for the shipped candidate `0.1.0-candidate.2`, whose
+successor (kernel version 4, working label `0.4.0-candidate.1`) and for the shipped candidate `0.1.0-candidate.2`, whose
 evidence is preserved as history. It covers the abstract Isabelle model, the
 native and T-REX 5.0.1 reference implementations, and the preserved FREEZE
 pilot. The earlier adapter and governor are documented with the TRUST 1.2
@@ -47,7 +46,7 @@ and operations require separate evidence.
 | Preserved FREEZE pilot | `pilot/` |
 | Exact result and release bindings | `evidence/` |
 | Isabelle/Solidity applicability | `evidence/isabelle-solidity-applicability.md` |
-| Successor obligation ledger (kernel version 3) | `evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v3.json` for this tree, replacing `obligation-ledger-v3-post-anchor.json`; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
+| Successor obligation ledger (kernel version 4) | `evidence/end-to-end-refinement/obligation-ledger-v3-kernel-v4.json` for this tree, replacing the version 3 ledger; rendered `obligation-ledger-summary-v3.json`, `central-closure-v3.json`, and `formal/isabelle/ERC_TRUST/TRUST_Obligation_Ledger_Generated.thy` |
 | Obligation ledger of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/obligation-ledger-v3.json`, kept byte for byte; it also has the rows of the ERC-3643 Partial adapter and governor of that commit |
 | Runtime bridge generated from the three runtimes of the TRUST 1.2 anchor commit | `evidence/end-to-end-refinement/runtime-bridge-v2/`; `formal/isabelle/ERC_TRUST/TRUST_Runtime_Bridge_Generated.thy`; `formal/kevm/generated/trust-runtime-bridge.k`; regenerated for the frozen source at the Last Call freeze |
 | Successor lane index | `evidence/current-profile-release-index-v3.json` under `evidence/evidence-mode.json`, written and checked by `scripts/verify-current-profile-release-v3.mjs` |
@@ -151,7 +150,17 @@ implementation evidence" (the continuous checks). TRUST 1.2 completion,
 registered-execution, and runtime-binding statements remain statements about
 the anchor commit.
 
-## Successor refinement closure (kernel version 3)
+## Kernel version 4 verification
+
+| Check | Scope |
+| --- | --- |
+| Isabelle/HOL | The case model checks independent overlays and releases, authority scope, replay of an applied overlay, bounded ordinary capacity and custody accounting under the new views. The transaction model binds the affected case and aggregate to the pre-state and post-state observations. |
+| Foundry | 109 tests in the local pinned-compiler run, including Native and ERC-3643 case effects, custody reporting, validation order, and release destination. |
+| Specification-only reproduction | 703 assertions against the version 4 schema, ABI and vectors. The checks cover hashes and encodings, data mutations and the arithmetic of the supplied overlay cases. |
+| Mutation testing | 106 declared faults in the current campaign. CI runs the campaign when its inputs change. |
+| Compiled runtime | The exact-runtime connection for version 4 is pending. The prior anchor retains the bounded Kontrol and Certora results and the recorded execution evidence. The bytecode layer will be replayed on the source frozen before Last Call. |
+
+## Successor refinement closure (kernel version 3, history)
 
 The successor code under `implementation/` is connected to the abstract model by
 the central obligation ledger described in `spec/decisions/10-refinement-closure.md`.
@@ -246,7 +255,7 @@ freeze:
 | Certora | 4/4 named ERC-3643 Partial rules PASS with advanced sanity; receipt binds the exact nine-file input root, provider run, toolchain, terminal result, and the adapter runtime of the anchor commit; evidence mode remains `successor-development` | [implementation/certora at the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/implementation/certora); `evidence/certora-results-v3.json`; `evidence/current-profile-release-index-v3.json` |
 
 Replay of the anchor-era reproduction (kernel version 2), and of the kernel
-version 3 reproduction that the lane index now reads
+historical version 3 reproduction
 (`evidence/independent-reproduction-kernel-v3.json`, 878 assertions; its
 author was instructed to read only the version 3 definition and the vectors):
 

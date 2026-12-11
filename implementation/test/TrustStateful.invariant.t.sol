@@ -211,9 +211,8 @@ contract TrustStatefulInvariantTest is TrustTestBase {
     }
 
     function invariantFrozenTargetTracksTheLiveHead() external view {
-        uint256 balance = token.balanceOf(address(handler));
         uint256 target = handler.frozenTarget();
-        _assertEq(token.getFrozenTokens(address(handler)), target > balance ? balance : target, "saturated target");
+        _assertEq(token.getFrozenTokens(address(handler)), target, "absolute target");
         if (handler.liveFreezeHeads() == 0) {
             _assertEq(target, 0, "no live head means no target");
         } else {

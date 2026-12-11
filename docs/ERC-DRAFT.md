@@ -1,4 +1,8 @@
 ---
+
+> This file preserves an earlier draft. The [ERC-8546 proposal](https://github.com/ethereum/ERCs/pull/2318)
+> is the specification under review. The current reference implements the
+> [kernel version 4 machine definition](../spec/erc-trust-kernel-v4.json).
 title: Typed Regulatory Actions for Security Tokens
 description: Typed regulatory actions, reversals, cases, dependency binding, outcomes, and recomputable receipts for fungible security tokens.
 author: Jinwook Kim (@jay-oraclizer)

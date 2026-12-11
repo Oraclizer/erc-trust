@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Introduce kernel version 4. Independent cases can freeze or restrict the
+  same address. The current case target contributes to the address total,
+  and the case authority controls amendments and reversals.
+- Report the absolute Native ERC-7943 frozen amount with custody backing.
+  A decrease in backing emits `Frozen` before `Transfer`. Fix the
+  ERC-3643 adapter's reversal destination checks.
+- Publish version 4 conformance vectors and the independent reproduction.
+  The SDK root selects version 4. Version 3 remains available at `./v3`.
+
 - Implement kernel version 3 (`spec/decisions/16-kernel-version-3.md`). The
   machine source is `spec/erc-trust-kernel-v3.json`: the domain is
   `keccak256("ERC-TRUST/v3")`, the kernel interface identifier `0xebfbf04b`,

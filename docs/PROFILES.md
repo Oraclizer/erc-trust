@@ -10,15 +10,15 @@ conformance conditions; a Partial or Unsupported profile always returns
 
 | Profile | Identifier | Six actions | ERC-7943 | State owner | Classification |
 | --- | --- | --- | --- | --- | --- |
-| Native Full | `keccak256("ERC-TRUST/v3/native-full")` | Yes | Fungible `0x3edbb4c4` and the exact-use route `0x6e88c14c` | Token | Exact immutable source, pinned compiler, and four bound read-only dependencies |
+| Native Full | `keccak256("ERC-TRUST/v4/native-full")` | Yes | Fungible `0x3edbb4c4` and the exact-use route `0x6e88c14c` | Token | Exact immutable source, pinned compiler, and four bound read-only dependencies |
 | Unsupported | none | No reliable declaration | No | Unknown | Missing, stale, or contradictory evidence |
 
 The ERC-3643 reference implements the common kernel and holding extension.
 The [T-REX v5 guide](ERC3643-V5.md) describes setup and deployment evidence.
 
 The native reference implements the kernel interface `0xebfbf04b` from the
-generated copy of the kernel machine source (`spec/erc-trust-kernel-v3.json`)
-and reports `standardVersion = 3`, `actionMask = 0x3f`, `reversalMask = 0x07`,
+generated copy of the kernel machine source (`spec/erc-trust-kernel-v4.json`)
+and reports `standardVersion = 4`, `actionMask = 0x3f`, `reversalMask = 0x07`,
 and `proxySupported = false`. It also implements the optional extension
 `IERCTrustHolding` (`0x4d3937e7`) for the typed holding operations `ISSUE`,
 `REDEEM`, and `REKEY`, submitted by an issuer authority, and its `RELEASE`
@@ -26,6 +26,13 @@ admits a destination at another account of the declared prior holder when the
 `IDENTITY` binding declares that it judges holders.
 
 ## Native Full
+
+The reference's rule for preserving another case when a forced movement
+crosses frozen units applies to multi-party permissioned deployments. In a
+single-party deployment, ERC-7943 requires an advance unfreeze and a
+`Frozen` event before any such `Transfer` that bypasses `canTransfer`.
+The deployment policy needs to admit only compliant movements. The
+ERC-165 interface and `full` descriptor provide capability information.
 
 The endpoint is the token itself; `underlyingToken` is zero and
 `manifestHash` is the current `dependencyRoot`. The declaration is valid only

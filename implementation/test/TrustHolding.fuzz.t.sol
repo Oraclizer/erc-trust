@@ -62,11 +62,7 @@ contract TrustHoldingFuzzTest is TrustTestBase {
             _expectInvalid(call, 15, "a redemption above the ordinary capacity");
             _assertEq(token.totalSupply(), balance, "nothing changed");
         }
-        _assertEq(
-            token.getFrozenTokens(address(this)),
-            target > token.balanceOf(address(this)) ? token.balanceOf(address(this)) : target,
-            "the frozen target is untouched"
-        );
+        _assertEq(token.getFrozenTokens(address(this)), target, "the frozen target is untouched");
     }
 
     /// @dev A replacement moves the whole balance at execution when it is at least the request amount, and

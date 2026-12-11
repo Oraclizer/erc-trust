@@ -48,6 +48,7 @@ const singleFiles = [
   "evidence/README.md",
   "evidence/independent-reproduction-v3.json",
   "evidence/independent-reproduction-kernel-v3.json",
+  "evidence/independent-reproduction-kernel-v4.json",
   "evidence/claim-matrix.md",
   "evidence/known-limitations.md",
   "evidence/clean-room-provenance.md",
@@ -104,7 +105,7 @@ const runtime = Buffer.from(runtimeHex.slice(2), "hex");
 
 const manifest = {
   schema: "erc-trust-release-manifest-v1",
-  candidate: "0.3.0-candidate.1",
+  candidate: "0.4.0-candidate.1",
   status: "unaudited-not-for-production",
   git: {
     bindingMode: "tracked-source-tree",
