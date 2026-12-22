@@ -22,7 +22,9 @@ for (const name of ["vectors", "ethers", "schema", "abi", "out"]) {
 }
 
 const require = createRequire(import.meta.url);
-const { AbiCoder, keccak256, toUtf8Bytes, version: ethersVersion } = require(resolve(paths.ethers));
+const { AbiCoder, keccak256, toUtf8Bytes } = require(resolve(paths.ethers));
+// The installed package states its version in package.json. The string its CommonJS build exports can lag behind.
+const { version: ethersVersion } = require(resolve(paths.ethers, "package.json"));
 const coder = AbiCoder.defaultAbiCoder();
 const zeroBytes32 = "0x" + "00".repeat(32);
 const zeroAddress = "0x" + "00".repeat(20);

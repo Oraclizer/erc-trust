@@ -12,7 +12,7 @@
       "inputs": [
         {
           "path": ".github/workflows/proofs.yml",
-          "sha256": "bcd6229efd339c133147b0c7dd90f57782588fdceb47d4cbe9c466bf97a54af6"
+          "sha256": "8d596c63e887266919240f0385c81e857124b955a0bd9cd7e7ec8befb6fe4284"
         },
         {
           "path": "evidence/public-release/formal-foundation-supersession-v1.json",
@@ -272,7 +272,7 @@
         }
       ],
       "path": "formal/isabelle",
-      "rootSha256": "0403e44356a88283d7611461f2df7b597b62903720771d2174ae3762a6c53911",
+      "rootSha256": "9a541977fd565b76145c36c8a54bc47519f5d55b791054071db9c15318d1f0f4",
       "sessions": [
         "ERC_TRUST",
         "TRUST12_Accounting_Obstruction"
@@ -320,7 +320,7 @@
       "findings": 0,
       "receipt": {
         "path": "evidence/independent-reproduction-kernel-v4.json",
-        "sha256": "135b815729bd234da976828f4b6931e22c140071112d92d18507347943f18731"
+        "sha256": "27a88206a34f52c52d3aea5b206b67878ad88bdaf0e1fbf55d506a530de318af"
       },
       "status": "PASS"
     },

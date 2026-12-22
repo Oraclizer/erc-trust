@@ -8,6 +8,13 @@ updates:
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
+    groups:
+      routine-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: "ci"
   - package-ecosystem: npm
@@ -19,5 +26,12 @@ updates:
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
     versioning-strategy: increase-if-necessary
+    # ethers supplies Keccak-256 and ABI encoding, so its updates arrive on their own.
+    groups:
+      routine-development:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: "deps"
