@@ -66,11 +66,11 @@
     "smoke:package": "pnpm run build && node ../scripts/verify-sdk-package-consumer.mjs"
   },
   "dependencies": {
-    "ethers": "6.17.0"
+    "ethers": "6.18.0"
   },
   "devDependencies": {
-    "@types/node": "24.10.1",
-    "ajv": "8.18.0",
+    "@types/node": "26.6.12",
+    "ajv": "8.20.0",
     "typescript": "7.0.2"
   },
   "engines": {

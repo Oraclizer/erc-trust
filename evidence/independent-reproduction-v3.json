@@ -24,7 +24,7 @@
     ],
     "externalModule": {
       "name": "ethers",
-      "version": "6.17.0",
+      "version": "6.18.0",
       "usedFor": "keccak-256 and an independent ABI cross-check"
     }
   },

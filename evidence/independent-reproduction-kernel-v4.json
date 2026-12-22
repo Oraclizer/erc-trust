@@ -5,7 +5,7 @@
     "vectorsSha256": "0xe70acc2885b813b6eddea0f280a1ca359793b4a41cd78260b720109ce1fc2e5b",
     "schemaSha256": "0x1ac37c2b0bbb8af7e9373f7893b075dac9ba393d71889ff2fc2f1c36e4863ee6",
     "abiSha256": "0xd9bdc4b88e9636fc1810c69dd934ae59e86159fb4e6a5f67aaa74725e59627d7",
-    "ethersVersion": "6.17.0"
+    "ethersVersion": "6.18.0"
   },
   "verdict": "PASS",
   "verdictScope": "Computed byte, hash, ABI and fixture-arithmetic assertions.",

@@ -17,18 +17,19 @@ remains there.
 
 SDK runtime dependency:
 
-- `ethers@6.17.0`, MIT
+- `ethers@6.18.0`, MIT
 
 SDK development dependencies:
 
 - `typescript@7.0.2`, Apache-2.0
-- `@types/node@24.10.1`, MIT
+- `@types/node@26.6.12`, MIT
+- `ajv@8.20.0`, MIT
 
 Exact transitive versions and integrity hashes are in `sdk/pnpm-lock.yaml`.
-The installed transitive license inventory contains only MIT, Apache-2.0, and
-0BSD packages. `pnpm audit --audit-level high` reported no known
-vulnerabilities for the locked graph during candidate validation. This is a
-time-bound registry result, not a continuing security guarantee.
+The installed transitive license inventory contains only MIT, Apache-2.0,
+BSD-3-Clause, and 0BSD packages. `pnpm audit` reported no known vulnerabilities
+for the locked graph on 22 December 2026. This is a time-bound registry result,
+not a continuing security guarantee.
 Foundry, Solidity, Certora, Kontrol, KEVM, and Isabelle versions are recorded
 in `evidence/release-manifest.json`; they are build/proof tools, not linked
 runtime dependencies of the Solidity contracts.

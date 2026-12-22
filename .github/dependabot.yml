@@ -1,23 +1,37 @@
 version: 2
+# A maintainer regenerates the protected records with each update, so updates arrive monthly and in groups.
+# Security updates do not wait for this schedule.
 updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
+    groups:
+      routine-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: "ci"
   - package-ecosystem: npm
     directory: "/sdk"
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "09:00"
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
     versioning-strategy: increase-if-necessary
+    # ethers supplies Keccak-256 and ABI encoding, so its updates arrive on their own.
+    groups:
+      routine-development:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: "deps"

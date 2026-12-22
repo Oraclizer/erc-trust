@@ -127,7 +127,7 @@ const manifest = {
     cborMetadata: false,
     node: "24.14.0",
     pnpm: "11.9.0",
-    ethers: "6.17.0",
+    ethers: "6.18.0",
     typescript: "7.0.2",
     certora: "8.19.1",
     kontrol: "1.0.255",
