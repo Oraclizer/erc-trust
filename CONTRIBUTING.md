@@ -253,14 +253,9 @@ also checks the protected source-tree root. A dependency bot change to a
 protected lock file therefore needs a maintainer regeneration commit before
 merge; the bot branch is not granted a manifest bypass.
 
-The repository scanners also refuse project-internal lifecycle identifiers
-(milestone identifiers of the shape `M<n>`, `G<n>`, or `FV<n>`, and process
-identifiers of the shape `RL-<n>`) in tracked text and file names, and report the exact file, line, and token when they
-match. Note that this pattern currently collides with common legitimate
-terms, most notably the standard one-letter-one-digit short names of the
-two BLS12-381 pairing source groups and of Apple silicon chips: if your
-change needs such a term, say so in the pull request so the scanner can
-learn the exception explicitly rather than rewording the mathematics.
+The release-tree check also keeps the historical identifiers that
+[the proof-bound identifier list](docs/PROOF-BOUND-IDENTIFIERS.md) explains in
+the files that its allowlist names. A new occurrence fails with the file name.
 
 Three further mechanical rules are enforced by the release-tree check and
 are easy to trip without knowing them:

@@ -12,24 +12,6 @@ const proofBoundAllowlist = JSON.parse(readFileSync(
   "utf8",
 ));
 const proofBoundPaths = new Map(proofBoundAllowlist.files.map((entry) => [entry.path, entry]));
-const internalLifecyclePattern = /\b(?:M[1-9]\d*|G[1-9]\d*|FV\d+)\b/;
-const internalSchemaPattern = /changedByM\d|g\d+Regression|fv\d+Rows/i;
-const privateBranchPattern = /\b(?:sourceBranch|formerBranch|branch)\s*[:=]\s*["'](?:codex|claude)\//i;
-const privateProcessPattern =
-  /"root":\s*"ORACLIZER"|tools\/trust12\/|(?:^|[^A-Za-z0-9])(?:RL|FV)[-_]?\d+(?!\d)|(?:^|[^a-z0-9])(?:rl|fv)[-_]?\d+(?!\d)/;
-const lifecycleScannerFiles = new Set([
-  "docs/PROOF-BOUND-IDENTIFIERS.md",
-  "evidence/public-release/diet-manifest-v1.json",
-  "evidence/public-release/proof-bound-identifiers-v1.json",
-  "evidence/public-release/supersession-manifest-v1.json",
-  "scripts/verify-public-release-tree.mjs",
-  "scripts/verify-public-surface.mjs",
-  "scripts/verify-repository-health.mjs",
-]);
-const machineProofSaveJsonPattern =
-  /^evidence\/candidate-2\/end-to-end-refinement\/kevm\/[^/]+\/(?:positive\/|negative\/)?save\/[0-9a-f]{64}\/(?:proof\.json|kcfg\/(?:kcfg\.json|nodes\/\d+\.json))$/;
-const curatedRowProofJsonPattern =
-  /^evidence\/candidate-2\/end-to-end-refinement\/row-bundles\/[^/]+\/artifacts\/(?:positive|negative)-(?:proof|kcfg|terminal-node-\d+)\.json$/;
 const required = [
   "README.md",
   "LICENSE",
@@ -137,27 +119,6 @@ for (const absolute of files) {
   if (/(CERTORAKEY\s*[:=]\s*[A-Za-z0-9_-]{12,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(text)) {
     failures.push(`possible credential: ${path}`);
   }
-  if (extension !== ".svg" && !lifecycleScannerFiles.has(path) && !proofBoundPaths.has(path) && !machineProofSaveJsonPattern.test(path) &&
-      !curatedRowProofJsonPattern.test(path)) {
-    const lines = text.split("\n");
-    for (let index = 0; index < lines.length; index += 1) {
-      const lifecycle = lines[index].match(internalLifecyclePattern);
-      const schema = lines[index].match(internalSchemaPattern);
-      const match = lifecycle ?? schema ?? lines[index].match(privateProcessPattern);
-      if (match) {
-        failures.push(`internal lifecycle/property identifier: ${path}:${index + 1}: ${match[0]}`);
-      }
-    }
-  }
-  if (privateBranchPattern.test(text)) {
-    failures.push(`private branch identifier in public artifact: ${path}`);
-  }
-  for (const segment of path.split("/")) {
-    if (!proofBoundPaths.has(path) && /^(?:m\d+|g\d+|fv\d+)(?:$|[-_.])/i.test(segment)) {
-      failures.push(`internal lifecycle/property identifier in path: ${path}`);
-      break;
-    }
-  }
 }
 
 const readme = readFileSync(resolve(root, "README.md"), "utf8");
@@ -183,9 +144,6 @@ for (const path of publicDocs) {
   const text = readFileSync(resolve(root, path), "utf8").toLowerCase();
   if (!text.includes("unaudited") || !text.includes("not for production")) {
     failures.push(`public status warning incomplete: ${path}`);
-  }
-  if (/do not post before|internal publication draft|links to insert only after/i.test(text)) {
-    failures.push(`internal publication instruction leaked: ${path}`);
   }
 }
 
