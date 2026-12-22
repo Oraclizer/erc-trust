@@ -128,7 +128,7 @@ const manifest = {
     node: "24.14.0",
     pnpm: "11.9.0",
     ethers: "6.18.0",
-    typescript: "7.0.2",
+    typescript: "7.1.2",
     certora: "8.19.1",
     kontrol: "1.0.255",
     kevm: "1.0.678",
