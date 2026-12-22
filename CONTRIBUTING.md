@@ -81,6 +81,8 @@ node scripts/generate-vectors.mjs
 git diff --exit-code -- vectors/conformance-v1.json
 node scripts/generate-normative-kernel.mjs --check
 node scripts/verify-receipt-schema.mjs
+node scripts/independent-reproduction-kernel-v4.mjs --vectors vectors/conformance-v4.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v4.json --abi spec/generated/kernel-v4-abi.json --out /tmp/independent-reproduction-kernel-v4.json
+diff -q /tmp/independent-reproduction-kernel-v4.json evidence/independent-reproduction-kernel-v4.json
 node scripts/independent-reproduction-kernel-v3.mjs --vectors vectors/conformance-v3.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v3.json --abi spec/generated/kernel-v3-abi.json --out /tmp/independent-reproduction-kernel-v3.json
 diff -q /tmp/independent-reproduction-kernel-v3.json evidence/independent-reproduction-kernel-v3.json
 node scripts/independent-reproduction-v3.mjs --vectors vectors/conformance-v2.json --ethers sdk/node_modules/ethers --schema spec/erc-trust-kernel-v2.json --abi spec/generated/kernel-v2-abi.json --out /tmp/independent-reproduction-v3.json

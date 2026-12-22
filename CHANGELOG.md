@@ -3,9 +3,9 @@
 ## Unreleased
 
 - Update the SDK dependency `ethers` to 6.18.0. Its WebSocket dependency had a
-  published denial-of-service advisory (GHSA-37g9-w4hg-h9qr). Otherwise the
-  release changes only comments, and every conformance vector reproduces as
-  before.
+  published denial-of-service advisory (GHSA-37g9-w4hg-h9qr). Otherwise its
+  code changes only in comments and the version string, and every conformance
+  vector reproduces as before.
 
 - Introduce kernel version 4. Independent cases can freeze or restrict the
   same address. The current case target contributes to the address total,

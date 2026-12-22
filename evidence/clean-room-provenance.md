@@ -22,7 +22,7 @@ SDK runtime dependency:
 SDK development dependencies:
 
 - `typescript@7.0.2`, Apache-2.0
-- `@types/node@24.19.5`, MIT
+- `@types/node@26.6.12`, MIT
 - `ajv@8.20.0`, MIT
 
 Exact transitive versions and integrity hashes are in `sdk/pnpm-lock.yaml`.
