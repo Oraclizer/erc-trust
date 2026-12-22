@@ -21,7 +21,7 @@ SDK runtime dependency:
 
 SDK development dependencies:
 
-- `typescript@7.0.2`, Apache-2.0
+- `typescript@7.1.2`, Apache-2.0
 - `@types/node@26.6.12`, MIT
 - `ajv@8.20.0`, MIT
 
