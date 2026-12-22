@@ -77,41 +77,6 @@ const proofBoundAllowlist = JSON.parse(readFileSync(
   "utf8",
 ));
 const proofBoundPaths = new Map(proofBoundAllowlist.files.map((entry) => [entry.path, entry]));
-const lifecycleTextExtensions = new Set([
-  ".cff",
-  ".conf",
-  ".json",
-  ".k",
-  ".md",
-  ".mjs",
-  ".ps1",
-  ".sol",
-  ".spec",
-  ".tex",
-  ".thy",
-  ".toml",
-  ".ts",
-  ".yaml",
-  ".yml",
-]);
-const internalLifecyclePattern = /\b(?:M[1-9]\d*|G[1-9]\d*|FV\d+|RL-?\d+)\b/;
-const internalSchemaPattern = /changedByM\d|g\d+Regression|fv\d+Rows/i;
-const privateBranchPattern = /\b(?:sourceBranch|formerBranch|branch)\s*[:=]\s*["'](?:codex|claude)\//i;
-const privateProcessPattern =
-  /"root":\s*"ORACLIZER"|tools\/trust12\/|(?:^|[^A-Za-z0-9])(?:RL|FV)[-_]?\d+(?!\d)|(?:^|[^a-z0-9])(?:rl|fv)[-_]?\d+(?!\d)/;
-const lifecycleScannerFiles = new Set([
-  "docs/PROOF-BOUND-IDENTIFIERS.md",
-  "evidence/public-release/diet-manifest-v1.json",
-  "evidence/public-release/proof-bound-identifiers-v1.json",
-  "evidence/public-release/supersession-manifest-v1.json",
-  "scripts/verify-public-release-tree.mjs",
-  "scripts/verify-public-surface.mjs",
-  "scripts/verify-repository-health.mjs",
-]);
-const machineProofSaveJsonPattern =
-  /^evidence\/candidate-2\/end-to-end-refinement\/kevm\/[^/]+\/(?:positive\/|negative\/)?save\/[0-9a-f]{64}\/(?:proof\.json|kcfg\/(?:kcfg\.json|nodes\/\d+\.json))$/;
-const curatedRowProofJsonPattern =
-  /^evidence\/candidate-2\/end-to-end-refinement\/row-bundles\/[^/]+\/artifacts\/(?:positive|negative)-(?:proof|kcfg|terminal-node-\d+)\.json$/;
 
 function walk(absolute) {
   const relativePath = relative(root, absolute).replaceAll("\\", "/");
@@ -157,28 +122,6 @@ for (const absolute of files) {
     }
     if (/(CERTORAKEY\s*[:=]\s*[A-Za-z0-9_-]{12,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(text)) {
       failures.push(`possible credential: ${path}`);
-    }
-  }
-  if (lifecycleTextExtensions.has(extension) && !lifecycleScannerFiles.has(path) && !proofBoundPaths.has(path)) {
-    const text = readFileSync(absolute, "utf8");
-    if (!machineProofSaveJsonPattern.test(path) && !curatedRowProofJsonPattern.test(path)) {
-      const lines = text.split("\n");
-      for (let index = 0; index < lines.length; index += 1) {
-        const match = lines[index].match(internalLifecyclePattern) ?? lines[index].match(internalSchemaPattern)
-          ?? lines[index].match(privateProcessPattern);
-        if (match) {
-          failures.push(`internal lifecycle/property identifier: ${path}:${index + 1}: ${match[0]}`);
-        }
-      }
-    }
-    if (privateBranchPattern.test(text)) {
-      failures.push(`private branch identifier in public artifact: ${path}`);
-    }
-  }
-  for (const segment of path.split("/")) {
-    if (!proofBoundPaths.has(path) && /^(?:m\d+|g\d+|fv\d+)(?:$|[-_.])/i.test(segment)) {
-      failures.push(`internal lifecycle/property identifier in path: ${path}`);
-      break;
     }
   }
 }

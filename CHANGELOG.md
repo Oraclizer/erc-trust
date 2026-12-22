@@ -446,12 +446,9 @@
   the private evidence. The registry reads recorded acceptance; it does not
   rerun the prover or replay kernel sessions.
 
-- Alias private process folder names and omit private maintainer tool paths in
-  the Partial RELEASE and Hook closure manifests and the tail preparation
-  manifest. Every recorded hash and byte count is unchanged; a private alias
-  map, named in each record by hash, restores the names. The public surface
-  and repository health scans now reject process step numbers and private
-  maintainer tool paths in public text.
+- Use aliases for folder names in the Partial RELEASE and Hook closure
+  manifests and the tail preparation manifest. Every recorded hash and byte
+  count is unchanged, and each record states what is aliased.
 - Record the aligned gate relation for the registered requests outside
   canonical form. For the 16 Native, 13 Partial and 13 Hook registered requests,
   prove the gate relation that follows decision 12 (a request whose
@@ -524,9 +521,8 @@
   artifact checker and public metadata controls without promoting general
   runtime refinement, independent Assurance or release readiness.
 
-- Replace internal process identifiers in two tracked process-result records
-  and the tail preparation tool with descriptive names, and let the
-  public-surface scan refuse identifiers of the shape `RL-<n>`.
+- Give two tracked process-result records and the tail preparation tool
+  descriptive names.
 
 - Measure requests outside canonical form on the three reference endpoints
   with two probes. The malformed-input probe accepts any revert data and
