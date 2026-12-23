@@ -12,9 +12,10 @@ Start with:
   lane by lane, with the candidate 2 results kept as history.
 - [`known-limitations.md`](known-limitations.md): what the code, the evidence,
   and the documents do not establish, with the artifact that owns each entry.
-- [`trust12/README.md`](trust12/README.md): the TRUST 1.2 records of the
-  anchor commit: its hook profile, its registered-execution evidence, and its
-  independent assurance.
+- [`trust12/README.md`](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/evidence/trust12/README.md):
+  the TRUST 1.2 records of the anchor commit: its hook profile, its
+  registered-execution evidence, and its independent assurance. The link opens
+  the file at that commit, which also has the scripts that check the records.
 - [`trust12-anchor-v1.json`](trust12-anchor-v1.json): the TRUST 1.2 anchor
   commit, the files kept at their anchor bytes, and the checks that hold them
   there. TRUST 1.2 completion evidence is limited to that commit.

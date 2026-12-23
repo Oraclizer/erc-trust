@@ -5,7 +5,8 @@ Status: retired on `main`. It was accepted at the TRUST 1.2 anchor commit
 commit and changes no source or runtime. The Hook runtimes were removed from `main` after that
 commit; the record below describes the anchor commit.
 
-At the anchor commit, the route inventory (`scripts/trust12/tail-preparation/route_inventory_v2.py`)
+At the anchor commit, the route inventory
+([`route_inventory_v2.py` at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/scripts/trust12/tail-preparation/route_inventory_v2.py))
 reads this record as the normative class source of the Hook runtimes while the status line starts
 with an accepted status, `route_inventory_v2.py render-classes` generates the machine table from
 this record, and the route inventory fails when the table and this record disagree. The machine
@@ -156,7 +157,8 @@ not `ERC3643HookFactory`.
   `scripts/replay-trust12-anchor.sh`. Later trees contain neither the Hook runtimes nor the
   generated table, and no check of a later tree runs the route inventory.
 - The dispositions that rely on construction-only or never-succeeding behavior are executed on a
-  factory unit by the tests under `scripts/trust12/tail-preparation/route-dispositions`.
+  factory unit by the
+  [route disposition tests of the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/scripts/trust12/tail-preparation/route-dispositions).
 
 ## Reopen when
 

@@ -76,7 +76,8 @@ the linked libraries.
 The TRUST 1.2 anchor retains the earlier ERC-3643 implementation and the
 evidence recorded for that commit. See [the anchor
 profiles](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/docs/PROFILES.md)
-and [the TRUST 1.2 records](../evidence/trust12/README.md).
+and [the TRUST 1.2 records at that
+commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/evidence/trust12/README.md).
 
 ## Partial and Unsupported
 

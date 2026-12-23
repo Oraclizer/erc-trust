@@ -696,9 +696,10 @@ not canonical source.
 ## TRUST 1.2 registered-execution evidence
 
 The fresh T-REX hook reference of the TRUST 1.2 anchor commit and additional
-model invariants are tracked in [evidence/trust12](evidence/trust12/README.md);
-the hook reference itself is not in this tree. At the anchor commit the
-published baseline runtimes remained byte-exact, and the new profile and new
+model invariants are tracked in
+[evidence/trust12 at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/evidence/trust12/README.md).
+This tree keeps the same records byte for byte, but not the hook reference
+itself. At the anchor commit the published baseline runtimes remained byte-exact, and the new profile and new
 formal source had separate validation.
 Under the 2026-10-04 completion direction
 ([decision 13](spec/decisions/13-trust12-completion-scope.md)), TRUST 1.2
@@ -726,9 +727,10 @@ remains conditional on the runtime link and connected concrete configurations.
 The general runtime link remains undischarged. A symbolic harness or a live Full
 profile descriptor does not establish end-to-end refinement.
 
-The required TRUST 1.2 gate is `scripts/verify-trust12-required.mjs`. At the
-anchor commit it is consumed by all three v3 aggregate entrypoints; later trees
-do not run it on themselves. The anchor replay (`scripts/replay-trust12-anchor.sh`,
+The required TRUST 1.2 gate is
+[`verify-trust12-required.mjs` at the anchor commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/scripts/verify-trust12-required.mjs),
+where all three v3 aggregate entrypoints consume it. Later trees do not contain
+this gate. The anchor replay (`scripts/replay-trust12-anchor.sh`,
 manual dispatch and candidate release tags) runs it with the anchor's own
 scripts, and every change checks only the anchor pins
 (`scripts/verify-trust12-anchor.mjs`). `formal-build-replay.json` binds the complete

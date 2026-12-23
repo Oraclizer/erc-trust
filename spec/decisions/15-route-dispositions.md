@@ -8,7 +8,7 @@ link to the files at that commit.
 
 Every state-changing route outside the typed commands has a disposition record in
 `evidence/trust12/runtime-link/tail-preparation/route-dispositions-v1.json`, and the route inventory
-(`scripts/trust12/tail-preparation/route_inventory_v2.py`) accepts a disposition only when a closed
+([`route_inventory_v2.py` at the anchor commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/scripts/trust12/tail-preparation/route_inventory_v2.py)) accepts a disposition only when a closed
 obligation row or an accepted decision record of the route's own runtime justifies it and a test
 that passed in a recorded run executes the route on that runtime. Decision 14 explains why the
 class record does not count as a justification. No closed obligation row names the eight routes
@@ -155,7 +155,8 @@ or reject each disposition on its quoted lines.
 ## Consequences
 
 - The disposition records of the eight routes cite the matching item of this record together with
-  the quoted source lines, and the tests under `scripts/trust12/tail-preparation/route-dispositions`
+  the quoted source lines, and the
+  [route disposition tests of the anchor commit](https://github.com/Oraclizer/erc-trust/tree/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/scripts/trust12/tail-preparation/route-dispositions)
   execute each route on its own runtime.
 - The record describes the current behavior. A change of that behavior is a source change, which
   reopens the matching disposition.

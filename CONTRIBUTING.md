@@ -129,14 +129,13 @@ edit, add, or remove anything under `evidence/trust12/` or
 `evidence/runtime-binding-v3/`, or the anchor lane receipts listed in that record;
 `node scripts/verify-trust12-anchor.mjs` fails on any such change, on a
 history in which the anchor is not an ancestor, and when a public claim
-document stops naming the anchor commit or its claim boundary. The TRUST 1.2 scripts
-(`scripts/verify-trust12-required.mjs`, `scripts/test-trust12-required.mjs`,
-`scripts/verify-trust12-evidence.py`, and `scripts/trust12/`) validate the
-anchor commit and are not expected to pass on a later tree. To replay them,
-run `bash scripts/replay-trust12-anchor.sh`, which checks the anchor out into a
-temporary worktree and requires its runtimes and TRUST 1.2 checks to be
-reproduced. Maintainers run the same replay with the `TRUST 1.2 anchor replay`
-workflow, and every candidate release tag runs it.
+document stops naming the anchor commit or its claim boundary. The scripts
+that validate this evidence are kept at the anchor commit and are not in later
+trees. To replay them, run `bash scripts/replay-trust12-anchor.sh`, which checks
+the anchor out into a temporary worktree, runs that commit's own scripts there,
+and requires its runtimes and TRUST 1.2 checks to be reproduced. Maintainers run
+the same replay with the `TRUST 1.2 anchor replay` workflow, and every candidate
+release tag runs it.
 
 ### The mutation campaign and the obligation ledger
 
