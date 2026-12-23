@@ -122,7 +122,7 @@ Verified Full development reference built against T-REX 4.1.3. Their state
 ownership, onboarding, and trust boundaries are described in
 [this document at the anchor commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/docs/ARCHITECTURE.md),
 and their TRUST 1.2 evidence is kept in this tree byte for byte, starting from
-[the TRUST 1.2 records](../evidence/trust12/README.md).
+[the TRUST 1.2 records at the anchor commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/evidence/trust12/README.md).
 
 ## Receipt and observation boundary
 

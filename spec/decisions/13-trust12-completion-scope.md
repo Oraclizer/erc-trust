@@ -38,7 +38,9 @@ within the registered-execution scope. The evidence mode remains
 4. The 2026-09-25 completion direction, which made the general correspondence
    mandatory for TRUST 1.2, is kept in `supersededCompletionDirections` as
    history.
-5. `scripts/lib/trust12-policy.mjs` checks the accounting of this decision. A
+5. The policy module of the TRUST 1.2 anchor commit
+   ([`trust12-policy.mjs` at that commit](https://github.com/Oraclizer/erc-trust/blob/af5a5c6ff96b6f41f6d5d232b9822840a8dc9da8/scripts/lib/trust12-policy.mjs))
+   checks the accounting of this decision. A
    closed registered closure must be a non-fixture record bound to the final
    profile runtimes, source inventory, ABI, admitted formal root, the closure
    row's condition and the pinned conditions list. It may cite as evidence only

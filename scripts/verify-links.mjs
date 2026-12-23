@@ -19,7 +19,8 @@
 // describes paths as they were at the time, so its path spans are not checked; its links are.
 // The records pinned to the TRUST 1.2 anchor commit (evidence/trust12/ and
 // evidence/runtime-binding-v3/) also keep their bytes and describe the anchor tree, so their path
-// spans must exist in the tree of the anchor commit; their links are checked against this tree.
+// spans must exist in the tree of the anchor commit, and a link must have its target in this tree
+// or in that one.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -163,7 +164,12 @@ for (const source of markdownFiles) {
     counts.repository += 1;
     const decodedPath = decodeURIComponent(rawPath);
     const target = decodedPath ? resolve(dirname(source), decodedPath) : source;
-    if (!existsSync(target)) { failures.push(`missing link target: ${label}`); continue; }
+    if (!existsSync(target)) {
+      const inAnchor = anchorRecordRoots.some((prefix) => sourceRel.startsWith(prefix))
+        && anchorPaths.has(relative(root, target).replaceAll("\\", "/"));
+      if (!inAnchor) failures.push(`missing link target: ${label}`);
+      continue;
+    }
     if (rawFragment && statSync(target).isFile() && extname(target).toLowerCase() === ".md") {
       const anchors = anchorCache.get(target) ?? anchorsFor(target);
       anchorCache.set(target, anchors);

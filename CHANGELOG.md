@@ -7,6 +7,11 @@
   code changes only in comments and the version string, and every conformance
   vector reproduces as before.
 
+- Remove the scripts that validate the TRUST 1.2 evidence from this tree. They
+  check the TRUST 1.2 anchor commit, do not pass on later source, and remain at
+  that commit, where `scripts/replay-trust12-anchor.sh` runs them. The evidence
+  is unchanged.
+
 - Introduce kernel version 4. Independent cases can freeze or restrict the
   same address. The current case target contributes to the address total,
   and the case authority controls amendments and reversals.
