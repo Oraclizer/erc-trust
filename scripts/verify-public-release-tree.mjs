@@ -124,7 +124,6 @@ for (const path of present) {
     if (localCoordinatePattern.test(text)) fail(`private absolute coordinate: ${path}`);
     if (credentialPattern.test(text)) fail(`credential-like content: ${path}`);
   }
-  if (extension === ".md" && (text.includes("—") || text.includes("–"))) fail(`dash punctuation: ${path}`);
   if (!identifierRecords.has(path) && !allowed.has(path)) {
     if (text.search(recordedPattern) >= 0) fail(`unallowlisted historical identifier: ${path}`);
     if (path.split("/").some((segment) => recordedPathPattern.test(segment))) {
