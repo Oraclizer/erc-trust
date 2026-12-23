@@ -256,11 +256,9 @@ The release-tree check also keeps the historical identifiers that
 [the proof-bound identifier list](docs/PROOF-BOUND-IDENTIFIERS.md) explains in
 the files that its allowlist names. A new occurrence fails with the file name.
 
-Three further mechanical rules are enforced by the release-tree check and
+Two further mechanical rules are enforced by the release-tree check and
 are easy to trip without knowing them:
 
-- Markdown files must not contain em or en dashes; the check fails with
-  `dash punctuation: <path>`. Use a comma, a colon, or parentheses.
 - Adding or removing any tracked file changes the retained-path count, and
   the count is pinned: update `retainedFiles` in
   `evidence/public-release/diet-manifest-v2.json` in the same pull request,
