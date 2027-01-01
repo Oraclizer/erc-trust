@@ -70,7 +70,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "typescript": "7.1.2"
   },
   "engines": {
